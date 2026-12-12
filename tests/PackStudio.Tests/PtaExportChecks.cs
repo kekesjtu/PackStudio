@@ -87,6 +87,27 @@ static class PtaExportChecks
             Reject(() => PtaProjectExporter.Export(tests.Result(hiddenSource)));
         });
 
+        tests.Case("export", "dense array intersects its host only and preserves remaining power", () =>
+        {
+            const int side = 100;
+            var original = tests.Generate(tests.Create(tests.Catalog.Load("bare_die")));
+            var seed = original.Blocks.Single();
+            var host = seed with { Id = "host", StructureType = "encapsulant", Origin = new(0,0,0), Size = new(side,side,1) };
+            var array = Enumerable.Range(0, side * side).Select(i => seed with
+            {
+                Id = $"cell-{i}", Origin = new(i % side, i / side, 0), Size = new(0.5,0.5,1)
+            });
+            var model = new PackageModel(original.TemplateId, original.Name, original.Metadata, original.Groups,
+                array.Prepend(host), original.Materials, [new(host.Id, 3)]);
+            var result = tests.Result(model);
+            Assert(result.Issues.Count == side * side && result.Issues.All(i => i.Code == "model.overlap" && i.EntityIds[0] == host.Id),
+                "unexpected dense array overlap pairs");
+            var root = PtaProjectExporter.Export(result).Root!;
+            var blocks = root.Element(M + "Blocks")!.Elements().ToList();
+            Assert(blocks.Count == 2 && root.Descendants(M + "Add_sub").Count(x => !(bool)x) == side * side, "array holes lost");
+            Near(Number(root.Descendants(M + "HeatSource").Single(), "PowerDensity"), 3 / (side * side * 0.75e-9), "dense array host volume");
+        });
+
         tests.Case("export", "PTA preserves material identity and sums heat contributions", () =>
         {
             var original = tests.Generate(tests.Create(tests.Catalog.Load("bare_die")));

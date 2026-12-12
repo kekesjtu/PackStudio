@@ -385,6 +385,24 @@ static class GenerationChecks
             Assert(model.Blocks.Count == 2, "published model retained a mutable construction collection");
         });
 
+        tests.Case("generation", "spatial index keeps exact ordered block pairs across split boundaries", () =>
+        {
+            var blocks = Enumerable.Range(0, 240).Select(i => Cube(i.ToString(), new((i % 10) * 0.9, (i / 10 % 8) * 1.1, i / 80))).ToList();
+            blocks.Add(Cube("wide", new(0, 0, 0)) with { Size = new(10, 10, 0.5) });
+            blocks.Add(Cube("contact", new(0, 0, 3 - 5e-10)));
+            var expected = new List<(Block, Block)>();
+            for (int i = 0; i < blocks.Count; i++)
+                foreach (var b in blocks.Skip(i + 1))
+                {
+                    var a = blocks[i];
+                    if (Math.Min(a.Maximum.X, b.Maximum.X) - Math.Max(a.Origin.X, b.Origin.X) > 1e-9 &&
+                        Math.Min(a.Maximum.Y, b.Maximum.Y) - Math.Max(a.Origin.Y, b.Origin.Y) > 1e-9 &&
+                        Math.Min(a.Maximum.Z, b.Maximum.Z) - Math.Max(a.Origin.Z, b.Origin.Z) > 1e-9)
+                        expected.Add((a, b));
+                }
+            Assert(OverlapDetector.Find(blocks).SequenceEqual(expected), "overlap order or tolerance changed");
+        });
+
         tests.Case("generation", "coplanar contact has no positive volume overlap", () =>
         {
             var model = Model(tests, [Cube("a", new(0, 0, 0)), Cube("b", new(1, 0, 0))]);

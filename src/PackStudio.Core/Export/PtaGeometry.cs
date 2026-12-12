@@ -26,33 +26,43 @@ internal static class PtaGeometry
         double extent = model.Blocks.SelectMany(b => b.Origin.Components.Concat(b.Maximum.Components)).Max(Math.Abs);
         int places = Math.Clamp(13 - (int)Math.Floor(Math.Log10(extent)), 0, 28);
         decimal Face(double value) => Math.Round((decimal)value, places);
-        var previous = new List<Box>();
-        foreach (var b in model.Blocks.OrderBy(Priority).ThenBy(b => b.Size.Volume).ThenBy(b => b.Id, StringComparer.Ordinal))
+        var ordered = model.Blocks.OrderBy(Priority).ThenBy(b => b.Size.Volume).ThenBy(b => b.Id, StringComparer.Ordinal).ToArray();
+        var boxes = ordered.Select(b =>
         {
             var end = b.Maximum;
-            var face = new PtaRect(Face(b.Origin.X), Face(b.Origin.Y), Face(end.X), Face(end.Y));
-            var box = new Box(face, Face(b.Origin.Z), Face(end.Z));
-            if (face.Width <= 0 || face.Height <= 0 || box.Bottom >= box.Top)
+            return new Bounds3<decimal>(Face(b.Origin.X), Face(b.Origin.Y), Face(b.Origin.Z), Face(end.X), Face(end.Y), Face(end.Z));
+        }).ToArray();
+        var index = new BoxIndex<decimal>(boxes, 0);
+        var hits = new List<int>();
+        for (int n = 0; n < boxes.Length; n++)
+        {
+            var b = ordered[n];
+            var box = boxes[n];
+            var face = new PtaRect(box.X, box.Y, box.Right, box.Back);
+            if (face.Width <= 0 || face.Height <= 0 || box.Z >= box.Top)
                 throw new ArgumentException($"块 {b.Id} 的尺寸小于 PTA 导出精度。");
-            var cuts = new List<Box>();
-            foreach (var other in previous)
+            index.Query(n, 0, n, hits);
+            if (hits.Count == 0)
             {
-                decimal bottom = Math.Max(box.Bottom, other.Bottom), top = Math.Min(box.Top, other.Top);
-                if (top <= bottom) continue;
-                var r = other.Rect;
-                var clip = new PtaRect(Math.Max(face.Left, r.Left), Math.Max(face.Bottom, r.Bottom),
-                    Math.Min(face.Right, r.Right), Math.Min(face.Top, r.Top));
-                if (clip.Width > 0 && clip.Height > 0) cuts.Add(new(clip, bottom, top));
+                yield return new(b, face, box.Z, box.Top, [], (double)face.Width * (double)face.Height);
+                continue;
             }
-            previous.Add(box);
-            var levels = cuts.SelectMany(c => new[] { c.Bottom, c.Top }).Append(box.Bottom).Append(box.Top).Distinct().Order().ToArray();
+            var cuts = new List<Box>(hits.Count);
+            foreach (int j in hits)
+            {
+                var other = boxes[j];
+                var clip = new PtaRect(Math.Max(box.X, other.X), Math.Max(box.Y, other.Y),
+                    Math.Min(box.Right, other.Right), Math.Min(box.Back, other.Back));
+                cuts.Add(new(clip, Math.Max(box.Z, other.Z), Math.Min(box.Top, other.Top)));
+            }
+            var levels = cuts.SelectMany(c => new[] { c.Bottom, c.Top }).Append(box.Z).Append(box.Top).Distinct().Order().ToArray();
             PtaSlice? pending = null;
             for (int i = 1; i < levels.Length; i++)
             {
                 decimal low = levels[i - 1], high = levels[i];
                 var holes = cuts.Where(c => c.Bottom <= low && c.Top >= high).Select(c => c.Rect).Distinct().ToArray();
                 if (holes.Contains(face)) continue;
-                holes = holes.Where(r => !holes.Any(h => h != r && h.Contains(r))).ToArray();
+                holes = RemoveContained(holes);
                 double area = RemainingArea(face, holes);
                 if (area <= 0) continue;
                 if (pending != null && pending.Top == low && pending.Holes.SequenceEqual(holes))
@@ -65,6 +75,18 @@ internal static class PtaGeometry
             }
             if (pending != null) yield return pending;
         }
+    }
+
+    static PtaRect[] RemoveContained(PtaRect[] holes)
+    {
+        if (holes.Length < 2 || holes.All(h => h.Width == holes[0].Width && h.Height == holes[0].Height)) return holes;
+        var index = new BoxIndex<decimal>(holes.Select(h => new Bounds3<decimal>(h.Left, h.Bottom, 0, h.Right, h.Top, 1)).ToArray(), 0);
+        var hits = new List<int>();
+        return holes.Where((r, i) =>
+        {
+            index.Query(i, 0, holes.Length, hits);
+            return !hits.Any(j => j != i && holes[j].Contains(r));
+        }).ToArray();
     }
 
     // Sum uncovered strips, so intersecting cutters never remove volume twice.
