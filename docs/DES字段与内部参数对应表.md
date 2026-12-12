@@ -112,6 +112,7 @@
 | `bga.center_solder_rows` | `MEc` | `name="centralBalls"`; `property_name="numberCentralRowsMEp"` |
 | `bga.staggered` | `staggered_matrix` | `name="solderBalls"`; `property_name="staggeredMatrix"` |
 | `bga.center_staggered` | `central_staggered_matrix` | `name="centralBalls"`; `property_name="staggeredMatrix"` |
+| `bga.explicit_removal_enabled` | — | 内部显式去球开关，控制矩阵显示和去球名单生效 |
 | `bga.omitted_cells` | `balls` | `name="solderBallDepopulation"`; `property_name="depopulationDialog"` |
 | `bga.removal_rows` | — | — |
 | `bga.removal_columns` | — | — |
@@ -204,6 +205,7 @@
 | `bga.center_solder_rows` | `MEc` | `name="centralBalls"`; `property_name="numberCentralRowsMEp"` |
 | `bga.staggered` | `staggered_matrix` | `name="solderBalls"`; `property_name="staggeredMatrix"` |
 | `bga.center_staggered` | `central_staggered_matrix` | `name="centralBalls"`; `property_name="staggeredMatrix"` |
+| `bga.explicit_removal_enabled` | — | 内部显式去球开关，控制矩阵显示和去球名单生效 |
 | `bga.omitted_cells` | `balls` | `name="solderBallDepopulation"`; `property_name="depopulationDialog"` |
 | `bga.removal_rows` | — | — |
 | `bga.removal_columns` | — | — |
@@ -329,6 +331,7 @@
 | `bga.center_solder_rows` | `MEc` | `name="centralBalls"`; `property_name="numberCentralRowsMEp"` |
 | `bga.staggered` | `staggered_matrix` | `name="solderBalls"`; `property_name="staggeredMatrix"` |
 | `bga.center_staggered` | `central_staggered_matrix` | `name="centralBalls"`; `property_name="staggeredMatrix"` |
+| `bga.explicit_removal_enabled` | — | 内部显式去球开关，控制矩阵显示和去球名单生效 |
 | `bga.omitted_cells` | `balls` | `name="solderBallDepopulation"`; `property_name="depopulationDialog"` |
 | `bga.removal_rows` | — | — |
 | `bga.removal_columns` | — | — |
@@ -444,6 +447,7 @@
 | `bga.center_solder_rows` | `MEc` | `name="centralBalls"`; `property_name="numberCentralRowsMEp"` |
 | `bga.staggered` | `staggered_matrix` | `name="solderBalls"`; `property_name="staggeredMatrix"` |
 | `bga.center_staggered` | `central_staggered_matrix` | `name="centralBalls"`; `property_name="staggeredMatrix"` |
+| `bga.explicit_removal_enabled` | — | 内部显式去球开关，控制矩阵显示和去球名单生效 |
 | `bga.omitted_cells` | `balls` | `name="solderBallDepopulation"`; `property_name="depopulationDialog"` |
 | `bga.removal_rows` | — | — |
 | `bga.removal_columns` | — | — |

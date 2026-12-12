@@ -27,7 +27,7 @@ flotherm_pack_data/
 | `options` | 布尔、枚举或单个材料选项的变化。创建窗口里的单个独立选项也归入此类。 |
 | `presets` | 选择原生预设后导出的整套样本，例如 JEDEC 外形预设。每个预设一个目录。 |
 | `cases` | 用单变量路径难以表达的补充样本，例如需要加载自定义去球矩阵的 DES。每个案例直接使用一个简短的语义目录名，例如 `cases/custom_ball_map/`。 |
-| `screenshots` | 原生界面证据。文件名按页面或选项状态命名，例如 `die.png`、`bumped_die_enabled.png`。 |
+| `screenshots` | 可选的原生界面证据。文件名按页面或选项状态命名，例如 `die.png`、`bumped_die_enabled.png`。 |
 
 ## 命名与定位
 
@@ -58,7 +58,7 @@ flotherm_pack_data/
 | `native_run.json` | PACK 版本与原生执行状态。 |
 | `verification.json` | 脚本与 FloXML 的 XSD 校验、DES 回读和案例适用的行为核对结果。提供 PackStudio 对应请求的案例同时记录模型比对结果。 |
 
-根索引列出全部包型和样本路径，包型索引列出所属基线与样本。`verification.json` 汇总验证结果与覆盖缺口，`screenshots.json` 记录截图路径及其所示的页面或状态。
+根索引列出全部包型和样本路径，包型索引列出所属基线与样本。`verification.json` 汇总验证结果与覆盖缺口，`screenshots.json` 记录截图路径及其所示的页面或状态。无截图时保存空数组。
 
 ## 重扫范围与发布
 
