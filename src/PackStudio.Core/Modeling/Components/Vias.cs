@@ -17,12 +17,9 @@ public static class Vias
             Id = id,
             Name = id,
             ConductType = 0,
-            StoredScalarConductivity = null,
-            StoredDirectionalConductivity = null,
+            Category = "Derived",
             Conductivity = new(k, k, k),
-            Density = shell * metal.Density,
-            ConductivityCoefficient = null,
-            ReferenceTemperature = null
+            Density = shell * metal.Density
         };
     }
 

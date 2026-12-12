@@ -1,0 +1,77 @@
+using System.Windows;
+using System.Windows.Controls;
+using PackStudio.Core;
+using PackStudio.Desktop;
+
+namespace PackStudio.Desktop.Tests;
+
+static class MaterialWindowChecks
+{
+    public static async Task Run(MainWindow main, Workspace workspace)
+    {
+        workspace.Select("cbga_fc");
+        await workspace.GenerateAsync();
+        var dialog = new MaterialWindow(workspace) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        dialog.MaterialApplied += workspace.Dirty;
+        dialog.Show();
+        try
+        {
+            T Find<T>(string name) where T : FrameworkElement => (T)dialog.FindName(name);
+            void Click(string name) => Find<Button>(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
+            var tree = Find<TreeView>("MaterialTree");
+            var type = Find<ComboBox>("ConductType");
+            var density = Find<TextBox>("Density");
+            var name = Find<TextBox>("MaterialName");
+            var folder = tree.Items.Cast<TreeViewItem>().Single(t => (string)t.Tag == CustomMaterials.Category);
+            Check(folder.Items.Count == 0, "empty custom folder missing");
+            Check(tree.Items.Cast<TreeViewItem>().SelectMany(t => t.Items.Cast<TreeViewItem>())
+                .All(t => workspace.Catalog.Materials.Items.ContainsKey(((Material)t.Tag).Id)), "calculated material visible");
+            dialog.SelectMaterial("silicon");
+            Check(density.IsReadOnly && !type.IsEnabled && type.SelectedIndex == 1, "built-in must be read-only");
+            Click("CopyButton");
+            Check(!density.IsReadOnly && type.SelectedIndex == 1, "copy changed type");
+            density.Text = "1";
+            name.Text = "Test silicon";
+            Click("SaveButton");
+            var custom = workspace.Document.CustomMaterials.Single();
+            Check(custom.Id != "silicon" && custom.ConductType == 1 && custom.Density == 1 && !workspace.IsCurrent,
+                "copy did not preserve an independent type and invalidate the model");
+            var steps = (ListBox)main.FindName("StepList");
+            var slot = workspace.Template.MaterialSelections.Single(m => m["key"].Text() == "group-substrate");
+            steps.SelectedValue = slot["step"].Text();
+            var panel = (StackPanel)main.FindName("FieldsPanel");
+            var combos = panel.Children.OfType<Grid>()
+                .Where(g => g.DataContext is ParameterField { Key: "$material:group-substrate" })
+                .SelectMany(g => g.Children.OfType<ComboBox>()).ToArray();
+            combos[0].SelectedItem = CustomMaterials.Category;
+            Check(workspace.Document.MaterialAssignments["group-substrate"] == custom.Id, "custom assignment was not saved");
+            var option = combos[1].SelectedItem!;
+            Check((bool)option.GetType().GetProperty("NeedsReview")!.GetValue(option)!, "custom warning not reflected");
+            Click("DeleteButton");
+            Check(workspace.Document.CustomMaterials.Count == 1, "assigned material deleted");
+            density.Text = "2310";
+            Click("SaveButton");
+            Check(!Find<Button>("DeleteButton").IsEnabled, "delete should be disabled for an assigned material");
+            await workspace.GenerateAsync();
+            Check(workspace.Model?.Materials[custom.Id].Density == 2310, "edited material did not reach model");
+            Click("CopyButton");
+            type.SelectedIndex = 2;
+            Check(Find<StackPanel>("Directions").Visibility == Visibility.Visible, "directional inputs missing");
+            Click("SaveButton");
+            Check(workspace.Document.CustomMaterials.Count == 2 && workspace.Document.CustomMaterials[1].ConductType == 2,
+                "explicit directional copy lost");
+            Click("DeleteButton");
+            Click("NewButton");
+            name.Text = "Test new";
+            Find<TextBox>("Kx").Text = "5";
+            Click("SaveButton");
+            Check(workspace.Document.CustomMaterials.Last().EffectiveConductivity == PackStudio.Core.Vector.Isotropic(5),
+                "new scalar material not saved");
+            Click("DeleteButton");
+            Check(workspace.Document.CustomMaterials.Single().Id == custom.Id, "wrong custom material removed");
+            Console.WriteLine("PASS desktop materials");
+        }
+        finally { dialog.Close(); }
+    }
+}

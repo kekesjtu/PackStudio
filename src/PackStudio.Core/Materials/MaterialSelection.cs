@@ -6,35 +6,32 @@ public sealed record MaterialChoices(string SelectedId, IReadOnlyList<Material> 
 
 public static class MaterialSelection
 {
-    public static bool Allows(JToken selection, string id) => selection["options"] == null
-        ? id.Length > 0
-        : PackageDefinition.OptionValues(selection).Any(o => o.Text() == id || id.Length > 0 && o.Text() == "*");
-
-    public static IReadOnlyList<Material> Available(MaterialCatalog catalog, PackageDefinition template, ProjectDocument document, PackageModel? model = null)
+    public static bool Allows(MaterialCatalog catalog, ProjectDocument document, JToken selection, string id)
     {
-        var materials = catalog.Items.Values.ToDictionary(m => m.Id);
-        IReadOnlyDictionary<string, Material> modeled = model?.TemplateId == document.TemplateId ? model.Materials : new Dictionary<string, Material>();
-        foreach (var m in modeled.Values) materials[m.Id] = m;
-        foreach (var m in document.CustomMaterials) materials[m.Id] = m;
-        var custom = document.CustomMaterials.Select(m => m.Id).ToHashSet();
-        var assigned = document.MaterialAssignments.Values.ToHashSet();
-        return materials.Values.GroupBy(m => m.Name).Select(g => g
-            .OrderByDescending(m => assigned.Contains(m.Id))
-            .ThenByDescending(m => custom.Contains(m.Id))
-            .ThenByDescending(m => modeled.ContainsKey(m.Id))
-            .ThenBy(m => m.Id.Length).ThenBy(m => m.Id, StringComparer.Ordinal).First()).ToList();
+        if (id.Length > 0 && !catalog.Items.ContainsKey(id) &&
+            !(CustomMaterials.IsCustomId(id) && document.CustomMaterials.Any(m => m.Id == id))) return false;
+        return selection["options"] is JArray options
+            ? options.Any(o => o["value"].Text() == id || id.Length > 0 && o["value"].Text() == "*")
+            : id.Length > 0;
     }
 
-    public static MaterialChoices Choices(MaterialCatalog catalog, PackageDefinition template, ProjectDocument document, JToken selection, PackageModel? model = null)
+    static IEnumerable<Material> Representatives(IEnumerable<Material> items, ProjectDocument document, string? selected = null)
+    {
+        var assigned = document.MaterialAssignments.Values.ToHashSet();
+        return items.GroupBy(m => m.Name).Select(g => g.OrderByDescending(m => m.Id == selected)
+            .ThenByDescending(m => assigned.Contains(m.Id))
+            .ThenBy(m => m.Id.Length).ThenBy(m => m.Id, StringComparer.Ordinal).First());
+    }
+
+    public static IEnumerable<Material> Available(MaterialCatalog catalog, ProjectDocument document) =>
+        Representatives(catalog.Items.Values, document).Concat(document.CustomMaterials);
+
+    public static MaterialChoices Choices(MaterialCatalog catalog, ProjectDocument document, JToken selection)
     {
         string id = document.MaterialAssignments.GetValueOrDefault(selection["key"].Text(), "");
-        var representatives = Available(catalog, template, document, model);
-        var candidates = catalog.Items.Values.Concat(document.CustomMaterials)
-            .Concat(model?.Materials.Values ?? []);
-        var allowedNames = candidates.Where(m => Allows(selection, m.Id) || m.Id == id).Select(m => m.Name).ToHashSet();
-        var selected = document.CustomMaterials.FirstOrDefault(m => m.Id == id)
-            ?? model?.Materials.GetValueOrDefault(id) ?? catalog.Items.GetValueOrDefault(id);
-        var allowed = representatives.Where(m => allowedNames.Contains(m.Name)).ToList();
-        return new(allowed.FirstOrDefault(m => m.Name == selected?.Name)?.Id ?? id, allowed);
+        bool Eligible(Material m) => Allows(catalog, document, selection, m.Id);
+        var choices = Representatives(catalog.Items.Values.Where(Eligible), document, id)
+            .Concat(document.CustomMaterials.Where(Eligible)).ToList();
+        return new(id, choices);
     }
 }

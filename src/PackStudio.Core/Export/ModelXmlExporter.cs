@@ -21,12 +21,9 @@ public static class ModelXmlExporter
         {
             var k = material.EffectiveConductivity;
             var definition = new XElement("material", new XAttribute("id", references[material.Id]), new XAttribute("name", material.Name),
-                new XAttribute("type", material.ConductType switch { 0 => "isotropic", 1 => "temperature_dependent", 2 => "orthotropic", _ => throw new ArgumentException("未知导热类型。") }),
+                new XAttribute("type", material.ConductType switch { 0 or 1 => "isotropic", 2 => "orthotropic", _ => throw new ArgumentException("未知导热类型。") }),
                 new XElement("density", Format(material.Density)), new XElement("specific_heat", Format(material.SpecificHeat)),
                 new XElement("conductivity", Number("x", k.X), Number("y", k.Y), Number("z", k.Z)));
-            if (material.ConductType == 1)
-                definition.Add(new XElement("coefficient", Format(material.ConductivityCoefficient!.Value)),
-                    new XElement("reference_temperature", Format((material.ReferenceTemperature ?? 0) + 273.15)));
             definitions.Add(definition);
         }
 

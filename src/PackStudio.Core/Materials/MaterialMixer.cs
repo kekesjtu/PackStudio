@@ -14,10 +14,7 @@ public static class MaterialMixer
             Density = rho,
             SpecificHeat = (f * metal.Density * metal.SpecificHeat + g * matrix.Density * matrix.SpecificHeat) / rho,
             ConductType = parallel == "xyz" && metal.ConductType != 2 && matrix.ConductType != 2 ? 0 : 2,
-            StoredScalarConductivity = null,
-            StoredDirectionalConductivity = null,
-            ConductivityCoefficient = null,
-            ReferenceTemperature = null,
-            Source = $"PACK derived; element={metal.Id}; matrix={matrix.Id}; volume_fraction={f:G17}"};
+            Category = "Derived"
+        };
     }
 }

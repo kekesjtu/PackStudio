@@ -30,16 +30,7 @@ public static class RequestDocument
         foreach (var pair in input["material_assignments"]?.ToObject<Dictionary<string, string>>() ?? [])
             document.MaterialAssignments[pair.Key] = pair.Value;
         foreach (var source in input["custom_materials"] as JArray ?? [])
-        {
-            var material = (JObject)source.DeepClone();
-            if (material.Property("conduct_type") == null)
-            {
-                var conductivity = material["conductivity"] as JObject ?? throw new InvalidDataException("自定义材料缺少导热率对象。");
-                bool isotropic = JToken.DeepEquals(conductivity["x"], conductivity["y"]) && JToken.DeepEquals(conductivity["y"], conductivity["z"]);
-                material["conduct_type"] = isotropic && material["conductivity_coefficient"]?.Type is JTokenType.Integer or JTokenType.Float ? 1 : isotropic ? 0 : 2;
-            }
-            document.CustomMaterials.Add(MaterialCatalogReader.Parse(material));
-        }
+            document.CustomMaterials.Add(MaterialCatalogReader.Parse(source, CustomMaterials.Category));
         return document;
     }
 }

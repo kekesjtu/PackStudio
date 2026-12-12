@@ -36,7 +36,8 @@ public sealed partial class ModelPresenter
 
         var b = selected[0];
         var m = model.Materials[b.MaterialId];
-        Inspector.Text = $"{b.Name}\n\n类型：{b.StructureType}\n位置：{b.Origin.X:G6}, {b.Origin.Y:G6}, {b.Origin.Z:G6} mm\n尺寸：{b.Size.X:G6} × {b.Size.Y:G6} × {b.Size.Z:G6} mm\n\n材料：{m.Name}\nkx / ky / kz：\n{m.Conductivity.X:G6} / {m.Conductivity.Y:G6} / {m.Conductivity.Z:G6} W/(m·K)\n密度：{m.Density:G6} kg/m³\n比热：{m.SpecificHeat:G6} J/(kg·K)\n功率：{model.Sources.Where(s => s.BlockId == b.Id).Sum(s => s.Power):G6} W";
+        var k = m.EffectiveConductivity;
+        Inspector.Text = $"{b.Name}\n\n类型：{b.StructureType}\n位置：{b.Origin.X:G6}, {b.Origin.Y:G6}, {b.Origin.Z:G6} mm\n尺寸：{b.Size.X:G6} × {b.Size.Y:G6} × {b.Size.Z:G6} mm\n\n材料：{m.Name}\nkx / ky / kz：\n{k.X:G6} / {k.Y:G6} / {k.Z:G6} W/(m·K)\n密度：{m.Density:G6} kg/m³\n比热：{m.SpecificHeat:G6} J/(kg·K)\n功率：{model.Sources.Where(s => s.BlockId == b.Id).Sum(s => s.Power):G6} W";
     }
 
     static string Bounds(List<Block> blocks)

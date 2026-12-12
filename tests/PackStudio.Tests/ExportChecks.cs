@@ -13,7 +13,7 @@ static class ExportChecks
                 var root = tests.Export(model).Root!;
                 Assert(root.Name == "model" && (string?)root.Attribute("version") == "1", "missing format version");
                 Assert(root.Elements().Take(2).Select(e => e.Name.LocalName).SequenceEqual(new[] { "materials", "sources" }), "top-level order");
-                var allowed = new HashSet<string> { "model", "materials", "material", "density", "specific_heat", "conductivity", "coefficient", "reference_temperature", "sources", "source", "group", "block" };
+                var allowed = new HashSet<string> { "model", "materials", "material", "density", "specific_heat", "conductivity", "sources", "source", "group", "block" };
                 Assert(root.DescendantsAndSelf().All(e => allowed.Contains(e.Name.LocalName)), "nonphysical or native-only field leaked");
                 var definitions = root.Element("materials")!.Elements("material").ToDictionary(e => (string)e.Attribute("id")!);
                 Assert(definitions.Count == model.Blocks.Select(b => b.MaterialId).Distinct().Count(), "unused material exported or definition missing");
@@ -57,8 +57,7 @@ static class ExportChecks
             var material = original.Materials[block.MaterialId] with
             {
                 ConductType = 1, Conductivity = new(0.1 + 0.2, 0.1 + 0.2, 0.1 + 0.2),
-                Density = 2330.0000000000005, SpecificHeat = 700.0000000000001,
-                ConductivityCoefficient = -0.42000000000000004, ReferenceTemperature = 100
+                Density = 2330.0000000000005, SpecificHeat = 700.0000000000001
             };
             var model = new PackageModel(original.TemplateId, original.Name, original.Metadata, original.Groups,
                 [block], new Dictionary<string, Material> { [material.Id] = material }, [new(block.Id, 0.1 + 0.2)]);
@@ -74,7 +73,7 @@ static class ExportChecks
             var definition = root.Element("materials")!.Element("material")!;
             Assert(definition.Element("density")!.Value == "2330" && definition.Element("specific_heat")!.Value == "700", "material floating tails retained");
             Assert(definition.Element("conductivity")!.Attributes().All(a => a.Value == "0.3"), "conductivity floating tails retained");
-            Assert(definition.Element("coefficient")!.Value == "-0.42" && definition.Element("reference_temperature")!.Value == "373.15", "temperature property formatting");
+            Assert((string?)definition.Attribute("type") == "isotropic" && definition.Elements().Count() == 3, "type 1 exported temperature parameters");
             Assert((string?)root.Element("sources")!.Element("source")!.Attribute("power") == "0.3", "power floating tail retained");
             Assert(block.Size.Z == 1e-15 && material.Conductivity.X == 0.1 + 0.2, "export changed internal precision");
         });

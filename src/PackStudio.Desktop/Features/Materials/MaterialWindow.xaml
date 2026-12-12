@@ -1,0 +1,62 @@
+<Window x:Class="PackStudio.Desktop.MaterialWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="材料库 — 当前方案" Width="900" Height="620" MinWidth="740" MinHeight="440"
+        FontFamily="Microsoft YaHei UI" FontSize="12" WindowStyle="ToolWindow"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Grid Margin="18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition/>
+            <ColumnDefinition Width="340"/>
+        </Grid.ColumnDefinitions>
+        <DockPanel Margin="0,0,22,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <Button x:Name="NewButton" DockPanel.Dock="Right" Content="新建材料" Padding="12,4" Margin="8,0,0,0" Click="New_Click"/>
+                <TextBox x:Name="Filter" VerticalContentAlignment="Center" ToolTip="按材料名称或类别搜索"/>
+            </DockPanel>
+            <TreeView x:Name="MaterialTree" Style="{StaticResource ExplorerTree}"
+                      SelectedItemChanged="SelectionChanged" PreviewMouseLeftButtonDown="TreeClick"/>
+        </DockPanel>
+        <TextBlock x:Name="Hint" Grid.Column="1" TextWrapping="Wrap" Foreground="SlateGray"
+                   Text="选择材料查看物性。可复制内置材料，或新建当前方案专用的自定义材料。"/>
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="Editor" Visibility="Collapsed" Margin="0,0,8,0">
+                <StackPanel.Resources>
+                    <Style TargetType="TextBox">
+                        <Setter Property="Padding" Value="5,3"/>
+                        <Setter Property="Margin" Value="0,4,0,8"/>
+                    </Style>
+                </StackPanel.Resources>
+                <DockPanel Margin="0,0,0,12">
+                    <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="复制为自定义材料" Padding="8,3" Click="Copy_Click"/>
+                    <TextBlock x:Name="Heading" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                </DockPanel>
+                <TextBlock Text="材料名称"/>
+                <TextBox x:Name="MaterialName"/>
+                <TextBlock Text="导热类型"/>
+                <ComboBox x:Name="ConductType" Margin="0,4,0,8" Padding="5,3" SelectionChanged="TypeChanged">
+                    <ComboBoxItem Content="0 · 常数各向同性"/>
+                    <ComboBoxItem Content="1 · 温度相关各向同性（按参考值计算）"/>
+                    <ComboBoxItem Content="2 · 正交各向异性"/>
+                </ComboBox>
+                <TextBlock x:Name="KLabel"/>
+                <TextBox x:Name="Kx"/>
+                <StackPanel x:Name="Directions">
+                    <TextBlock Text="Y 导热率 W/(m·K)"/>
+                    <TextBox x:Name="Ky"/>
+                    <TextBlock Text="Z 导热率 W/(m·K)"/>
+                    <TextBox x:Name="Kz"/>
+                </StackPanel>
+                <TextBlock Text="密度 kg/m³"/>
+                <TextBox x:Name="Density"/>
+                <TextBlock Text="比热 J/(kg·K)"/>
+                <TextBox x:Name="SpecificHeat"/>
+                <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="DarkGoldenrod" Margin="0,4,0,10"/>
+                <DockPanel x:Name="Actions">
+                    <Button x:Name="DeleteButton" DockPanel.Dock="Left" Content="删除材料" Padding="10,4" Click="Delete_Click"/>
+                    <Button x:Name="SaveButton" HorizontalAlignment="Right" Content="保存到当前方案" Padding="12,4" Click="Save_Click"/>
+                </DockPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

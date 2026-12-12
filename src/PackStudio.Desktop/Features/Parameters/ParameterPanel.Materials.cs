@@ -11,7 +11,7 @@ public sealed partial class ParameterPanel
     {
         string group = state.Key["$material:".Length..];
         var selection = workspace.Template.MaterialSelections.Single(s => s["key"].Text() == group);
-        var choices = MaterialSelection.Choices(workspace.Catalog.Materials, workspace.Template, workspace.Document, selection, workspace.Model);
+        var choices = MaterialSelection.Choices(workspace.Catalog.Materials, workspace.Document, selection);
         string id = choices.SelectedId;
         var allowed = choices.Items;
         var groups = new ComboBox

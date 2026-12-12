@@ -4,8 +4,11 @@ namespace PackStudio.Core;
 
 public record Vector(double X, double Y, double Z)
 {
+    public static Vector Isotropic(double k) => new(k, k, k);
     public static Vector operator +(Vector a, Vector b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+    [Newtonsoft.Json.JsonIgnore]
     public double Volume => X * Y * Z;
+    [Newtonsoft.Json.JsonIgnore]
     public IEnumerable<double> Components => [X, Y, Z];
 }
 

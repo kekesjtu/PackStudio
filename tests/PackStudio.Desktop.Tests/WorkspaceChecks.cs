@@ -138,19 +138,6 @@ static class WorkspaceChecks
         var material = materialRow.Children.OfType<ComboBox>().Single();
         var numeric = numberRow.Children.OfType<StackPanel>().Single().Children.OfType<Border>().First();
         Require(Math.Abs(material.ActualWidth - numeric.ActualWidth) < 0.5, "numeric and material widths differ");
-        var materialChoice = rows.SelectMany(row => row.Children.OfType<ComboBox>()).First(box => box.ItemTemplate != null);
-        var selected = materialChoice.SelectedItem!;
-        var original = (Material)selected.GetType().GetProperty("Material")!.GetValue(selected)!;
-        var overrideMaterial = original with { Density = 1, SpecificHeat = 100 };
-        workspace.Document.CustomMaterials.Add(overrideMaterial);
-        try
-        {
-            steps.SelectedValue = "summary";
-            steps.SelectedValue = "die";
-            var refreshed = fields.Children.OfType<Grid>().SelectMany(row => row.Children.OfType<ComboBox>()).First(box => box.ItemTemplate != null).SelectedItem!;
-            Require((bool)refreshed.GetType().GetProperty("NeedsReview")!.GetValue(refreshed)!, "custom material quality not reflected in selection");
-        }
-        finally { workspace.Document.CustomMaterials.Remove(overrideMaterial); }
         foreach (var combo in rows.SelectMany(row => row.Children.OfType<ComboBox>()).Where(box => box.ItemTemplate != null))
             foreach (var item in combo.Items)
             {

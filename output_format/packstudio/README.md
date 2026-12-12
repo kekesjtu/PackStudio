@@ -15,12 +15,10 @@
 | --- | --- | --- |
 | `isotropic` | 常量各向同性 | 三方向导热率相同 |
 | `orthotropic` | 正交各向异性 | 三方向导热率独立；数值相同也保留此类型 |
-| `temperature_dependent` | 温度相关各向同性 | 三方向参考导热率相同，另含 `coefficient` 和 `reference_temperature` |
 
 每个材料有 `density`（kg/m³）、`specific_heat`（J/(kg·K)）和 `conductivity`。
 `conductivity` 的 `x/y/z` 属性为 W/(m·K)，均取当前模型的有效物性；等效材料在生成阶段完成计算。
-温度相关材料的 `coefficient` 为导热率温度系数（W/(m·K²)），`reference_temperature` 为 K，
-下游使用 `k(T) = k_ref + coefficient × (T - reference_temperature)`。
+来源类型 0 和 1 均输出 `isotropic`，使用常数参考导热率。类型 2 输出 `orthotropic`。不输出温度系数或参考温度。
 不输出未启用的材料存储字段、运行库 ID、颜色、分类、来源或等效配方。
 
 ## 组与块

@@ -100,10 +100,11 @@ public static class InputValidator
 
     internal static void ValidateMaterials(ProjectDocument document, PackageDefinition definition, MaterialCatalog catalog, List<ValidationIssue> issues)
     {
-        var materials = catalog.Items.ToDictionary(p => p.Key, p => p.Value);
         foreach (var material in document.CustomMaterials)
         {
-            materials[material.Id] = material;
+            if (!CustomMaterials.IsCustomId(material.Id) || string.IsNullOrWhiteSpace(material.Name))
+                issues.Add(ValidationIssue.Error("input.material.identity", ValidationStage.Input,
+                    "自定义材料需要独立的 custom- 标识和非空名称。", "CustomMaterials." + material.Id));
             foreach (string error in FieldRules.MaterialErrors(material))
                 issues.Add(ValidationIssue.Error("input.material", ValidationStage.Input, $"材料 {material.Name}：{error}", "CustomMaterials." + material.Id));
         }
@@ -115,7 +116,7 @@ public static class InputValidator
             string label = selection["label"].Text("材料");
             if (!document.MaterialAssignments.TryGetValue(group, out var id))
                 issues.Add(ValidationIssue.Error("input.material.missing", ValidationStage.Input, $"{label}：请选择材料。", path));
-            else if (!MaterialSelection.Allows(selection, id) || id.Length > 0 && !materials.ContainsKey(id))
+            else if (!MaterialSelection.Allows(catalog, document, selection, id))
                 issues.Add(ValidationIssue.Error("input.material.reference", ValidationStage.Input, $"{label}：所选材料不存在或不适用于此处。", path));
         }
         foreach (string group in document.MaterialAssignments.Keys.Except(definition.MaterialSelections.Select(s => s["key"].Text())))

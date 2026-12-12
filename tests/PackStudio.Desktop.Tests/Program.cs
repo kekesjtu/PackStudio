@@ -27,6 +27,11 @@ public static class Program
                 var vm = (Workspace)window.DataContext;
                 while (vm.IsBusy)
                     await Task.Delay(20);
+                if (args.Contains("materials", StringComparer.OrdinalIgnoreCase))
+                {
+                    await MaterialWindowChecks.Run(window, vm);
+                    return;
+                }
                 if (args.Contains("pta", StringComparer.OrdinalIgnoreCase))
                 {
                     vm.Select("bare_die");
@@ -151,6 +156,7 @@ public static class Program
                 if (!configurationOnly)
                 {
                     WorkspaceChecks.Run(window, vm);
+                    await MaterialWindowChecks.Run(window, vm);
                     await ViewportScaleChecks.Run(window);
                 }
             }

@@ -15,8 +15,7 @@ public sealed class BuildContext
     public int FlipChipBumpCount { get; set; }
 
     readonly IReadOnlyDictionary<string, ModelGroup> catalogGroups;
-    readonly Dictionary<string, string> assignments;
-    readonly Dictionary<string, Material> customOverrides = [];
+    readonly IReadOnlyDictionary<string, string> assignments;
     readonly HashSet<string> derivedMaterialIds = [];
     internal IReadOnlySet<string> DerivedMaterialIds => derivedMaterialIds;
     public BuildContext(PackageDefinition template, JObject values, string name, MaterialCatalog materials,
@@ -25,14 +24,10 @@ public sealed class BuildContext
         Template = template;
         Name = name;
         catalogGroups = groups;
-        Values = (JObject)values.DeepClone();
+        Values = values;
         foreach (var m in materials.Items.Values) Materials[m.Id] = m;
-        assignments = new(materialAssignments);
-        foreach (var m in custom ?? [])
-        {
-            Materials[m.Id] = m;
-            customOverrides[m.Id] = m;
-        }
+        assignments = materialAssignments;
+        foreach (var m in custom ?? []) Materials.Add(m.Id, m);
     }
 
     public double N(string key) => Values[key]!.Value<double>();
@@ -45,13 +40,8 @@ public sealed class BuildContext
     public Material Component(string group, string fallback) => M(assignments.GetValueOrDefault(group, fallback));
     public void Derived(Material m)
     {
-        if (customOverrides.TryGetValue(m.Id, out var custom))
-            Materials[m.Id] = custom;
-        else
-        {
-            Materials[m.Id] = m;
-            derivedMaterialIds.Add(m.Id);
-        }
+        Materials.Add(m.Id, m);
+        derivedMaterialIds.Add(m.Id);
     }
     public void Add(string id, string type, double x, double y, double z, double sx, double sy, double sz, string material, string group, string? label = null, bool derived = false)
     {

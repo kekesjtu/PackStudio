@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <model version="1" name="Bare Die">
   <materials>
-    <material id="m1" name="Silicon (Pure)" type="temperature_dependent">
+    <material id="m1" name="Silicon (Pure)" type="isotropic">
       <density>2330</density>
       <specific_heat>700</specific_heat>
       <conductivity x="117.5" y="117.5" z="117.5"/>
-      <coefficient>-0.42</coefficient>
-      <reference_temperature>373.15</reference_temperature>
     </material>
   </materials>
   <sources>

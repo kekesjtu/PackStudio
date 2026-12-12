@@ -22,21 +22,20 @@ static class BoundaryChecks
             Near(document.Values["metal.layers"]![1]!["thickness"].Number(), table[1]!["thickness"].Number(), "finalization recomputed explicit inner layers");
             tests.Generate(document);
         });
-        tests.Case("materials", "all material views use the same representative", () =>
+        tests.Case("materials", "same-name custom material has a separate selectable identity", () =>
         {
             var template = tests.Catalog.Load("cbga_fc");
             var document = tests.Create(template);
-            document.MaterialAssignments["group-substrate"] = "copper";
-            var model = tests.Generate(document);
-            var custom = tests.Catalog.Materials.Items["copper"] with { Density = 1234 };
-            document.CustomMaterials.Add(custom with { Id = "custom-copper", Density = 2345 });
-            document.CustomMaterials.Add(custom);
+            var copper = tests.Catalog.Materials.Items["copper"];
+            var custom = CustomMaterials.Copy(tests.Catalog.Materials, document, copper.Id) with { Name = copper.Name, Density = 2345 };
+            CustomMaterials.Save(document, custom);
+            document.MaterialAssignments["group-substrate"] = custom.Id;
             var selection = template.MaterialSelections.Single(s => s["key"].Text() == "group-substrate");
-            var dropdown = MaterialSelection.Choices(tests.Catalog.Materials, template, document, selection, model);
-            var library = MaterialSelection.Available(tests.Catalog.Materials, template, document, model);
-            Assert(dropdown.SelectedId == custom.Id, "assigned material representative did not win");
-            Near(dropdown.Items.Single(m => m.Name == custom.Name).Density, 1234, "custom properties did not override model/library");
-            Assert(dropdown.Items.Single(m => m.Name == custom.Name) == library.Single(m => m.Name == custom.Name), "dropdown and library disagree");
+            var dropdown = MaterialSelection.Choices(tests.Catalog.Materials, document, selection);
+            Assert(dropdown.SelectedId == custom.Id && dropdown.Items.Count(m => m.Name == custom.Name) == 2, "material identities merged");
+            Near(tests.Generate(document).Materials[custom.Id].Density, 2345, "custom material not used");
+            var die = template.MaterialSelections.Single(s => s["key"].Text() == "group-die");
+            Assert(!MaterialSelection.Allows(tests.Catalog.Materials, document, die, custom.Id), "custom material bypassed restricted slot");
         });
     }
 }

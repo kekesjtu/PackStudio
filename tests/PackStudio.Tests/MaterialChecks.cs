@@ -15,13 +15,13 @@ static class MaterialChecks
             var template = new PackageDefinition(original.Info, data, original.Presets);
             var document = tests.Create(template);
             var custom = tests.Catalog.Materials.Items["copper"] with { Id = "custom-test", Name = "Custom test material" };
-            document.CustomMaterials.Add(custom);
+            CustomMaterials.Save(document, custom);
             bool Rejected() => InputValidator.Validate(document, template, tests.Catalog.Materials)
                 .Any(i => i.Code == "input.material.reference" && i.ParameterPaths.Contains("MaterialAssignments.group-bump-solder"));
             foreach (string id in new[] { "copper", custom.Id })
             {
                 document.MaterialAssignments["group-bump-solder"] = id;
-                var choices = MaterialSelection.Choices(tests.Catalog.Materials, template, document, slot);
+                var choices = MaterialSelection.Choices(tests.Catalog.Materials, document, slot);
                 Assert(choices.SelectedId == id && choices.Items.Any(m => m.Id == id) && !Rejected(), "default material candidates disagree with validation");
             }
             foreach (string id in new[] { "", "unknown-material" })
@@ -38,7 +38,7 @@ static class MaterialChecks
             slot["options"] = new JArray(new JObject { ["value"] = "solder-pb90" });
             var template = new PackageDefinition(original.Info, data, original.Presets);
             var document = tests.Create(template);
-            var choices = MaterialSelection.Choices(tests.Catalog.Materials, template, document, slot);
+            var choices = MaterialSelection.Choices(tests.Catalog.Materials, document, slot);
             Assert(choices.Items.Any(m => m.Id == "solder-pb90") && !choices.Items.Any(m => m.Id == "copper"), "explicit options did not restrict choices");
             bool Rejected() => InputValidator.Validate(document, template, tests.Catalog.Materials)
                 .Any(i => i.Code == "input.material.reference" && i.ParameterPaths.Contains("MaterialAssignments.group-bump-solder"));
@@ -60,30 +60,62 @@ static class MaterialChecks
             var model = tests.Generate(document);
             Assert(model.Blocks.Single(b => b.StructureType == "substrate").MaterialId == "copper", "material assignment not applied");
         });
-        tests.Case("materials", "derived material override wins", () =>
+        tests.Case("materials", "custom materials are local and assigned materials cannot be deleted", () =>
         {
-            var document = tests.Create(tests.Catalog.Load("bare_die"));
+            var template = tests.Catalog.Load("bare_die");
+            var document = tests.Create(template);
+            var original = tests.Catalog.Materials.Items["silicon"];
+            var copy = CustomMaterials.Copy(tests.Catalog.Materials, document, original.Id) with { Density = 2345 };
+            CustomMaterials.Save(document, copy);
+            Assert(copy.ConductType == 1 && copy.Id != original.Id && copy.Category == "Custom Materials", "copy changed type or shared identity");
+            Assert(tests.Create(template).CustomMaterials.Count == 0 && original.Density != copy.Density, "custom edit leaked");
+            document.MaterialAssignments["group-underfill"] = copy.Id;
+            bool blocked = false;
+            try { CustomMaterials.Delete(document, copy.Id); }
+            catch (InvalidOperationException) { blocked = true; }
+            Assert(blocked && document.CustomMaterials.Count == 1, "in-use custom material deleted");
+            document.MaterialAssignments["group-underfill"] = "underfill";
+            CustomMaterials.Delete(document, copy.Id);
+            Assert(document.CustomMaterials.Count == 0, "unused material not deleted");
+        });
+        tests.Case("materials", "derived materials are computed only and respond to composition and geometry", () =>
+        {
+            var template = tests.Catalog.Load("bare_die");
+            var document = tests.Create(template);
             document.Values["bumps.enabled"] = true;
-            var original = tests.Generate(document).Materials["flip-chip-bumps-equivalent"];
-            document.CustomMaterials.Add(original with { Conductivity = new(42, 43, 44) });
-            Near(tests.Generate(document).Materials[original.Id].Conductivity.X, 42, "derived override");
+            const string id = "flip-chip-bumps-equivalent";
+            var original = tests.Generate(document).Materials[id];
+            Reject(() => CustomMaterials.Copy(tests.Catalog.Materials, document, id));
+            var slot = template.MaterialSelections.Single(s => s["key"].Text() == "group-underfill");
+            Assert(!MaterialSelection.Choices(tests.Catalog.Materials, document, slot).Items.Any(m => m.Id == id), "derived material offered");
+            document.MaterialAssignments["group-underfill"] = id;
+            Assert(tests.GenerateResult(document).Issues.Any(i => i.Code == "input.material.reference"), "derived material selected");
+            var custom = CustomMaterials.Copy(tests.Catalog.Materials, document, "underfill") with { Conductivity = Vector.Isotropic(5) };
+            CustomMaterials.Save(document, custom);
+            document.MaterialAssignments["group-underfill"] = custom.Id;
+            double updated = tests.Generate(document).Materials[id].Conductivity.X;
+            Assert(updated != original.Conductivity.X, "composition did not affect equivalent");
+            document.Values["bumps.total"] = 40;
+            Assert(tests.Generate(document).Materials[id].Conductivity.X != updated && document.CustomMaterials.Count == 1, "stale equivalent");
+            foreach (string reserved in new[] { "silicon", id })
+            {
+                document.CustomMaterials.Add(custom with { Id = reserved });
+                Assert(tests.GenerateResult(document).Issues.Any(i => i.Code == "input.material.identity"), "reserved ID accepted");
+                document.CustomMaterials.RemoveAt(1);
+            }
         });
-        tests.Case("materials", "invalid material rejected before generation", () =>
+        tests.Case("materials", "validate only active properties with an explicit type", () =>
         {
             var document = tests.Create(tests.Catalog.Load("bare_die"));
-            document.CustomMaterials.Add(new("x", "x", new(1, 1, 1), -1, 2));
-            var result = tests.GenerateResult(document);
-            Assert(result.Model == null && result.Issues.Any(i => i.Code == "input.material"), "invalid user material entered modeling");
-        });
-        tests.Case("materials", "zero properties and signed temperature parameters are allowed", () =>
-        {
-            var document = tests.Create(tests.Catalog.Load("bare_die"));
-            document.CustomMaterials.Add(new("zero", "zero", new(0, 0, 0), 0, 0, ConductivityCoefficient: -0.42, ReferenceTemperature: -20, ConductType: 1));
+            var m = new Material("custom-zero", "zero", new(0, 0, 0), 0, 0, 1);
+            document.CustomMaterials.Add(m);
             tests.Generate(document);
-            document.CustomMaterials.Add(new("invalid", "invalid", new(double.NaN, 1, 1), 1, 1));
-            Reject(() => tests.Generate(document));
-            document.CustomMaterials[^1] = new("invalid", "invalid", new(1, 1, 1), 1, 1, ConductivityCoefficient: double.PositiveInfinity, ConductType: 1);
-            Reject(() => tests.Generate(document));
+            foreach (var invalid in new[] { m with { Density = -1 }, m with { ConductType = 3 }, m with { Conductivity = new(double.NaN, 1, 1) } })
+            {
+                document.CustomMaterials[0] = invalid;
+                var result = tests.GenerateResult(document);
+                Assert(result.Model == null && result.Issues.Any(i => i.Code == "input.material"), "invalid custom material entered modeling");
+            }
         });
         tests.Case("materials", "flat records select active conductivity fields by type", () =>
         {
@@ -100,21 +132,21 @@ static class MaterialChecks
                     {
                         ["name"] = id, ["group"] = "Test", ["density_kg_m3"] = 10,
                         ["specific_heat_j_kg_k"] = 20, ["conductivity_w_m_k"] = 78.4,
-                        ["conductivity_coefficient"] = -0.42, ["conductivity_reference_temperature"] = -20,
+                        ["conductivity_coefficient"] = "unused", ["conductivity_reference_temperature"] = null,
                         ["kx_w_m_k"] = 1, ["ky_w_m_k"] = 2, ["kz_w_m_k"] = 3, ["conduct_type"] = type
                     };
                     File.WriteAllText(Path.Combine(materials, id + ".json"), record.ToString());
-                    index[id] = new JObject { ["file"] = id + ".json" };
+                    index[id] = new JObject { ["file"] = id + ".json", ["category"] = "Test" };
                 }
-                File.WriteAllText(Path.Combine(materials, "index.json"), new JObject { ["materials"] = index }.ToString());
-                File.WriteAllText(Path.Combine(materials, "runtime.json"), new JObject { ["aliases"] = new JObject(), ["project_materials"] = new JArray() }.ToString());
+                File.WriteAllText(Path.Combine(materials, "index.json"), new JObject { ["schema_version"] = "packstudio.material-index/v1", ["material_count"] = index.Count, ["materials"] = index }.ToString());
+                File.WriteAllText(Path.Combine(materials, "runtime.json"), new JObject { ["schema_version"] = "packstudio.runtime-materials/v1", ["aliases"] = new JObject(), ["project_materials"] = new JArray() }.ToString());
                 var library = new MaterialCatalogReader().Read(directory);
                 var constant = library.Items["material-0"];
                 var temperature = library.Items["material-1"];
                 var orthotropic = library.Items["material-2"];
-                Assert(constant.Conductivity == new Vector(78.4, 78.4, 78.4) && constant.ConductType == 0 && constant.ConductivityCoefficient == -0.42, "constant material lost stored inactive fields");
-                Assert(temperature.Conductivity == constant.Conductivity && temperature.ConductivityCoefficient == -0.42 && temperature.ReferenceTemperature == -20, "temperature model not preserved");
-                Assert(orthotropic.Conductivity == new Vector(1, 2, 3) && orthotropic.ConductType == 2 && orthotropic.StoredScalarConductivity == 78.4, "orthotropic material lost its inactive scalar");
+                Assert(constant.Conductivity == new Vector(78.4, 78.4, 78.4) && constant.ConductType == 0, "constant conductivity");
+                Assert(temperature.Conductivity == constant.Conductivity && temperature.ConductType == 1, "type 1 reference value not preserved");
+                Assert(orthotropic.Conductivity == new Vector(1, 2, 3) && orthotropic.ConductType == 2, "directional conductivity");
                 Assert(orthotropic.Category == "Test", "material group not mapped");
                 var blocks = library.Items.Values.Select((material, index) => new Block(material.Id, material.Name, "die", new(index * 2, 0, 0), new(1, 1, 1), material.Id, "group-die", "Die"));
                 var model = new PackageModel("bare_die", "test", new ModelMetadata(new PackageGeometry(new(1, 1), new(1, 1), new(1, 1), new(1, 1), 1, false)), tests.Catalog.Groups,
@@ -122,9 +154,8 @@ static class MaterialChecks
                 var exported = tests.Export(model);
                 var definitions = exported.Root!.Element("materials")!.Elements("material").ToArray();
                 Assert((string?)definitions.Single(m => (string?)m.Attribute("name") == constant.Name).Attribute("type") == "isotropic", "constant material exported as temperature dependent");
-                var temperatureXml = definitions.Single(m => (string?)m.Attribute("type") == "temperature_dependent");
-                Near((double)temperatureXml.Element("coefficient")!, -0.42, "signed temperature coefficient");
-                Near((double)temperatureXml.Element("reference_temperature")!, 253.15, "reference temperature conversion");
+                Assert(definitions.Count(m => (string?)m.Attribute("type") == "isotropic") == 2, "type 1 must be constant");
+                Assert(!exported.Descendants("coefficient").Any() && !exported.Descendants("reference_temperature").Any(), "inactive fields exported");
                 Assert((string?)definitions.Single(m => (string?)m.Attribute("name") == orthotropic.Name).Attribute("type") == "orthotropic", "orthotropic material export lost");
                 Assert(exported.Root.Elements("group").Count() == 3, "mixed-material internal group was not split");
                 foreach (var group in exported.Root.Elements("group"))
@@ -139,16 +170,11 @@ static class MaterialChecks
         tests.Case("materials", "generation does not reread preset material assignments", () =>
         {
             var template = tests.Catalog.Load("pbga_wb");
-            var preset = template.Presets.Single(p => p.Name == template.DefaultPreset);
-            var document = tests.Create(template);
-            string original = preset.MaterialAssignments["group-encapsulant"];
-            try
-            {
-                preset.MaterialAssignments["group-encapsulant"] = "copper";
-                var model = tests.Generate(document);
-                Assert(model.Blocks.Single(b => b.StructureType == "encapsulant").MaterialId == original, "preset changes altered existing document materials");
-            }
-            finally { preset.MaterialAssignments["group-encapsulant"] = original; }
+            var first = tests.Create(template);
+            var second = tests.Create(template);
+            first.MaterialAssignments["group-encapsulant"] = "copper";
+            Assert(tests.Generate(first).Blocks.Single(b => b.StructureType == "encapsulant").MaterialId == "copper", "assignment overwritten");
+            Assert(second.MaterialAssignments["group-encapsulant"] != "copper", "preset assignment mutated");
         });
         tests.Case("materials", "FC via matrix retains isotropic conductivity", () =>
         {

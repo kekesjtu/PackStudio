@@ -15,7 +15,7 @@ static class ProjectChecks
             var clone = document.Clone();
             clone.MaterialAssignments["group-substrate"] = "alumina";
             clone.Values["bga.omitted_cells"]![0]!["row"] = 3;
-            clone.CustomMaterials.Add(tests.Catalog.Materials.Items["copper"]);
+            clone.CustomMaterials.Add(CustomMaterials.Copy(tests.Catalog.Materials, document, "copper"));
             Assert(document.MaterialAssignments["group-substrate"] == "copper", "material assignments shared by clone");
             Assert(document.Values["bga.omitted_cells"]![0]!["row"].Number() == 1, "layout shared by clone");
             Assert(document.CustomMaterials.Count == 0, "custom material list shared by clone");
@@ -28,18 +28,18 @@ static class ProjectChecks
             try
             {
                 var document = tests.Create(tests.Catalog.Load("cbga_fc"), name: "中文方案");
-                document.MaterialAssignments["group-substrate"] = "copper";
                 document.Values["bga.center_solder_enabled"] = false;
                 document.Values["bga.center_solder_rows"] = JValue.CreateNull();
                 document.Values["bga.explicit_removal_enabled"] = true;
                 document.Values["bga.representation"] = "discrete";
                 document.Values["bga.omitted_cells"] = new JArray(new JObject { ["row"] = 0, ["column"] = 0 });
-                document.CustomMaterials.Add(new Material("custom", "自定义材料", new(1, 2, 3), 1000, 500));
+                CustomMaterials.Save(document, new Material("custom-board", "自定义材料", new(1, 2, 3), 1000, 500, 2));
+                document.MaterialAssignments["group-substrate"] = "custom-board";
                 ProjectStore.Save(document, path);
                 var saved = JsonData.Read(path);
                 Assert(saved["PresetId"] == null && saved["Values"]?["footprint.size"] == null, "preset fields leaked into saved document");
                 var loaded = ProjectStore.Load(path, tests.Catalog);
-                Assert(loaded.Name == document.Name && loaded.MaterialAssignments["group-substrate"] == "copper", "current project roundtrip");
+                Assert(loaded.Name == document.Name && loaded.MaterialAssignments["group-substrate"] == loaded.CustomMaterials.Single().Id, "current project roundtrip");
                 Assert(!loaded.Values["bga.center_solder_enabled"].Flag() && loaded.Values["bga.center_solder_rows"]!.Type == JTokenType.Null, "layout false/null roundtrip");
                 Assert(loaded.Values["bga.explicit_removal_enabled"].Flag(), "explicit removal enable state was not saved");
                 loaded.Values["bga.explicit_removal_enabled"] = false;
@@ -115,7 +115,7 @@ static class ProjectChecks
                 var result = tests.GenerateResult(loaded);
                 Assert(result.Model == null && result.Issues.Count(i => i.Severity == IssueSeverity.Error) >= 3, "incomplete import bypassed generation checks");
                 var choice = tests.Catalog.Load("pbga_wb").MaterialSelections.Single(s => s["key"].Text() == "group-encapsulant");
-                Assert(MaterialSelection.Choices(tests.Catalog.Materials, tests.Catalog.Load("pbga_wb"), loaded, choice).Items.Count > 0, "incomplete selection cannot be edited");
+                Assert(MaterialSelection.Choices(tests.Catalog.Materials, loaded, choice).Items.Count > 0, "incomplete selection cannot be edited");
             }
             finally { File.Delete(path); }
         });
@@ -129,17 +129,18 @@ static class ProjectChecks
                 var document = tests.Create(tests.Catalog.Load("bare_die"));
                 document.CustomMaterials =
                 [
-                    new("constant", "constant", new(3, 3, 3), 1, 1, ConductType: 0),
-                    new("temperature", "temperature", new(3, 3, 3), 1, 1, ConductivityCoefficient: 0, ReferenceTemperature: -20, ConductType: 1),
-                    new("directional", "directional", new(1, 2, 3), 1, 1),
-                    new("explicit", "explicit", new(3, 3, 3), 1, 1, ConductivityCoefficient: -0.4, ConductType: 0)
+                    new("custom-constant", "constant", new(3, 3, 3), 1, 1, 0),
+                    new("custom-reference", "reference", new(3, 3, 3), 1, 1, 1),
+                    new("custom-directional", "directional", new(1, 2, 3), 1, 1, 2)
                 ];
                 var data = JObject.FromObject(document);
                 ProjectStore.Save(document, path);
                 var loaded = ProjectStore.Load(path, tests.Catalog);
-                Assert(loaded.CustomMaterials.Select(m => m.ConductType).SequenceEqual(new[] { 0, 1, 2, 0 }), "conductivity types changed");
-                Assert(loaded.CustomMaterials[1].ConductivityCoefficient == 0 && loaded.CustomMaterials[1].ReferenceTemperature == -20, "temperature data lost");
-                foreach (JToken malformed in new JToken[] { JValue.CreateNull(), new JObject { ["Conductivity"] = JValue.CreateNull() } })
+                Assert(loaded.CustomMaterials.Select(m => m.ConductType).SequenceEqual(new[] { 0, 1, 2 }), "conductivity types changed");
+                Assert(loaded.CustomMaterials.All(m => m.Category == CustomMaterials.Category), "custom category lost");
+                var missingType = (JObject)data["CustomMaterials"]![0]!.DeepClone();
+                missingType.Remove("ConductType");
+                foreach (JToken malformed in new JToken[] { missingType, JValue.CreateNull(), new JObject { ["Conductivity"] = JValue.CreateNull() } })
                 {
                     data["CustomMaterials"] = new JArray(malformed);
                     File.WriteAllText(path, data.ToString());

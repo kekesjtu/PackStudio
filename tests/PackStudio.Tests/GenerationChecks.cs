@@ -257,18 +257,19 @@ static class GenerationChecks
                 "lost power was accepted");
         });
 
-        tests.Case("generation", "generated material validation follows the final material source", () =>
+        tests.Case("generation", "generated material validation rejects invalid mixtures", () =>
         {
-            var document = tests.Create(tests.Catalog.Load("cbga_fc"));
-            var catalog = tests.Catalog.Materials.Items;
-            var solder = catalog[document.MaterialAssignments["group-bga-solder"]];
-            document.CustomMaterials.Add(solder with { Density = 0 });
-            document.CustomMaterials.Add(catalog["static-air"] with { Density = 0 });
+            var document = tests.Create(tests.Catalog.Load("bare_die"));
+            document.Values["bumps.enabled"] = true;
+            foreach (string group in new[] { "group-bump-solder", "group-underfill" })
+            {
+                var material = CustomMaterials.Copy(tests.Catalog.Materials, document, document.MaterialAssignments[group]) with { Density = 0 };
+                CustomMaterials.Save(document, material);
+                document.MaterialAssignments[group] = material.Id;
+            }
             var invalid = tests.GenerateResult(document);
-            Assert(!invalid.CanExport && invalid.Issues.Any(i => i.Code == "model.material" && i.EntityIds.Contains("solder-ball-part-1")),
+            Assert(!invalid.CanExport && invalid.Issues.Any(i => i.Code == "model.material" && i.EntityIds.Contains("flip-chip-bumps-equivalent-part-1")),
                 "invalid calculated material was not checked");
-            document.CustomMaterials.Add(solder with { Id = "solder-ball-equivalent" });
-            Assert(tests.GenerateResult(document).CanExport, "valid custom override did not replace the calculated material");
         });
 
         foreach (string family in new[] { "cbga_fc", "pbga_fc", "pbga_wb", "chip_array" })
@@ -392,13 +393,14 @@ static class GenerationChecks
 
         tests.Case("generation", "explicit orthotropic type remains orthotropic for equal axes", () =>
         {
-            var document = tests.Create(tests.Catalog.Load("bare_die"));
-            document.CustomMaterials.Add(new("silicon", "Custom silicon", new(12, 12, 12), 2000, 700,
-                ConductivityCoefficient: double.PositiveInfinity, ReferenceTemperature: double.NaN, ConductType: 2));
+            var document = tests.Create(tests.Catalog.Load("cbga_fc"));
+            document.CustomMaterials.Add(new("custom-board", "Custom board", new(12, 12, 12), 2000, 700, 2));
+            document.MaterialAssignments["group-substrate"] = "custom-board";
             var result = tests.GenerateResult(document);
             Assert(result.CanExport, string.Join(" ", result.Issues.Select(i => i.Message)));
             var xml = ModelXmlExporter.Export(result);
-            Assert((string?)xml.Root!.Element("materials")!.Element("material")!.Attribute("type") == "orthotropic", "equal axes overrode the explicit orthotropic type");
+            var exported = xml.Descendants("material").Single(m => (string?)m.Attribute("name") == "Custom board");
+            Assert((string?)exported.Attribute("type") == "orthotropic", "equal axes overrode the explicit orthotropic type");
         });
 
         tests.Case("generation", "isotropic modeling ignores inactive directional storage", () =>
@@ -407,8 +409,8 @@ static class GenerationChecks
             {
                 var document = tests.Create(tests.Catalog.Load("bare_die"));
                 document.Values["bumps.enabled"] = true;
-                var material = new Material("underfill", "Custom underfill", new(0.7, double.NaN, double.PositiveInfinity), 1200, 800,
-                    ConductivityCoefficient: type == 1 ? -0.42 : double.NaN, ReferenceTemperature: type == 1 ? -20 : double.PositiveInfinity, ConductType: type);
+                var material = new Material("custom-underfill", "Custom underfill", new(0.7, double.NaN, double.PositiveInfinity), 1200, 800, type);
+                document.MaterialAssignments["group-underfill"] = material.Id;
                 document.CustomMaterials.Add(material);
                 var result = tests.GenerateResult(document);
                 Assert(result.CanExport, string.Join(" ", result.Issues.Select(i => i.Message)));
