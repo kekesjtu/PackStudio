@@ -4,7 +4,7 @@ using Newtonsoft.Json.Linq;
 namespace PackStudio.Core;
 
 /// <summary>Family-local four-layer settings, read only on an explicit creation choice.</summary>
-public sealed class FourLayerConfiguration
+internal sealed class FourLayerConfiguration
 {
     [JsonProperty("schema_version")]
     public string SchemaVersion { get; set; } = "";

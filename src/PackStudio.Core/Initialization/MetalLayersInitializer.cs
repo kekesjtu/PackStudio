@@ -8,7 +8,7 @@ public static class MetalLayersInitializer
     {
         if (definition.Info.Id is not ("chip_array" or "pbga_wb")) return;
         const string tableKey = "metal.layers";
-        if (overrides?.Properties().Any(p => p.Name == tableKey || p.Name.StartsWith(tableKey + "/", StringComparison.Ordinal)) == true)
+        if (overrides?.Property(tableKey) != null)
             return;
         if (values[tableKey] is JArray { Count: >= 2 } surfaceRows && surfaceRows.All(r => r is JObject))
         {

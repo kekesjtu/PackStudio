@@ -9,7 +9,7 @@ static class MaterialChecks
         tests.Case("materials", "omitted options offer library and custom materials with matching validation", () =>
         {
             var original = tests.Catalog.Load("bare_die");
-            var data = (JObject)original.Data.DeepClone();
+            var data = original.CopyData();
             var slot = (JObject)data["materials"]!.Single(s => s["key"].Text() == "group-bump-solder");
             slot.Remove("options");
             var template = new PackageDefinition(original.Info, data, original.Presets);
@@ -33,7 +33,7 @@ static class MaterialChecks
         tests.Case("materials", "explicit options restrict choices and control empty assignments", () =>
         {
             var original = tests.Catalog.Load("bare_die");
-            var data = (JObject)original.Data.DeepClone();
+            var data = original.CopyData();
             var slot = data["materials"]!.Single(s => s["key"].Text() == "group-bump-solder");
             slot["options"] = new JArray(new JObject { ["value"] = "solder-pb90" });
             var template = new PackageDefinition(original.Info, data, original.Presets);

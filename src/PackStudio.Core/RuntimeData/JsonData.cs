@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 namespace PackStudio.Core;
 public static class JsonData
 {
-    public static JObject Read(string path) => JObject.Parse(File.ReadAllText(path));
+    public static JObject Read(string path) => JObject.Parse(File.ReadAllText(path), new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
     public static JObject CatalogEntry(string directory, JToken entry)
     {
         string root = Path.GetFullPath(directory) + Path.DirectorySeparatorChar;

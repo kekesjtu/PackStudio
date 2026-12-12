@@ -45,10 +45,7 @@ public sealed partial class Workspace : ObservableObject
     public void Select(string id, string? presetId = null)
     {
         Template = Catalog.Load(id);
-        string preset = presetId ?? Template.DefaultPreset;
-        var exposedPad = id is "sop" or "pqfp" && Template.DisplayDefaults(preset)["package.exposed_pad"].Flag()
-            ? Catalog.LoadExposedPad(id) : null;
-        Document = PackageInitializer.Create(Template, preset, exposedPad: exposedPad);
+        Document = Catalog.Create(Template, presetId);
         Result = null;
         Dirty();
         DocumentChanged?.Invoke();

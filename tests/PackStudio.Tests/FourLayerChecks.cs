@@ -10,18 +10,16 @@ static class FourLayerChecks
             tests.Case("parameters", family + " four-layer data is supplied only when completing creation", () =>
             {
                 var definition = tests.Catalog.Load(family);
-                var display = definition.DisplayDefaults(definition.DefaultPreset);
+                var display = definition.CreationDefaults(definition.DefaultPreset);
                 var request = new JObject { ["substrate.layers"] = "4-Layer" };
-                Assert(((JArray)display["metal.layers"]!).Count == 2, "display initialized a layer stack");
+                Assert(display["metal.layers"] == null && display["substrate.layers"].Text() == "2-Layer", "draft should contain only creation inputs");
                 request["substrate.layers"] = "2-Layer";
-                var ordinary = PackageInitializer.Create(definition, overrides: request);
+                var ordinary = tests.Create(definition, options: request);
                 Assert(((JArray)ordinary.Values["metal.layers"]!).Count == 2, "two-layer creation needs four-layer data");
                 request["substrate.layers"] = "4-Layer";
-                var fourLayer = tests.Catalog.LoadFourLayer(family);
-                var document = PackageInitializer.Create(definition, overrides: request, fourLayer: fourLayer);
+                var document = tests.Create(definition, options: request);
                 Assert(((JArray)document.Values["metal.layers"]!).Count == 4, "final selection did not initialize four layers");
-                Assert(ReferenceEquals(fourLayer, tests.Catalog.LoadFourLayer(family)), "four-layer data was not cached");
-                Assert(((JArray)display["metal.layers"]!).Count == 2, "creation mutated display defaults");
+                Assert(display["substrate.layers"].Text() == "2-Layer" && ((JArray)tests.Create(definition).Values["metal.layers"]!).Count == 2, "creation mutated display defaults");
             });
         tests.Case("parameters", "Wirebond four-layer settings retain component-specific behavior", () =>
         {

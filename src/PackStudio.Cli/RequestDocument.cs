@@ -22,11 +22,7 @@ public static class RequestDocument
         foreach (var p in parameters.Properties())
             if (p.Name == "footprint.size" || !template.Fields.Any(f => f["key"].Text() == p.Name))
                 throw new ArgumentException($"未知覆盖参数 {p.Name}。");
-        var selection = parameters["substrate.layers"] ?? template.DisplayDefaults(preset)["substrate.layers"];
-        var fourLayer = id is "chip_array" or "pbga_wb" && selection is { Type: JTokenType.String } && selection.Value<string>() == "4-Layer" ? catalog.LoadFourLayer(id) : null;
-        var padSelection = parameters["package.exposed_pad"] ?? template.DisplayDefaults(preset)["package.exposed_pad"];
-        var exposedPad = id is "sop" or "pqfp" && padSelection.Flag() ? catalog.LoadExposedPad(id) : null;
-        var document = PackageInitializer.Create(template, preset, input["design_name"].Text(template.Info.Name), parameters, fourLayer, exposedPad);
+        var document = catalog.Create(template, preset, input["design_name"].Text(template.Info.Name), parameters);
         foreach (var pair in input["material_assignments"]?.ToObject<Dictionary<string, string>>() ?? [])
             document.MaterialAssignments[pair.Key] = pair.Value;
         foreach (var source in input["custom_materials"] as JArray ?? [])

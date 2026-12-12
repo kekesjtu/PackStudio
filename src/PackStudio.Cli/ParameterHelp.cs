@@ -5,7 +5,7 @@ namespace PackStudio.Cli;
 
 internal static class ParameterHelp
 {
-    public static JObject Describe(JArray fields)
+    public static JObject Describe(IEnumerable<JToken> fields)
     {
         var result = new JObject();
         foreach (var field in fields)

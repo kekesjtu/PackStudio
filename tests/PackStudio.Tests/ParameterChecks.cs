@@ -12,7 +12,7 @@ static class ParameterChecks
             {
                 var definition = tests.Catalog.Load(family);
                 var selection = new JArray("invalid");
-                var document = PackageInitializer.Create(definition, overrides: new JObject { ["substrate.layers"] = selection });
+                var document = tests.Create(definition, options: new JObject { ["substrate.layers"] = selection });
                 Assert(JToken.DeepEquals(document.Values["substrate.layers"], selection), "creation rejected or replaced branch input");
                 var result = tests.GenerateResult(document);
                 Assert(result.Model == null && result.Issues.Any(i => i.Stage == ValidationStage.Input && i.ParameterPaths.Contains("substrate.layers")), "branch type did not reach generation validation");
@@ -79,22 +79,16 @@ static class ParameterChecks
                 var document = tests.Create(tests.Catalog.Load(family), options: new JObject { ["package.exposed_pad"] = true });
                 Near(document.Values["flag.downset"].Number(), document.Values["leads.height"].Number(), "exposed flag position");
                 Assert(tests.Generate(document).Blocks.Any(b => b.GroupId == "group-thermal-land"), "exposed thermal land missing");
-                var configuration = (JObject)tests.Catalog.LoadExposedPad(family).DeepClone();
-                configuration["flag_downset_source"] = "leads.thickness";
-                var alternate = PackageInitializer.Create(tests.Catalog.Load(family),
-                    overrides: new JObject { ["package.exposed_pad"] = true }, exposedPad: configuration);
-                Near(alternate.Values["flag.downset"].Number(), alternate.Values["leads.thickness"].Number(), "downset source ignored the small contract");
             });
-            tests.Case("parameters", family + " exposed pad configuration is required only for the final selected branch", () =>
+            tests.Case("parameters", family + " exposed pad follows the final selection and explicit overrides", () =>
             {
                 var definition = tests.Catalog.Load(family);
                 var options = new JObject { ["package.exposed_pad"] = false };
-                PackageInitializer.Create(definition, overrides: options);
+                var ordinary = tests.Create(definition, options: options);
+                Assert(!ordinary.Values["thermal_land.enabled"].Flag(), "exposed pad applied to a plain package");
                 options["package.exposed_pad"] = true;
-                bool missingConfiguration = false;
-                try { PackageInitializer.Create(definition, overrides: options); }
-                catch (InvalidDataException) { missingConfiguration = true; }
-                Assert(missingConfiguration, "exposed pad creation silently skipped its configuration");
+                options["leads.height"] = 0.42;
+                Near(tests.Create(definition, options: options).Values["flag.downset"].Number(), 0.42, "downset ignored submitted lead height");
                 options["flag.downset"] = 0;
                 options["thermal_land.thickness"] = -0.12;
                 var document = tests.Create(definition, options: options);

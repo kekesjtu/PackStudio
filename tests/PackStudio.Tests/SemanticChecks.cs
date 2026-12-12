@@ -47,7 +47,7 @@ static class SemanticChecks
         tests.Case("parameters", "option labels are presentation and only values are accepted", () =>
         {
             var original = tests.Catalog.Load("bare_die");
-            var data = (JObject)original.Data.DeepClone();
+            var data = original.CopyData();
             var density = data["keys"]!.Single(f => f["key"].Text() == "grid.density");
             density["options"]!.Single(o => o["value"].Text() == "fine")["label"] = "Fine display";
             var definition = new PackageDefinition(original.Info, data, original.Presets);

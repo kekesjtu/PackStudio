@@ -2,35 +2,25 @@ using Newtonsoft.Json.Linq;
 
 namespace PackStudio.Core;
 
-public static class PackageInitializer
+internal static class PackageInitializer
 {
-    public static ProjectDocument Create(PackageDefinition definition, string? presetId = null, string? name = null,
-        JObject? overrides = null, FourLayerConfiguration? fourLayer = null, JObject? exposedPad = null)
+    public static ProjectDocument Create(PackageDefinition definition, ProjectDocument preset, string? name,
+        JObject? overrides, FourLayerConfiguration? fourLayer, JObject? exposedPad)
     {
-        string presetName = presetId ?? definition.DefaultPreset;
-        var preset = definition.GetPreset(presetName);
-        var values = (JObject)preset.Values.DeepClone();
-        var selection = (JObject)values.DeepClone();
-        Overlay(selection, overrides);
-        if (definition.Info.Id is "chip_array" or "pbga_wb" && selection["substrate.layers"] is { Type: JTokenType.String } layers && layers.Value<string>() == "4-Layer")
-            (fourLayer ?? throw new InvalidDataException($"缺少 {definition.Info.Id} 四层创建配置。")).Apply(values, presetName);
-        ExposedPadInitializer.Apply(definition, values, selection, exposedPad);
-        Overlay(values, overrides);
-        MetalLayersInitializer.Apply(definition, values, overrides);
-        values.Remove("footprint.size");
-        return new ProjectDocument
+        var document = preset.Clone();
+        document.Name = name ?? preset.Name;
+        var values = document.Values;
+        fourLayer?.Apply(values, preset.Name);
+        if (exposedPad != null)
         {
-            TemplateId = definition.Info.Id,
-            Name = name ?? preset.Name,
-            Values = values,
-            MaterialAssignments = new(preset.MaterialAssignments),
-            CustomMaterials = [.. preset.CustomMaterials]
-        };
-    }
-
-    static void Overlay(JObject target, JObject? source)
-    {
-        foreach (var property in source?.Properties() ?? [])
-            target[property.Name] = property.Value.DeepClone();
+            string key = exposedPad["flag_downset_source"].Text();
+            foreach (var property in ((JObject)exposedPad["values"]!).Properties())
+                values[property.Name] = property.Value.DeepClone();
+            values["flag.downset"] = (overrides?[key] ?? values[key])?.DeepClone() ?? JValue.CreateNull();
+        }
+        foreach (var property in overrides?.Properties() ?? [])
+            values[property.Name] = property.Value.DeepClone();
+        MetalLayersInitializer.Apply(definition, values, overrides);
+        return document;
     }
 }

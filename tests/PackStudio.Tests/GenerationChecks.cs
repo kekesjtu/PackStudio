@@ -9,7 +9,7 @@ static class GenerationChecks
         tests.Case("generation", "field diagnostics use DES symbols and preserve internal paths", () =>
         {
             var original = tests.Catalog.Load("bare_die");
-            var data = (JObject)original.Data.DeepClone();
+            var data = original.CopyData();
             var field = data["keys"]!.Single(f => f["key"].Text() == "die.length");
             field["label"] = "芯片整体长度";
             field["des_symbol"] = "Ld_test";
@@ -33,7 +33,7 @@ static class GenerationChecks
         tests.Case("generation", "diagnostics resolve DES symbol branches and fall back without exposing keys", () =>
         {
             var original = tests.Catalog.Load("bare_die");
-            var data = (JObject)original.Data.DeepClone();
+            var data = original.CopyData();
             var field = data["keys"]!.Single(f => f["key"].Text() == "die.length");
             field["label"] = "芯片长度";
             field["des_symbol"] = new JObject { ["selector"] = "variant", ["cases"] = new JObject { ["A"] = "La", ["B"] = "Lb" } };
@@ -51,7 +51,7 @@ static class GenerationChecks
         tests.Case("generation", "via count diagnostics use the flat key and field symbol", () =>
         {
             var original = tests.Catalog.Load("pbga_wb");
-            var data = (JObject)original.Data.DeepClone();
+            var data = original.CopyData();
             var field = data["keys"]!.Single(f => f["key"].Text() == "vias.rows");
             field["des_symbol"] = "Rv";
             var definition = new PackageDefinition(original.Info, data, original.Presets);
@@ -98,7 +98,7 @@ static class GenerationChecks
         tests.Case("generation", "field bounds are read from the parameter definition", () =>
         {
             var original = tests.Catalog.Load("bare_die");
-            var data = (JObject)original.Data.DeepClone();
+            var data = original.CopyData();
             var field = data["keys"]!.Single(f => f["key"].Text() == "die.power");
             field["maximum"] = 5;
             var definition = new PackageDefinition(original.Info, data, original.Presets);

@@ -21,7 +21,7 @@
 QFN、tsop_conv 等来源目录名用于追溯；预设正文的 TemplateId 及索引中的 family 使用内部 ID。
 Bare Die 使用项目内置的单一预设 [Bare Die](presets/bare_die/Bare_Die.json)。
 
-参数定义声明材料槽位和候选。初始选材来自预设，固定物性来自 `materials/`，等效物性由生成器按当前参数计算，用户物性覆盖保存在方案的 `CustomMaterials`。
+参数定义声明材料槽位和候选。初始选材来自预设，固定物性来自 `materials/`，等效物性由生成器按当前参数计算，自定义材料保存在当前方案的 `CustomMaterials`。
 
 封装定义采用 `packstudio.definition/v3`，文件头的 `schema_version`、`template_id` 标识版本和家族，正文为 `keys`、`materials` 与 `steps`：
 
@@ -47,7 +47,7 @@ Bare Die 使用项目内置的单一预设 [Bare Die](presets/bare_die/Bare_Die.
 - `SchemaVersion`、`TemplateId`、`Name`：契约版本、家族与方案名称。
 - `Values`：以内部字段名为键的方案参数。焊球及阵列配置使用 `bga.*`，显式去球开关为 `bga.explicit_removal_enabled`；PBGA 通孔去除由 `vias.removal_enabled` 控制，启用后应用 `vias.omitted_cells`，空名单表示完整阵列，去孔或通孔关闭时名单保留但不参与生成与校验。QFN 不提供去孔参数。显式去球关闭时保留名单但不应用名单。
 - `MaterialAssignments`：每个组件材料组到材料 ID 的完整选择，缺少材料组会报错。
-- `CustomMaterials`：方案自定义物性及用户明确编辑的等效材料物性。
+- `CustomMaterials`：当前方案的自定义材料数组。每个材料使用唯一的 `custom-` 前缀 ID，组件按 ID 引用。内置材料和等效材料不能被覆盖。
 
 正文不保存 PresetId、footprint.size、预设分支或原生来源字段。材料库记录仍通过材料 ID 引用。
 
@@ -61,7 +61,7 @@ SOP、PQFP 的露出焊盘初始化使用 `packstudio.exposed-pad/v1`：`schema_
 
 创建时复制预设的完整参数与材料选择，用户输入具有优先级。
 Chip Array 与 Wirebond PBGA 的四层配置应用共用设置和具体封装差异；显式覆盖值最后合成，包括 null、0、false 与恰好等于默认值的输入。导入和生成保存方案不触发四层读取或初始化回填。
-基板层栈初始化不改变 `bga.*` 布局配置。生成时直接使用方案 MaterialAssignments，不叠加预设材料；材料显式等效物性具有最终优先级。
+基板层栈初始化不改变 `bga.*` 布局配置。生成时直接使用方案 MaterialAssignments，不叠加预设材料；等效材料由建模核心重新计算。
 
 未指定和没有数值的不适用项保存 null，界面显示空白；原生保留的数值不因分支禁用而清空。
 null、0、false 与缺少字段不互相替代。启用结构缺少必需参数时提示填写。
@@ -72,9 +72,20 @@ depth 从全基板顶面计量，空槽省略。预设、方案保存、表格�
 方案与生成请求中的未知顶层字段会返回错误。功率通过 `Values["die.power"]` 或请求的 `overrides["die.power"]` 设置。
 完成创建时由 Core 根据厚度参数计算层栈，不因输入不合理阻断创建；无法参与运算的派生值留空。显式提供的层表具有优先级。保存方案的层表按输入参与生成。
 
-材料温度依赖参数保留在材料定义及 PackStudio XML 中；组分混合使用参考值。
-材料记录使用扁平字段 `name`、`group`、`density_kg_m3`、`specific_heat_j_kg_k`、`conductivity_w_m_k`、`conductivity_coefficient`、`conductivity_reference_temperature`、`kx_w_m_k`、`ky_w_m_k`、`kz_w_m_k`、`conduct_type` 和 `source`；参考温度单位为 °C。
-`conduct_type` 为 0 时使用常数标量导热率，为 1 时使用标量导热率、温度系数与参考温度，为 2 时使用三个方向的导热率；其余存储值不参与该类型计算。导热率、密度和比热要求有限且非负，温度系数与参考温度允许负值。
+## 材料契约
+
+内置材料索引使用 `packstudio.material-index/v1`，别名及补充材料使用 `packstudio.runtime-materials/v1`。原始材料库保留来源的全部字段，包括温度系数、参考温度和非生效方向值。读取时核对材料名称、分类和标识。内置材料只读。
+
+方案的自定义材料包含 `Id`、`Name`、`ConductType`、`Conductivity`、`Density`、`SpecificHeat` 和展示信息。自定义分类为 `Custom Materials`。导热率单位为 W/(m·K)，密度为 kg/m³，比热为 J/(kg·K)。三项均要求有限且非负。
+
+| 显式类型 | 来源材料的生效字段 | 方案与计算 |
+| --- | --- | --- |
+| 0 常数各向同性 | `conductivity_w_m_k` | 读取 `Conductivity.X`，三向使用同一常数 |
+| 1 温度相关各向同性 | `conductivity_w_m_k` | 保留类型标识，按 `Conductivity.X` 的参考值作为常数 |
+| 2 正交各向异性 | `kx_w_m_k`、`ky_w_m_k`、`kz_w_m_k` | 分别读取 `Conductivity.X/Y/Z`，即使相等也保留三向类型 |
+
+温度系数和参考温度不进入编辑、校验、建模或导出。组件候选仅来自内置和当前方案自定义材料，受槽位的 `options` 约束。计算产生的等效材料只在模型及输出中存在。权限见[材料组与默认材料](../docs/decisions/materials/材料组与默认材料.md)。
+
 Bumps 使用有厚度的各向同性等效算法，见 [BGA 与 Bumps](../docs/decisions/modeling/BGA与Bumps建模表达.md)。
 
 ## 验证与研究
@@ -85,8 +96,8 @@ dotnet run --project tests/PackStudio.Desktop.Tests -c Release
 uv run --locked pytest tests/research
 ```
 
-核心回归按 catalog、parameters、layout、materials、projects 分组，覆盖模型生成、材料与功率、分支/空值、阵列布局和方案读写。参考数据与文档不作为内容快照或指纹校验对象。
-原生扫参、导出与截图位于 `flotherm_pack_data/template/`，入口见 [原生参考库](../tools/pack_sweep/README.md)。
+核心回归包含 catalog、parameters、layout、materials、projects、generation 和 export 等分组，覆盖模型生成、材料与功率、分支/空值、阵列布局和方案读写。参考数据与文档不作为内容快照或指纹校验对象。
+原生扫参和导出位于 `flotherm_pack_data/packages/`，截图为可选证据，入口见 [原生参考库](../tools/pack_sweep/README.md)。
 原生研究快照使用独立的 `packstudio.native-preset/v1`，提取必须显式指定运行库外的输出目录。
 完整研究记录不是正式运行预设；正式数据的编译、迁移与核对使用任务专属临时目录，不作为产品运行依赖。
 本机原生集成检查由 `PACK_NATIVE_INSTALLATION` 指定经过审核的安装，未指定时跳过。

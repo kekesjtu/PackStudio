@@ -2,27 +2,37 @@ using Newtonsoft.Json.Linq;
 
 namespace PackStudio.Core;
 
+public sealed class PackagePreset
+{
+    internal ProjectDocument Document { get; }
+    internal PackagePreset(ProjectDocument document) => Document = document;
+    public string Name => Document.Name;
+    public string Variant => Document.Values["package.type"].Text();
+}
+
 public sealed class PackageDefinition
 {
     public TemplateInfo Info { get; }
-    public JObject Data { get; }
-    public JArray Fields { get; }
-    public JArray DisplayFields { get; }
-    public JArray MaterialSelections { get; }
-    public JArray Steps => (JArray)Data["steps"]!;
-    public IReadOnlyList<ProjectDocument> Presets { get; }
+    readonly JObject data;
+    public JObject CopyData() => (JObject)data.DeepClone();
+    public IReadOnlyList<JToken> Fields { get; }
+    public IReadOnlyList<JToken> DisplayFields { get; }
+    public IReadOnlyList<JToken> MaterialSelections { get; }
+    public IReadOnlyList<JToken> Steps { get; }
+    public IReadOnlyList<PackagePreset> Presets { get; }
     public string DefaultPreset => Fields.FirstOrDefault(f => f["type"].Text() == "footprint")?["default"].Text() ?? Presets.Single().Name;
     public bool HasFootprint => Fields.Any(f => f["type"].Text() == "footprint");
     public IEnumerable<JToken> CreationFields => Fields.Where(f => f["creation_option"].Flag());
 
-    public PackageDefinition(TemplateInfo info, JObject data, IReadOnlyList<ProjectDocument> presets)
+    public PackageDefinition(TemplateInfo info, JObject data, IReadOnlyList<PackagePreset> presets)
     {
         Info = info;
-        Data = data;
+        this.data = data;
         Presets = presets;
-        Fields = (JArray)data["keys"]!;
-        DisplayFields = new(Fields.Where(f => f["step"]?.Type == JTokenType.String));
-        MaterialSelections = (JArray)data["materials"]!;
+        Fields = Array.AsReadOnly(data["keys"]!.ToArray());
+        DisplayFields = Array.AsReadOnly(Fields.Where(f => f["step"]?.Type == JTokenType.String).ToArray());
+        MaterialSelections = Array.AsReadOnly(data["materials"]!.ToArray());
+        Steps = Array.AsReadOnly(data["steps"]!.ToArray());
     }
 
     public JArray OptionsFor(JToken field) => field["options_source"].Text() switch
@@ -32,12 +42,9 @@ public sealed class PackageDefinition
         var source => throw new InvalidDataException($"未知选项来源 {source}。")
     };
 
-    public static JArray OptionValues(JToken field) => new((field["options"] as JArray ?? [])
-        .Select(option => option["value"]?.DeepClone() ?? throw new InvalidDataException($"参数 {field["key"]} 的选项缺少 value。")));
-
     public string ParameterDisplayName(string path, JObject values) => ResolveDisplayName(Fields, path, values);
 
-    static string ResolveDisplayName(JArray fields, string path, JObject values)
+    static string ResolveDisplayName(IEnumerable<JToken> fields, string path, JObject values)
     {
         // Parameter keys can contain dots; match the complete key before resolving table columns.
         var field = fields.OrderByDescending(f => f["key"].Text().Length).FirstOrDefault(f =>
@@ -62,15 +69,18 @@ public sealed class PackageDefinition
         return label;
     }
 
-    internal ProjectDocument GetPreset(string presetId) => Presets.FirstOrDefault(p => p.Name == presetId)
+    internal ProjectDocument GetPreset(string presetId) => Presets.FirstOrDefault(p => p.Name == presetId)?.Document
         ?? throw new ArgumentException($"未知外形预设 {presetId}");
 
-    /// <summary>Display values only; does not apply creation branches or derive a layer stack.</summary>
-    public JObject DisplayDefaults(string presetId)
+    public JObject CreationDefaults(string presetId)
     {
-        var values = (JObject)GetPreset(presetId).Values.DeepClone();
-        var footprint = Fields.FirstOrDefault(f => f["type"].Text() == "footprint");
-        if (footprint != null) values[footprint["key"].Text()] = presetId;
+        var source = GetPreset(presetId).Values;
+        var values = new JObject();
+        foreach (var field in CreationFields)
+        {
+            string key = field["key"].Text();
+            values[key] = source[key]?.DeepClone() ?? JValue.CreateNull();
+        }
         return values;
     }
 }

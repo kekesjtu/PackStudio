@@ -4,10 +4,9 @@ namespace PackStudio.Core;
 
 public static class ModelBuilder
 {
-    public static GenerationResult Generate(ProjectDocument document, PackageDefinition definition, MaterialCatalog materials,
+    public static GenerationResult Generate(ProjectDocument snapshot, PackageDefinition definition, MaterialCatalog materials,
         IReadOnlyDictionary<string, ModelGroup> groups)
     {
-        var snapshot = document.Clone();
         var issues = InputValidator.Validate(snapshot, definition, materials).ToList();
         if (issues.Any(i => i.Severity == IssueSeverity.Error)) return new(null, issues);
         PackageModel model;

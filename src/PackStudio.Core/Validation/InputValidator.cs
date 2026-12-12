@@ -42,7 +42,7 @@ public static class InputValidator
         return JsonData.Matches(conditions, values);
     }
 
-    static void ValidateFields(Func<string, string> displayName, JArray fields, JObject values, string prefix, List<ValidationIssue> issues)
+    static void ValidateFields(Func<string, string> displayName, IEnumerable<JToken> fields, JObject values, string prefix, List<ValidationIssue> issues)
     {
         foreach (var field in fields)
         {
@@ -78,7 +78,7 @@ public static class InputValidator
                 if (value is not JArray rows) Error("input.type.array", "必须为数组。");
                 else ValidateRows(displayName, field, rows, path, issues);
             }
-            if (PackageDefinition.OptionValues(field) is { Count: > 0 } options && !options.Any(o => JToken.DeepEquals(o, value)))
+            if (field["options"] is JArray { Count: > 0 } options && !options.Any(o => JToken.DeepEquals(o["value"], value)))
                 Error("input.option", "选项无效。");
         }
     }

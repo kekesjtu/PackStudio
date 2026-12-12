@@ -17,10 +17,10 @@ static class SemanticFieldChecks
             var creation = new ParameterForm(draft);
             var top = creation.Fields.Single(f => f.Key == "trace.top_thickness");
             top.TextValue = "-0.025";
-            if (top.HasError || PackageInitializer.Create(workspace.Template, draft.PresetId, "thickness", draft.Overrides).Values["trace.top_thickness"]!.Number() != -0.025)
+            if (top.HasError || workspace.Catalog.Create(workspace.Template, draft.PresetId, "thickness", draft.Overrides).Values["trace.top_thickness"]!.Number() != -0.025)
                 throw new Exception("creation constrained or rejected a submitted negative value");
             top.TextValue = "0.025";
-            if (Math.Abs(PackageInitializer.Create(workspace.Template, draft.PresetId, "thickness", draft.Overrides).Values["metal.layers"]![0]!["thickness"].Number() - 0.025) > 1e-10)
+            if (Math.Abs(workspace.Catalog.Create(workspace.Template, draft.PresetId, "thickness", draft.Overrides).Values["metal.layers"]![0]!["thickness"].Number() - 0.025) > 1e-10)
                 throw new Exception("creation-only input no longer initializes table");
         }
         steps.SelectedValue = "summary";

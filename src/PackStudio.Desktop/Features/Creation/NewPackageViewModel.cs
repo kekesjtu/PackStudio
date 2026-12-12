@@ -9,7 +9,7 @@ public sealed class NewPackageViewModel
     public PackageDefinition Template { get; }
     public string PresetId { get; }
     public string Name { get; set; }
-    public JObject Values { get; } = new();
+    public JObject Values { get; }
     public JObject Overrides { get; } = new();
 
     public NewPackageViewModel(PackageDefinition template, string presetId)
@@ -17,12 +17,7 @@ public sealed class NewPackageViewModel
         Template = template;
         PresetId = presetId;
         Name = template.Info.Name;
-        var defaults = template.DisplayDefaults(presetId);
-        foreach (var field in template.CreationFields)
-        {
-            string key = field["key"].Text();
-            Values[key] = defaults[key]?.DeepClone() ?? JValue.CreateNull();
-        }
+        Values = template.CreationDefaults(presetId);
     }
 
     public IReadOnlySet<string> Set(string path, JToken value)

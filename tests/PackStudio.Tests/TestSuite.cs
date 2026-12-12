@@ -9,15 +9,7 @@ sealed class TestSuite(string root, HashSet<string> suites)
     int passed, failed;
 
     public ProjectDocument Create(PackageDefinition definition, string? presetId = null, string? name = null, JObject? options = null)
-    {
-        string preset = presetId ?? definition.DefaultPreset;
-        var selection = definition.DisplayDefaults(preset);
-        string layers = options?.Property("substrate.layers") is { } submitted ? submitted.Value.Text() : selection["substrate.layers"].Text();
-        var fourLayer = definition.Info.Id is "chip_array" or "pbga_wb" && layers == "4-Layer" ? Catalog.LoadFourLayer(definition.Info.Id) : null;
-        var padSelection = options?["package.exposed_pad"] ?? selection["package.exposed_pad"];
-        var exposedPad = definition.Info.Id is "sop" or "pqfp" && padSelection.Flag() ? Catalog.LoadExposedPad(definition.Info.Id) : null;
-        return PackageInitializer.Create(definition, preset, name, options, fourLayer, exposedPad);
-    }
+        => Catalog.Create(definition, presetId, name, options);
 
     // 生成与导出测试使用通孔外缘位于板内的原生 Chip Array 预设。
     public ProjectDocument CreateForGeneration(PackageDefinition definition, JObject? options = null, string? name = null)

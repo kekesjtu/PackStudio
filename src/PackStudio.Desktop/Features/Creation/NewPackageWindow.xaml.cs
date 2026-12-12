@@ -70,11 +70,11 @@ public partial class NewPackageWindow : Window
         template = loaded;
         syncing = true;
         DesignNameBox.Text = template.Info.Name;
-        var variants = template.Presets.Select(p => p.Values["package.type"].Text()).Distinct().Where(v => v.Length > 0).ToList();
+        var variants = template.Presets.Select(p => p.Variant).Distinct().Where(v => v.Length > 0).ToList();
         VariantLabel.Visibility = VariantBox.Visibility = variants.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         VariantBox.ItemsSource = variants;
         var selected = template.Presets.FirstOrDefault(p => p.Name == template.DefaultPreset);
-        VariantBox.SelectedItem = selected?.Values["package.type"].Text();
+        VariantBox.SelectedItem = selected?.Variant;
         FootprintBox.ItemsSource = PresetsForVariant();
         FootprintBox.SelectedValue = template.DefaultPreset;
         FootprintLabel.Visibility = FootprintBox.Visibility = template.HasFootprint ? Visibility.Visible : Visibility.Collapsed;
@@ -82,7 +82,7 @@ public partial class NewPackageWindow : Window
         ApplyPreset();
     }
 
-    List<ProjectDocument> PresetsForVariant() => template.Presets.Where(p => VariantBox.SelectedItem is not string variant || p.Values["package.type"].Text() == variant).ToList();
+    List<PackagePreset> PresetsForVariant() => template.Presets.Where(p => VariantBox.SelectedItem is not string variant || p.Variant == variant).ToList();
     void Variant_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (syncing)
@@ -148,11 +148,7 @@ public partial class NewPackageWindow : Window
         if (preparedFamily == null || Draft == null) return false;
         try
         {
-            var fourLayer = template.Info.Id is "chip_array" or "pbga_wb" && Draft.Values["substrate.layers"] is { Type: JTokenType.String } layers && layers.Value<string>() == "4-Layer"
-                ? catalog.LoadFourLayer(template.Info.Id) : null;
-            var exposedPad = template.Info.Id is "sop" or "pqfp" && Draft.Values["package.exposed_pad"].Flag()
-                ? catalog.LoadExposedPad(template.Info.Id) : null;
-            CreatedDocument = PackageInitializer.Create(template, Draft.PresetId, Draft.Name, Draft.Overrides, fourLayer, exposedPad);
+            CreatedDocument = catalog.Create(template, Draft.PresetId, Draft.Name, Draft.Overrides);
             return true;
         }
         catch (Exception ex)
