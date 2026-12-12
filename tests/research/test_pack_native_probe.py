@@ -11,17 +11,18 @@ def properties(record: dict) -> dict:
     return {p["name"]: p["value"] for group in record["groups"] for p in group["properties"]}
 
 
-def test_catalog_keeps_native_conditional_branches() -> None:
+def test_catalog_reads_complete_project_presets() -> None:
     catalog = PresetCatalog()
-    assert len(catalog.list_ids()) == 342
-    for preset in ["PBGA_121_15X15mm", "ChipArray_24_4X4mm_0_8"]:
-        record = catalog.read(preset)
-        assert set(record["branches"]) == {"default", "four_layer"}
-        for branch, thickness in [("default", 0.36), ("four_layer", 0.56)]:
-            values = record["branches"][branch]["values"]
-            assert values["substrate.thickness"] == thickness
-            assert isinstance(values["metal.layers"], list)
-            assert len(values["metal.layers"]) == (4 if branch == "four_layer" else 2)
+    assert catalog.list_ids("bare_die") == ["Bare Die"]
+    for family in ("bare_die", "pbga_wb", "chip_array"):
+        preset = catalog.list_ids(family)[0]
+        project = catalog.read(preset)
+        assert project["TemplateId"] == family
+        assert project["Name"] == preset
+        assert "die.length" in project["Values"]
+        assert project["MaterialAssignments"]["group-die"]
+    with pytest.raises(ValueError, match="unknown catalog preset"):
+        catalog.read("missing")
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows native ABI")

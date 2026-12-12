@@ -55,26 +55,6 @@ def compare_native(native, request):
             remaining.remove(match)
         if remaining:
             raise ValueError(f"{family}: cuboid multiplicity differs at {shape}")
-    def laws(root):
-        if root.tag == "model":
-            return sorted(
-                (
-                    float(e.find("conductivity").attrib["x"]),
-                    float(e.findtext("coefficient")),
-                    float(e.findtext("reference_temperature")),
-                )
-                for e in root.findall("materials/material")
-                if e.attrib["type"] == "temperature_dependent"
-            )
-        return sorted(
-            tuple(float(e.findtext(k)) for k in ("conductivity", "coeff", "tref"))
-            for e in root.findall("attributes/materials/temperature_dependant_material_att")
-        )
-
-    if not close(
-        [v for row in laws(native) for v in row], [v for row in laws(actual) for v in row]
-    ):
-        raise ValueError(f"{family}: temperature-dependent material laws differ")
     power = sum(float(s.findtext("power")) for s in native.findall("attributes/sources/source_att"))
     if not isclose(
         power,

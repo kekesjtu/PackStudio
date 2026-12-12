@@ -37,7 +37,26 @@ dotnet src/PackStudio.Cli/bin/Release/net10.0/PackStudio.Cli.dll generate reques
 ```
 
 `overrides` 直接使用内部键，例如 `bga.columns`。对象和数组按完整值覆盖，例如用数组覆盖 `metal.layers`。材料选择可通过顶层 `material_assignments` 提交。
-输出使用自包含的 [PackStudio XML](../output_format/packstudio/README.md)，仅含矩形块、材料和热源。原生 FloXML XSD 供独立研究工具使用。
+自定义材料通过 `custom_materials` 提交。每个材料都需要独立的 `custom-` 前缀标识，不能覆盖内置或计算材料。类型 0 和 1 读取标量 `x`，类型 2 读取 `x/y/z` 三个分量。以下请求为允许自由选材的基板分配自定义材料。
+
+```json
+{
+  "template_id": "cbga_fc",
+  "custom_materials": [
+    {
+      "id": "custom-board",
+      "name": "Board",
+      "conduct_type": 2,
+      "conductivity": { "x": 15, "y": 15, "z": 4 },
+      "density": 1800,
+      "specific_heat": 900
+    }
+  ],
+  "material_assignments": { "group-substrate": "custom-board" }
+}
+```
+
+`values request.json` 读取完成创建后的参数，可用于核对四层基板等分支。生成结果支持 [PackStudio XML 和 PTA 工程](../output_format/README.md)。原生 FloXML XSD 供独立研究工具使用。
 
 ## 独立研究工具
 
@@ -53,4 +72,4 @@ uv run --locked ruff check tools tests/research
 
 `build.ps1` 统一锁定依赖还原与 Release 构建，`-Target` 可选 All、Desktop、Cli；`start.ps1` 委托 Desktop 构建后启动界面。`-ArtifactsPath` 指定构建输出目录，`-Offline` 使用本机缓存并跳过在线漏洞数据查询；离线缓存必须已具备锁定依赖。
 
-临时脚本、日志与中间产物放在 `tmp/YYYY-MM-DD-<task-slug>/`，发布产物放在 `release/`。
+临时脚本、调试文件与实验产物放在 `.scratch/YYYY-MM-DD-<task-slug>/`。程序按约定管理的临时文件和运行日志放在 `tmp/`，发布产物放在 `release/`。

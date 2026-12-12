@@ -48,9 +48,8 @@ def test_comparison_matches_product_physics_without_native_controls(monkeypatch)
         <size><x>0.002</x><y>0.004</y><z>0.0002</z></size></cuboid>
         <monitor_point><name>junction</name></monitor_point></geometry></xml_case>""")
     product = """<model version="1"><materials>
-      <material id="m1" type="temperature_dependent"><density>2330</density>
+      <material id="m1" type="isotropic"><density>2330</density>
         <specific_heat>700</specific_heat><conductivity x="117.5" y="117.5" z="117.5"/>
-        <coefficient>-0.42</coefficient><reference_temperature>373.15</reference_temperature>
       </material></materials><sources><source block="b1" power="2"/></sources>
       <group><block id="b1" x="-0.001" y="-0.002" z="0" dx="0.002" dy="0.004" dz="0.0002"/>
         <material>m1</material></group></model>"""

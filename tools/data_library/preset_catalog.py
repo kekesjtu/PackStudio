@@ -7,7 +7,7 @@ class PresetCatalog:
     """Internal values, material IDs and layouts; no native property projection."""
 
     def list_ids(self, family: str | None = None) -> list[str]:
-        index = read_defaults("presets/index.json", "packstudio.preset-index/v3")
+        index = read_defaults("presets/index.json", "packstudio.preset-index/v4")
         return [
             name
             for name, entry in index["presets"].items()
@@ -17,18 +17,15 @@ class PresetCatalog:
     def read(self, preset_id: str) -> dict:
         try:
             entry = read_default_value(
-                "presets/index.json", "packstudio.preset-index/v3", "presets", preset_id
+                "presets/index.json", "packstudio.preset-index/v4", "presets", preset_id
             )
         except KeyError as error:
             raise ValueError(f"unknown catalog preset: {preset_id}") from error
-        payload = read_defaults(f"presets/{entry['file']}", "packstudio.preset/v3")
-        if payload["id"] != preset_id or payload["family"] != entry["family"]:
+        payload = read_defaults(f"presets/{entry['file']}", None)
+        if (
+            payload.get("SchemaVersion") != "packstudio.project/v4"
+            or payload.get("Name") != preset_id
+            or payload.get("TemplateId") != entry["family"]
+        ):
             raise ValueError(f"preset identity mismatch: {preset_id}")
         return payload
-
-    def read_branch(self, preset_id: str, branch: str = "default") -> dict:
-        payload = self.read(preset_id)
-        if branch not in payload["branches"]:
-            raise ValueError(f"unknown preset branch: {preset_id}/{branch}")
-        result = payload["branches"][branch]
-        return result
