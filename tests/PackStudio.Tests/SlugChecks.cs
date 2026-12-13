@@ -5,6 +5,32 @@ static class SlugChecks
 {
     public static void Run(TestSuite tests)
     {
+        foreach (var (family, preset, size, height) in new[]
+        {
+            ("pbga_fc", "PBGAFC_119_14X22mm", 12.0, 1.2),
+            ("cbga_fc", "CBGAFC_49_6X6mm", 4.0, 1.2),
+            ("pbga_wb", "PBGA_121_15X15mm", 13.0, 0.8)
+        })
+            tests.Case("slug", family + " creates a complete slug from the encapsulant", () =>
+            {
+                var definition = tests.Catalog.Load(family);
+                var options = new Newtonsoft.Json.Linq.JObject { ["slug.enabled"] = true };
+                if (family != "pbga_wb") options["cover.type"] = "encapsulant";
+                var doc = tests.Create(definition, preset, options: options);
+                var values = doc.Values;
+                Near(values["slug.length"].Number(), size * 0.784, "slug length");
+                Near(values["slug.width"].Number(), size * 0.784, "slug width");
+                Near(values["slug.foot_length"].Number(), size * 0.84, "foot length");
+                Near(values["slug.foot_width"].Number(), size * 0.84, "foot width");
+                Near(values["slug.diameter"].Number(), size * 0.7, "slug diameter");
+                Near(values["slug.thickness"].Number(), height / 4, "slug thickness");
+                Near(values["slug.offset"].Number(), height / 12, "slug offset");
+                Near(values["slug.clearance"].Number(), height * 0.17, "foot clearance");
+                Assert(tests.Generate(doc).Blocks.Any(b => b.GroupId == "group-slug"), "missing slug");
+                options["slug.thickness"] = 0.15;
+                Near(tests.Create(definition, preset, options: options).Values["slug.thickness"].Number(), 0.15, "explicit slug thickness");
+            });
+
         foreach (string family in new[] { "cbga_fc", "pbga_fc" })
         {
             tests.Case("slug", family + " ignores slug values when the cover does not use a slug", () =>

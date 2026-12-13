@@ -25,6 +25,11 @@ public sealed class NewPackageViewModel
         if (JToken.DeepEquals(Values[path], value) && Overrides.Property(path) != null) return new HashSet<string>();
         Values[path] = value.DeepClone();
         Overrides[path] = value.DeepClone();
+        if (path == "cover.type" && value.Text() != "encapsulant" && Values["slug.enabled"].Flag())
+        {
+            Values["slug.enabled"] = Overrides["slug.enabled"] = false;
+            return new HashSet<string> { path, "slug.enabled" };
+        }
         return new HashSet<string> { path };
     }
 }

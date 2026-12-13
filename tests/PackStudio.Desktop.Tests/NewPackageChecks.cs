@@ -43,6 +43,7 @@ static class NewPackageChecks
             await OpenCustomize(dialog);
             if (Control<FrameworkElement>(dialog, "CustomizePage").Visibility != Visibility.Visible)
                 throw new Exception("customization page did not open");
+            if (family is "pbga_fc" or "cbga_fc" or "pbga_wb") CheckSlugCreation(dialog, family);
             var name = Control<TextBox>(dialog, "DesignNameBox");
             name.Text = " ";
             if (!dialog.TryCreate() || dialog.CreatedDocument?.Name != " ")
@@ -115,6 +116,42 @@ static class NewPackageChecks
         {
             dialog.Close();
         }
+    }
+
+    static void CheckSlugCreation(NewPackageWindow dialog, string family)
+    {
+        var options = Control<StackPanel>(dialog, "CreationOptions");
+        CheckBox? Slug() => Descendants<CheckBox>(options).SingleOrDefault(c => c.DataContext is ParameterField { Key: "slug.enabled" });
+        void CreateWithSlug()
+        {
+            var slug = Slug() ?? throw new Exception(family + " missing Include Slug on creation");
+            slug.IsChecked = true;
+            if (!dialog.TryCreate() || dialog.CreatedDocument is not { } doc || !doc.Values["slug.enabled"].Flag() ||
+                !(doc.Values["slug.length"].Number() > 0))
+                throw new Exception(family + " did not initialize slug dimensions");
+        }
+        if (family == "pbga_wb")
+        {
+            var layers = Descendants<ComboBox>(options).Single(c => c.DataContext is ParameterField { Key: "substrate.layers" });
+            int original = layers.SelectedIndex;
+            CreateWithSlug();
+            layers.SelectedValue = new JValue("4-Layer");
+            CreateWithSlug();
+            Slug()!.IsChecked = false;
+            layers.SelectedIndex = original;
+            return;
+        }
+        var cover = Descendants<ComboBox>(options).Single(c => c.DataContext is ParameterField { Key: "cover.type" });
+        int start = cover.SelectedIndex;
+        if (Slug() != null) throw new Exception("Include Slug shown without an encapsulant");
+        cover.SelectedValue = new JValue("encapsulant");
+        CreateWithSlug();
+        cover.SelectedValue = new JValue("plate");
+        if (Slug() != null || !dialog.TryCreate() || dialog.CreatedDocument!.Values["slug.enabled"].Flag())
+            throw new Exception(family + " retained Include Slug on a plate");
+        cover.SelectedValue = new JValue("encapsulant");
+        if (Slug()?.IsChecked != false) throw new Exception("Include Slug re-enabled on cover change");
+        cover.SelectedIndex = start;
     }
 
     public static void CancelPreservesProject(MainWindow window, Workspace workspace)

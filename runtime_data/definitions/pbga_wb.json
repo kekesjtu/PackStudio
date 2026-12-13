@@ -616,12 +616,6 @@
       }
     },
     {
-      "key": "slug.enabled",
-      "type": "checkbox",
-      "label": "包含嵌入式散热块",
-      "step": "slug"
-    },
-    {
       "key": "slug.length",
       "unit": "mm",
       "type": "number",
@@ -1037,6 +1031,13 @@
           }
         ]
       }
+    },
+    {
+      "key": "slug.enabled",
+      "type": "checkbox",
+      "label": "包含嵌入式散热块",
+      "step": "slug",
+      "creation_option": true
     }
   ],
   "materials": [

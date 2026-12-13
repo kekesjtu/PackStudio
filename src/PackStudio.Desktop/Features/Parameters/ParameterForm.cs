@@ -81,7 +81,15 @@ public sealed class ParameterForm
         this.values = values;
         this.update = update;
         var definitions = forCreation ? template.CreationFields : template.DisplayFields.Where(f => !f["creation_only"].Flag());
-        Fields = definitions.Select(f => new ParameterField(this, f)).ToList();
+        Fields = definitions.Select(f =>
+        {
+            if (!forCreation || f["enabled_when"] == null) return new ParameterField(this, f);
+            // Unavailable creation options are omitted. The wizard keeps them with an explanation.
+            var option = (JObject)f.DeepClone();
+            option["visible_when"] = option["enabled_when"];
+            option.Remove("help_text");
+            return new ParameterField(this, option);
+        }).ToList();
         Materials = template.MaterialSelections.Select(s =>
         {
             var definition = (JObject)s.DeepClone();
