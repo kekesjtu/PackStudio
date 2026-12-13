@@ -61,8 +61,8 @@ def indexed_samples(source, packages):
                 node.set("filename", str(input_des))
             commands.append(ET.tostring(node, encoding="unicode"))
         samples.append((relative, Point(
-            case["template"], "native", commands, case["request"], case["origin"],
-            case["metadata"], input_des,
+            case["template"], "native", commands, origin=case["origin"],
+            metadata=case["metadata"], input_des=input_des,
         )))
     if not samples or len({relative for relative, _ in samples}) != len(samples):
         raise ValueError("expected a nonempty index with unique sample paths")

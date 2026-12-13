@@ -15,8 +15,7 @@ class Point:
     template: str
     id: str
     commands: list[str]
-    request: dict | None = None
-    origin: str = "fidelity"
+    origin: str = "native"
     metadata: dict = field(default_factory=dict)
     input_des: Path | None = None
 
@@ -51,14 +50,11 @@ def specification_points():
     return result
 
 
-def fidelity_points():
-    return [
-        Point(row["request"]["template_id"], row["id"], row["commands"], row["request"])
+def initial_points():
+    native_cases = [
+        Point(row["template"], row["id"], row["commands"])
         for row in die_cases() + wirebond_cases()
     ]
-
-
-def initial_points():
     native_fields = [
         Point(
             row["template"],
@@ -69,7 +65,7 @@ def initial_points():
         )
         for row in field_cases()
     ]
-    result = specification_points() + fidelity_points() + native_fields
+    result = specification_points() + native_cases + native_fields
     if len({p.key for p in result}) != len(result):
         raise ValueError("duplicate sweep point")
     return result

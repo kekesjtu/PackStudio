@@ -1,4 +1,4 @@
-"""Point-level native provenance, XSD and optional public-model validation."""
+"""Check native execution records, XML schemas and DES field assertions."""
 
 import json
 from collections import Counter, defaultdict
@@ -7,7 +7,6 @@ from pathlib import Path
 from tools.floscript.des import read_des
 from tools.floscript.environment import INSTALLATION
 from tools.floscript.script import validate as validate_xml
-from tools.pack_sweep.compare import compare_model
 
 
 def validate_point(
@@ -31,6 +30,7 @@ def validate_point(
         "floxml_xsd": "passed",
         "provenance": "passed",
         "des_parameter_count": len(parameters),
+        "validation_scope": "native export, XSD and DES readback",
     }
     metadata = case["metadata"]
     if expected := metadata.get("expected_des"):
@@ -54,10 +54,6 @@ def validate_point(
                     f"DES differential differs from field assertions: {directory}: {changed}"
                 )
             result["des_changes"] = changed
-    if case.get("request") is not None:
-        result["public_model"] = compare_model(directory / "model.xml", case["request"])
-    else:
-        result["validation_scope"] = "native export, XSD and DES readback"
     return result
 
 

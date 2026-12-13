@@ -53,4 +53,4 @@ dotnet publish src/PackStudio.Desktop -c Release -r win-x64 --self-contained -o 
 
 需求、架构与决策见 [docs 文档路由](docs/README.md)。
 
-[运行数据](runtime_data/README.md) · [模型输出格式](output_format/README.md) · [开发与研究工具](tools/README.md) · [PACK 扫参](tools/pack_sweep/README.md) · [FloSCRIPT](FLOSCRIPT.md)
+[运行数据](runtime_data/README.md) · [模型输出格式](output_format/README.md) · [开发与研究工具](tools/README.md) · [PACK 扫参](tools/pack_sweep/README.md) · [FloSCRIPT 协议](FLOSCRIPT.md) · [FloSCRIPT 工具](tools/floscript/README.md)

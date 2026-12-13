@@ -19,9 +19,7 @@ def cases():
                 "commands": row["commands"],
                 "metadata": {
                     "kind": "field_correspondence",
-                    "validation_scope": (
-                        "native property assignment, DES readback and FloXML; no public-model claim"
-                    ),
+                    "validation_scope": "native property assignment, DES readback and FloXML",
                     **(metadata or {}),
                 },
             }

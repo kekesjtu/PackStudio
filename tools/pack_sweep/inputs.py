@@ -1,4 +1,4 @@
-"""Shared XML command construction and public requests for all template families."""
+"""Shared native PACK command construction for all template families."""
 
 from xml.etree import ElementTree as ET
 
@@ -16,13 +16,12 @@ FOOTPRINTS = {
 
 
 def case_adder(result):
-    def add(
-        identifier, family, changes=(), overrides=None, ball_layout=None,
-        material_assignments=None, wizard=None, *, footprint=None
-    ):
+    def add(identifier, family, changes=(), *, wizard=None, footprint=None):
         defaults = {"designName": family}
         if family != "bare_die":
-            defaults.update(outlineType="standardOutline", jedecFootprint=footprint or FOOTPRINTS[family])
+            defaults.update(
+                outlineType="standardOutline", jedecFootprint=footprint or FOOTPRINTS[family]
+            )
         if family in {"cbga_fc", "pbga_fc"}:
             defaults["topCover"] = "bareDie"
         if family in {"chip_array", "pbga_wb"}:
@@ -49,16 +48,6 @@ def case_adder(result):
         commands += [
             ET.tostring(component_element(*change), encoding="unicode") for change in changes
         ]
-        request = {
-            "template_id": family,
-            **({"footprint.size": footprint} if footprint is not None else {}),
-            "overrides": dict(overrides or {}),
-            "material_assignments": material_assignments or {},
-        }
-        if ball_layout is not None:
-            request["overrides"].update(
-                {"bga." + key: value for key, value in ball_layout.items()}
-            )
-        result.append({"id": identifier, "commands": commands, "request": request})
+        result.append({"id": identifier, "template": family, "commands": commands})
 
     return add

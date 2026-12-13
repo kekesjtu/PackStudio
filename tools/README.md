@@ -68,7 +68,9 @@ uv run --locked pytest
 uv run --locked ruff check tools tests/research
 ```
 
-[PACK 扫参与参考库](pack_sweep/README.md)负责原生 XML 扫参、DES 导出和参考库重建；[FloSCRIPT](../FLOSCRIPT.md)说明本机原生操作。研究工具通过 `tools/dotnet_core.py` 调用显式构建好的 C# CLI；调用过程不检查源码时间戳、不触发构建。源码修改后应先执行 `build.ps1 -Target Cli`。`PACKSTUDIO_CLI_BINARY` 可指定其他构建目录中的 CLI DLL，调用失败会显示标准输出与错误诊断。
+[FloSCRIPT 协议](../FLOSCRIPT.md)介绍 PACK 命令、字段与原生证据。[FloSCRIPT 工具](floscript/README.md)用于定位安装、执行脚本和排查运行错误。[PACK 扫参与参考库](pack_sweep/README.md)用于批量导出 DES、FloXML 并重建原生参考库。
+
+独立调用 C# CLI 时，`tools/dotnet_core.py` 使用显式构建的二进制文件，不检查源码时间戳，也不触发构建。源码修改后应先执行 `build.ps1 -Target Cli`。`PACKSTUDIO_CLI_BINARY` 可指定其他构建目录中的 CLI DLL，调用失败会显示标准输出与错误诊断。
 
 `build.ps1` 统一锁定依赖还原与 Release 构建，`-Target` 可选 All、Desktop、Cli；`start.ps1` 委托 Desktop 构建后启动界面。`-ArtifactsPath` 指定构建输出目录，`-Offline` 使用本机缓存并跳过在线漏洞数据查询；离线缓存必须已具备锁定依赖。
 

@@ -1,4 +1,4 @@
-"""Independent PACK inputs paired with public PackStudio requests."""
+"""Native PACK inputs for Bare Die, flip-chip and Chip Array packages."""
 
 from xml.etree import ElementTree as ET
 
@@ -17,13 +17,11 @@ def cases():
                 family + "-grid-" + density,
                 family,
                 [("modelingOptions", "gridDensity", density)],
-                {"grid.density": density},
             )
         add(
             family + "-grid-off",
             family,
             [("modelingOptions", "localizeGrid", False)],
-            {"grid.enabled": False},
         )
     for family in ("cbga_fc", "pbga_fc"):
         add(
@@ -34,26 +32,22 @@ def cases():
                 ("flipChipBumps", "numberOfBumpsInXMDC4", 3),
                 ("flipChipBumps", "numberOfBumpsInYMEC4", 4),
             ],
-            {"bumps.array_type": "regular", "bumps.columns": 3, "bumps.rows": 4},
         )
         add(
             family + "-no-underfill",
             family,
             [("flipChipBumps", "underfill", False)],
-            {"bumps.underfill": False},
         )
         for cover in ("lid", "plate", "encapsulant"):
             add(
                 family + "-" + cover,
                 family,
-                overrides={"cover.type": cover},
                 wizard={"topCover": cover},
             )
         add(
             family + "-flush",
             family,
             [("topCover", "enableDieFlush", True)],
-            {"cover.type": "encapsulant", "cover.flush": True},
             wizard={"topCover": "encapsulant"},
         )
         stiff = {
@@ -68,15 +62,6 @@ def cases():
             family + "-stiffener",
             family,
             [("topCover", k, v) for k, v in stiff.items()],
-            {
-                "cover.type": "lid",
-                "stiffener.enabled": True,
-                "stiffener.length": 5.5,
-                "stiffener.width": 5,
-                "stiffener.cavity_length": 2.8,
-                "stiffener.cavity_width": 2.6,
-                "stiffener.adhesive": 0.1,
-            },
             wizard={"topCover": "lid"},
         )
         for adhesive in (False, True):
@@ -98,30 +83,13 @@ def cases():
                 family + "-slug-" + str(adhesive).lower(),
                 family,
                 [("dropInSlug", k, v) for k, v in props.items()],
-                {
-                    "cover.type": "encapsulant",
-                    "slug.enabled": True,
-                    "slug.length": 4,
-                    "slug.width": 3.8,
-                    "slug.thickness": 0.4,
-                    "slug.diameter": 2,
-                    "slug.foot_length": 4.5,
-                    "slug.foot_width": 4.4,
-                    "slug.offset": 0.15,
-                    "slug.clearance": 0.2,
-                    "slug.adhesive_enabled": adhesive,
-                },
-                material_assignments={
-                    "group-slug": "copper",
-                    **({"group-slug-adhesive": "qmi-595"} if adhesive else {}),
-                },
                 wizard={"topCover": "encapsulant"},
             )
     for family in ("chip_array", "cbga_fc", "pbga_fc"):
         for representation in ("discrete", "equivalent"):
             native_rep = "discreteCuboids" if representation == "discrete" else "orthotropicCuboid"
             if family == "chip_array" and representation == "equivalent":
-                continue  # This project adds equivalent Chip Array balls by decision.
+                continue
             common = (
                 []
                 if family == "chip_array"
@@ -143,13 +111,6 @@ def cases():
                     f"{family}-{representation}-frame-{rp}-{cp}",
                     family,
                     changes,
-                    {"bga.columns": 5, "bga.rows": 5, "bga.diameter": 0.5},
-                    {
-                        "representation": representation,
-                        "solder_removal_enabled": True,
-                        "populated_rows": rp,
-                        "populated_columns": cp,
-                    },
                 )
             add(
                 f"{family}-{representation}-staggered-center",
@@ -162,19 +123,10 @@ def cases():
                     ("centralBalls", "numberCentralRowsMEp", 3),
                     ("centralBalls", "staggeredMatrix", True),
                 ],
-                ball_layout={
-                    "representation": representation,
-                    "staggered": True,
-                    "center_solder_enabled": True,
-                    "center_solder_rows": 3,
-                    "center_solder_columns": 3,
-                    "center_staggered": True,
-                },
             )
     add(
         "chip-four-layer",
         "chip_array",
-        overrides={"substrate.layers": "4-Layer"},
         wizard={"substrateLayer": "4-Layer", "solidPlaneThickness": "0.036"},
     )
     for mode in ("accurate", "approximate"):
@@ -186,13 +138,11 @@ def cases():
                     ("modelingOptions", "viaModeling", mode),
                     ("vias", "filledVias", "yes" if filled else "no"),
                 ],
-                {"vias.modeling": mode, "vias.filled": filled},
             )
     add(
         "chip-wire-ignore",
         "chip_array",
         [("modelingOptions", "bondWireModeling", "ignore")],
-        {"bond_wire.include": False},
     )
     add(
         "chip-wire-count",
@@ -201,7 +151,6 @@ def cases():
             ("bondWires", "numberBondWiresEqualsSolderBalls", "no"),
             ("bondWires", "numberOfBondWiresNw", 17),
         ],
-        {"bond_wire.auto_count": False, "bond_wire.total": 17},
     )
     for flipped in (False, True):
         add(
@@ -216,7 +165,6 @@ def cases():
                 ("bumpedDie", "solderConductivity", "Solder (Pb90/Sn10)"),
                 ("bumpedDie", "underfillConductivity", "Flip-Chip Underfill (Typical)"),
             ],
-            {"bumps.enabled": True, "die.flipped": flipped},
         )
     for mode in ("discrete", "equivalent"):
         add(
@@ -234,15 +182,6 @@ def cases():
                     "discreteCuboids" if mode == "discrete" else "orthotropicCuboid",
                 ),
             ],
-            {
-                "vias.enabled": True,
-                "vias.columns": 3,
-                "vias.rows": 4,
-                "vias.diameter": 0.2,
-                "vias.pitch": 0.5,
-                "vias.plating": 0.025,
-                "vias.modeling": mode,
-            },
         )
     for region, native, index in [
         ("upper", "upperBuiltUpRegion", 1),
@@ -265,16 +204,6 @@ def cases():
                     (native, "filledVias", filled),
                     (native, "platingThicknessTpl", 0.025),
                 ],
-                {
-                    region + ".enabled": True,
-                    region + ".thickness": 0.1,
-                    region + ".count": 49,
-                    region + ".diameter": 0.1,
-                    region + ".filled": filled == "yes",
-                    region + ".plating": 0.025,
-                    region + ".layers": table,
-                },
-                material_assignments={"group-" + region: "bt"},
             )
             for row, values in enumerate(table):
                 for col, value in enumerate(values.values()):

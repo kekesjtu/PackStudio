@@ -27,7 +27,6 @@ def point_payload(point, sample_id):
         "id": sample_id,
         "origin": point.origin,
         "commands": commands,
-        "request": point.request,
         "metadata": point.metadata,
     }
     return payload

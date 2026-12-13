@@ -10,7 +10,7 @@ def cases(baselines: Path, inputs: Path, *, families=None):
     inputs.mkdir(parents=True, exist_ok=True)
     result = []
 
-    def add(identifier, family, changes, request_changes=None, csv=None, via_map=None):
+    def add(identifier, family, changes, *, csv=None, via_map=None):
         data = read_des(baselines / f"{family}-baseline.des")
         data.update(changes)
         path = inputs / f"{identifier}.des"
@@ -24,7 +24,7 @@ def cases(baselines: Path, inputs: Path, *, families=None):
             {
                 "id": identifier,
                 "commands": [f'<load_des filename="{path.resolve()}"/>'],
-                "request": {"template_id": family, **(request_changes or {})},
+                "template": family,
                 "input_des": path.name,
             }
         )
@@ -48,18 +48,6 @@ def cases(baselines: Path, inputs: Path, *, families=None):
                 f"{family}-explicit-{center}",
                 family,
                 changes,
-                {
-                    "overrides": {
-                        "bga.rows": 5,
-                        "bga.columns": 5,
-                        "bga.representation": "discrete",
-                        "bga.solder_removal_enabled": True,
-                        "bga.populated_rows": 2,
-                        "bga.populated_columns": 2,
-                        "bga.staggered": True,
-                        "bga.omitted_cells": [{"row": 0, "column": 0}],
-                    },
-                },
             )
         for points in (
             [],
@@ -80,31 +68,12 @@ def cases(baselines: Path, inputs: Path, *, families=None):
                     staggered_matrix="CHECKED",
                     radio_BGA_modeling="3",
                 ),
-                {
-                    "overrides": {
-                        "bga.representation": "discrete",
-                        "bga.ball_map_enabled": True,
-                        "bga.ball_map": points,
-                        "bga.staggered": True,
-                        "bga.center_solder_enabled": True,
-                        "bga.center_solder_rows": 2,
-                        "bga.center_solder_columns": 2,
-                    }
-                },
-                "\n".join(f"{p['id']},{p['x']},{p['y']}" for p in points),
+                csv="\n".join(f"{p['id']},{p['x']},{p['y']}" for p in points),
             )
         add(
             f"{family}-even-staggered",
             family,
             dict(MD="5", ME="4", staggered_matrix="CHECKED", radio_BGA_modeling="3"),
-            {
-                "overrides": {
-                    "bga.rows": 4,
-                    "bga.columns": 5,
-                    "bga.representation": "discrete",
-                    "bga.staggered": True,
-                },
-            },
         )
     for mode in ("discrete", "equivalent"):
         for isotropic in (False, True):
@@ -122,25 +91,6 @@ def cases(baselines: Path, inputs: Path, *, families=None):
                     radio_Via_modeling="3" if mode == "discrete" else "4",
                     k_substr="BT" if isotropic else "Substrate PBGAFC (Typical)",
                 ),
-                {
-                    "overrides": {
-                        "vias.enabled": True,
-                        "vias.columns": 3,
-                        "vias.rows": 4,
-                        "vias.diameter": 0.2,
-                        "vias.pitch": 0.5,
-                        "vias.plating": 0.025,
-                        "vias.modeling": mode,
-                        "vias.removal_enabled": True,
-                        "vias.omitted_cells": [
-                            {"row": r, "column": c}
-                            for r in range(4)
-                            for c in range(3)
-                            if (r, c) != (0, 0)
-                        ],
-                    },
-                    "material_assignments": {"group-substrate": "bt"} if isotropic else {},
-                },
                 via_map="0x0",
             )
     return result

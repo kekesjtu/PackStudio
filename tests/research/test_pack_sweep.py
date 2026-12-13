@@ -1,4 +1,4 @@
-"""Behavior of generated requests and failed native execution."""
+"""Native sample generation, validation and publication."""
 
 import json
 from pathlib import Path
@@ -7,17 +7,17 @@ from zipfile import ZipFile
 
 import pytest
 
+from tools.floscript.des import write_des
 from tools.pack_sweep.archive import archive_tree
-from tools.pack_sweep.artifacts import dump, write_indexes
+from tools.pack_sweep.artifacts import dump, point_payload, write_indexes
 from tools.pack_sweep.catalog import Point, initial_points
-from tools.pack_sweep.compare import compare_native
 from tools.pack_sweep.publish import publish
 from tools.pack_sweep.rebuild import execute_points, indexed_samples
 from tools.pack_sweep.screenshots import preserve_screenshots
 from tools.pack_sweep.validate import validate_tree
 
 
-def test_factory_emits_unique_points_and_flat_layout_overrides():
+def test_factory_emits_unique_native_points():
     points = initial_points()
     assert len({point.key for point in points}) == len(points)
     assert {point.template for point in points} == {
@@ -28,47 +28,6 @@ def test_factory_emits_unique_points_and_flat_layout_overrides():
             ET.fromstring(command).tag not in {"save_des", "export_floxml", "quit"}
             for command in point.commands
         )
-        if point.request:
-            assert "bga" not in point.request
-            overrides = point.request.get("overrides", {})
-            assert "footprint.size" not in overrides
-            assert all(not key.startswith(point.template + ".") for key in overrides)
-            if point.id.startswith("preset-"):
-                assert point.request["footprint.size"]
-
-
-def test_comparison_matches_product_physics_without_native_controls(monkeypatch):
-    native = ET.fromstring("""<xml_case><attributes><materials>
-      <temperature_dependant_material_att><name>native-silicon</name>
-        <density>2330</density><specific_heat>700</specific_heat><conductivity>117.5</conductivity>
-        <coeff>-0.42</coeff><tref>373.15</tref>
-      </temperature_dependant_material_att></materials><sources><source_att>
-        <name>heat</name><power>2</power></source_att></sources>
-      <grid_constraints><grid_constraint_att><name>grid</name></grid_constraint_att></grid_constraints>
-      </attributes><geometry><cuboid><name>die</name><material>native-silicon</material>
-        <position><x>-0.001</x><y>-0.002</y><z>0</z></position>
-        <size><x>0.002</x><y>0.004</y><z>0.0002</z></size></cuboid>
-        <monitor_point><name>junction</name></monitor_point></geometry></xml_case>""")
-    product = """<model version="1"><materials>
-      <material id="m1" type="isotropic"><density>2330</density>
-        <specific_heat>700</specific_heat><conductivity x="117.5" y="117.5" z="117.5"/>
-      </material></materials><sources><source block="b1" power="2"/></sources>
-      <group><block id="b1" x="-0.001" y="-0.002" z="0" dx="0.002" dy="0.004" dz="0.0002"/>
-        <material>m1</material></group></model>"""
-    monkeypatch.setattr("tools.pack_sweep.compare.export_model", lambda request: product)
-    result = compare_native(native, {"template_id": "bare_die"})
-    assert result["blocks"] == 1
-    assert result["geometry"] == result["materials"] == result["power"] == "passed"
-    assert "auxiliary" not in result
-    for old, new in [
-        ('dx="0.002"', 'dx="0.003"'), ('power="2"', 'power="3"'), ('x="117.5"', 'x="120"'),
-    ]:
-        monkeypatch.setattr(
-            "tools.pack_sweep.compare.export_model",
-            lambda request, a=old, b=new: product.replace(a, b),
-        )
-        with pytest.raises(ValueError, match="differs|mismatch"):
-            compare_native(native, {"template_id": "bare_die"})
 
 
 @pytest.mark.parametrize("identifier", ["../escape", "/absolute", "..", "a/b", "a\\b"])
@@ -174,17 +133,12 @@ def test_materials_library_samples_index_rebuild_and_validate(tmp_path, monkeypa
     for rel, pt in [(baseline_id, baseline), (material_id, material)]:
         d = root / rel
         d.mkdir(parents=True)
+        dump(d / "case.json", point_payload(pt, rel))
         dump(
-            d / "case.json",
-            {
-                "template": pt.template,
-                "id": rel,
-                "origin": pt.origin,
-                "commands": pt.commands,
-                "request": None,
-                "metadata": pt.metadata,
-            },
+            d / "native_run.json",
+            {"status": "success", "checks": {"script_schema": True, "outputs": True}},
         )
+        write_des(d / "model.des", {"k_substr": "BT" if pt is material else "Alumina (Typical)"})
     samples = [(material_id, material), (baseline_id, baseline)]
     write_indexes(root, samples)
     dump(root / "screenshots.json", [])
@@ -202,16 +156,12 @@ def test_materials_library_samples_index_rebuild_and_validate(tmp_path, monkeypa
     pkg_only, _ = indexed_samples(root, ["cbga_fc"])
     assert [rel for rel, _ in pkg_only] == [baseline_id]
 
-    def fake_validate(directory, installation, reference_root=None):
-        template = json.loads((directory / "case.json").read_text(encoding="utf-8"))["template"]
-        return {
-            "template": template,
-            "point": directory.relative_to(root).as_posix(),
-            "status": "passed",
-        }
-
-    monkeypatch.setattr("tools.pack_sweep.validate.validate_point", fake_validate)
+    monkeypatch.setattr("tools.pack_sweep.validate.validate_xml", lambda *a, **kw: None)
     report = validate_tree(root, tmp_path)
     assert report["status"] == "passed"
     assert report["point_count"] == 2
     assert report["categories"] == {"materials": 1, "baselines": 1}
+    assert report["points"][0]["des_assertions"] == {"k_substr": "BT"}
+    write_des(root / material_id / "model.des", {"k_substr": "Copper (Pure)"})
+    with pytest.raises(ValueError, match="DES readback differs"):
+        validate_tree(root, tmp_path)

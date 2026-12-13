@@ -1,14 +1,32 @@
 """Paths and isolated runtime files for the installed PACK 2504."""
 
 import json
+import os
 import shutil
 from pathlib import Path
 
-INSTALLATION = Path("E:/Program Files/Siemens/SimcenterFlotherm/2504")
-POWERSHELL = Path(
-    "C:/Users/mydearlong/.cache/codex-runtimes/codex-primary-runtime/"
-    "dependencies/native/powershell/pwsh.exe"
-)
+PROGRAM_FILES = Path(os.environ.get("PROGRAMFILES", "C:/Program Files"))
+
+
+def default_installation() -> Path:
+    if configured := os.environ.get("PACK_NATIVE_INSTALLATION"):
+        return Path(configured).resolve()
+    if os.name == "nt":
+        import winreg
+
+        key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Simcenter Flotherm 2504"
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as entry:
+                location, _ = winreg.QueryValueEx(entry, "InstallLocation")
+                if location:
+                    return Path(location)
+        except OSError:
+            pass
+    return PROGRAM_FILES / "Siemens/SimcenterFlotherm/2504"
+
+
+INSTALLATION = default_installation()
+POWERSHELL = Path(shutil.which("pwsh") or PROGRAM_FILES / "PowerShell/7/pwsh.exe")
 LAUNCHER = Path(__file__).with_name("run_pack.ps1")
 
 

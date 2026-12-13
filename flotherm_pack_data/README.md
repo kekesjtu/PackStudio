@@ -61,7 +61,7 @@ flotherm_pack_data/
 | `input.des` | 脚本加载的 DES 输入，仅依赖 DES 的案例提供。 |
 | `model.des`、`model.xml` | PACK 导出的设计文件与 FloXML 模型，保留原生内容。 |
 | `native_run.json` | PACK 版本与原生执行状态。 |
-| `verification.json` | 脚本与 FloXML 的 XSD 校验、DES 回读和案例适用的行为核对结果。提供 PackStudio 对应请求的案例同时记录模型比对结果。 |
+| `verification.json` | PACK 原生执行状态核对、脚本和 FloXML 的 XSD 校验、DES 回读及案例声明的字段断言结果。 |
 
 根索引列出全部包型和样本路径（含 `materials/` 与 `packages/`），`materials/index.json` 列出全量材料载体与样本，包型索引列出所属基线与样本。`verification.json` 汇总验证结果与覆盖缺口，`screenshots.json` 记录截图路径及其所示的页面或状态。无截图时保存空数组。
 

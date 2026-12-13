@@ -9,6 +9,7 @@ from lxml import etree
 
 from tools.floscript import runner
 from tools.floscript.des import read_des, write_des
+from tools.floscript.environment import default_installation
 from tools.floscript.script import (
     component_element,
     files,
@@ -20,6 +21,12 @@ from tools.floscript.script import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_configured_installation_takes_precedence(tmp_path, monkeypatch):
+    root = tmp_path / "PACK installation"
+    monkeypatch.setenv("PACK_NATIVE_INSTALLATION", str(root))
+    assert default_installation() == root.resolve()
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 # PACK 原生扫参工具
 
-在仓库根目录通过 uv 运行。需要已安装并可运行的 Flotherm PACK。可用 `--installation` 指定安装位置，默认位置见 [FloSCRIPT 本机操作](../../FLOSCRIPT.md)。
+在仓库根目录通过 uv 运行。安装定位与环境检查见 [FloSCRIPT 工具](../floscript/README.md#环境)。`rebuild` 和 `validate` 可用 `--installation` 指定 PACK 安装根目录。
 
 数据结构、命名与采样规则见 [原生参考数据](../../flotherm_pack_data/README.md)。
 
@@ -29,6 +29,6 @@ uv run --locked python -m tools.pack_sweep validate --point flotherm_pack_data/p
 uv run --locked python -m tools.pack_reference.activation_audit --root flotherm_pack_data --work tmp/YYYY-MM-DD-activation-audit --output tmp/YYYY-MM-DD-activation-audit/report.json
 ```
 
-验证包含脚本和 FloXML 的 XSD 校验、DES 回读、案例声明的字段断言及库内基线引用。带 `request` 的点同时比对 PackStudio 模型。单个样本也可用 [FloSCRIPT 工具](../../FLOSCRIPT.md)重放其 `script.xml`。
+验证包含脚本和原生 FloXML 的 XSD 校验、DES 回读、案例声明的字段断言及库内基线引用。单个样本可用 [FloSCRIPT 工具](../floscript/README.md#重放一个样本)重放其 `script.xml`。核对参数效果见 [FloSCRIPT 协议](../../FLOSCRIPT.md#如何确认未知字段)。
 
 FC PBGA 激活审计读取专项案例的原生 DES 和 FloXML，核对数据组状态与结构激活机制。
