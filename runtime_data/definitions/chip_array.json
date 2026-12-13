@@ -331,13 +331,16 @@
       "key": "grid.density",
       "options": [
         {
-          "value": "coarse"
+          "value": "coarse",
+          "label": "Coarse"
         },
         {
-          "value": "medium"
+          "value": "medium",
+          "label": "Medium"
         },
         {
-          "value": "fine"
+          "value": "fine",
+          "label": "Fine"
         }
       ],
       "type": "combobox",
@@ -420,10 +423,12 @@
       "key": "vias.modeling",
       "options": [
         {
-          "value": "accurate"
+          "value": "approximate",
+          "label": "Approximate"
         },
         {
-          "value": "approximate"
+          "value": "accurate",
+          "label": "Accurate"
         }
       ],
       "type": "combobox",

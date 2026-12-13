@@ -52,6 +52,10 @@ static class NewPackageChecks
             if (variants.Items.Count > 1)
                 variants.SelectedIndex = variants.Items.Count - 1;
             var presets = Control<ComboBox>(dialog, "FootprintBox");
+            if (family is "sop" or "pqfp" && (variants.SelectedValue is not string variant ||
+                variants.Text != variant.ToUpperInvariant() || presets.Items.Count == 0 ||
+                presets.Items.Cast<PackagePreset>().Any(p => p.Variant != variant)))
+                throw new Exception(family + " subtype display or footprint filter is incorrect");
             if (family == "bare_die" && (presets.Visibility != Visibility.Collapsed || presets.SelectedValue is not string))
                 throw new Exception("Bare Die must select its single preset without a footprint control");
             if (presets.Items.Count > 1)

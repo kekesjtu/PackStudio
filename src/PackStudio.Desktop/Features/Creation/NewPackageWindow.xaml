@@ -80,7 +80,7 @@
           <Grid Style="{StaticResource FieldRow}" Visibility="{Binding Visibility, ElementName=VariantBox}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="64" SharedSizeGroup="ParameterLabels"/><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
             <TextBlock x:Name="VariantLabel" Text="封装子类型" VerticalAlignment="Center" Margin="{StaticResource FieldLabelSpacing}"/>
-            <ComboBox x:Name="VariantBox" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="Variant_Changed"/>
+            <ComboBox x:Name="VariantBox" Grid.Column="1" VerticalAlignment="Center" DisplayMemberPath="Label" SelectedValuePath="Value" SelectionChanged="Variant_Changed"/>
           </Grid>
           <Grid Style="{StaticResource FieldRow}" Visibility="{Binding Visibility, ElementName=FootprintBox}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="64" SharedSizeGroup="ParameterLabels"/><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>

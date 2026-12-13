@@ -330,13 +330,16 @@
       "key": "grid.density",
       "options": [
         {
-          "value": "coarse"
+          "value": "coarse",
+          "label": "Coarse"
         },
         {
-          "value": "medium"
+          "value": "medium",
+          "label": "Medium"
         },
         {
-          "value": "fine"
+          "value": "fine",
+          "label": "Fine"
         }
       ],
       "type": "combobox",
@@ -358,10 +361,12 @@
       "key": "bond_wire.modeling",
       "options": [
         {
-          "value": "isotropicCuboid"
+          "value": "isotropicCuboid",
+          "label": "Isotropic Cuboid"
         },
         {
-          "value": "orthotropicCuboid"
+          "value": "orthotropicCuboid",
+          "label": "Orthotropic Cuboid"
         }
       ],
       "type": "combobox",

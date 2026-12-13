@@ -23,6 +23,28 @@ static class ModelingStepChecks
         if (modeling.Skip(grid).Any(text => text is not ("局部网格" or "网格密度")))
             throw new Exception(family + ": 局部网格未排在建模栏目末尾");
 
+        foreach (var combo in Descendants<ComboBox>(fields))
+        {
+            if (combo.DataContext is not ParameterField field) continue;
+            if (combo.Text != ComboLabel(combo) || combo.Items.Cast<object>().Any(item =>
+                item.GetType().GetProperty("Label")?.GetValue(item) is not string label || !char.IsUpper(label[0])))
+                throw new Exception($"{family}/{field.Key}: 建模下拉框显示了内部值");
+        }
+        if (family is "pbga_fc" or "cbga_fc")
+        {
+            Labels(fields, steps, "flip_chip_bumps", window);
+            var array = Descendants<ComboBox>(fields).Single(c => c.DataContext is ParameterField { Key: "bumps.array_type" });
+            var old = array.SelectedIndex;
+            array.SelectedIndex = 0;
+            if (ComboLabel(array) != "Regular Array" || workspace.Document.Values["bumps.array_type"].Text() != "regular")
+                throw new Exception("Regular Array label or stored value is incorrect");
+            array.SelectedIndex = 1;
+            if (ComboLabel(array) != "Non-Regular Array" || workspace.Document.Values["bumps.array_type"].Text() != "non_regular")
+                throw new Exception("Non-Regular Array label or stored value is incorrect");
+            array.SelectedIndex = old;
+            Labels(fields, steps, "modeling", window);
+        }
+
         var bumpModeling = template.DisplayFields.FirstOrDefault(f => f["key"].Text() == "bumps.modeling");
         if (bumpModeling != null && JsonData.Matches(bumpModeling["visible_when"] as JObject, workspace.Document.Values))
         {

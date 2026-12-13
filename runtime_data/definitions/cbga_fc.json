@@ -185,19 +185,19 @@
       "options": [
         {
           "value": "bare_die",
-          "label": "裸露芯片"
+          "label": "Bare Die"
         },
         {
           "value": "lid",
-          "label": "顶盖"
+          "label": "Lid"
         },
         {
           "value": "plate",
-          "label": "均热板"
+          "label": "Plate"
         },
         {
           "value": "encapsulant",
-          "label": "塑封体"
+          "label": "Encapsulant"
         }
       ],
       "creation_option": true,
@@ -476,13 +476,16 @@
       "key": "grid.density",
       "options": [
         {
-          "value": "coarse"
+          "value": "coarse",
+          "label": "Coarse"
         },
         {
-          "value": "medium"
+          "value": "medium",
+          "label": "Medium"
         },
         {
-          "value": "fine"
+          "value": "fine",
+          "label": "Fine"
         }
       ],
       "type": "combobox",
@@ -504,10 +507,12 @@
       "key": "bumps.array_type",
       "options": [
         {
-          "value": "non_regular"
+          "value": "regular",
+          "label": "Regular Array"
         },
         {
-          "value": "regular"
+          "value": "non_regular",
+          "label": "Non-Regular Array"
         }
       ],
       "type": "combobox",
@@ -1074,12 +1079,12 @@
       "key": "bga.representation",
       "options": [
         {
-          "value": "discrete",
-          "label": "Discrete Cuboids"
-        },
-        {
           "value": "equivalent",
           "label": "Orthotropic Cuboid"
+        },
+        {
+          "value": "discrete",
+          "label": "Discrete Cuboids"
         }
       ],
       "type": "combobox",

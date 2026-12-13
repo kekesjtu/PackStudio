@@ -424,13 +424,16 @@
       "key": "grid.density",
       "options": [
         {
-          "value": "coarse"
+          "value": "coarse",
+          "label": "Coarse"
         },
         {
-          "value": "medium"
+          "value": "medium",
+          "label": "Medium"
         },
         {
-          "value": "fine"
+          "value": "fine",
+          "label": "Fine"
         }
       ],
       "type": "combobox",
@@ -452,10 +455,12 @@
       "key": "leads.modeling",
       "options": [
         {
-          "value": "discreteLeads"
+          "value": "discreteLeads",
+          "label": "Discrete Leads"
         },
         {
-          "value": "orthotropicCuboid"
+          "value": "orthotropicCuboid",
+          "label": "Orthotropic Cuboid"
         }
       ],
       "type": "combobox",
@@ -475,10 +480,12 @@
       "key": "vias.modeling",
       "options": [
         {
-          "value": "discrete"
+          "value": "discrete",
+          "label": "Discrete"
         },
         {
-          "value": "lumped"
+          "value": "lumped",
+          "label": "Lumped"
         }
       ],
       "type": "combobox",

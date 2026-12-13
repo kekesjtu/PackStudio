@@ -70,11 +70,15 @@ public partial class NewPackageWindow : Window
         template = loaded;
         syncing = true;
         DesignNameBox.Text = template.Info.Name;
-        var variants = template.Presets.Select(p => p.Variant).Distinct().Where(v => v.Length > 0).ToList();
+        var available = template.Presets.Select(p => p.Variant).ToHashSet();
+        var variants = template.Fields.Where(f => f["key"].Text() == "package.type")
+            .SelectMany(template.OptionsFor)
+            .Select(o => new { Value = o["value"].Text(), Label = o["label"].Text() })
+            .Where(o => available.Contains(o.Value)).ToList();
         VariantLabel.Visibility = VariantBox.Visibility = variants.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         VariantBox.ItemsSource = variants;
         var selected = template.Presets.FirstOrDefault(p => p.Name == template.DefaultPreset);
-        VariantBox.SelectedItem = selected?.Variant;
+        VariantBox.SelectedValue = selected?.Variant;
         FootprintBox.ItemsSource = PresetsForVariant();
         FootprintBox.SelectedValue = template.DefaultPreset;
         FootprintLabel.Visibility = FootprintBox.Visibility = template.HasFootprint ? Visibility.Visible : Visibility.Collapsed;
@@ -82,7 +86,7 @@ public partial class NewPackageWindow : Window
         ApplyPreset();
     }
 
-    List<PackagePreset> PresetsForVariant() => template.Presets.Where(p => VariantBox.SelectedItem is not string variant || p.Variant == variant).ToList();
+    List<PackagePreset> PresetsForVariant() => template.Presets.Where(p => VariantBox.SelectedValue is not string variant || p.Variant == variant).ToList();
     void Variant_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (syncing)
