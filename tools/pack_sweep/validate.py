@@ -75,22 +75,31 @@ def validate_tree(root: Path, installation: Path = INSTALLATION) -> dict:
     for relative in index["points"]:
         point = (root / relative).resolve()
         parts = relative.split("/")
-        if (
-            len(parts) < 4 or parts[0] != "packages"
-            or not point.is_relative_to(root / "packages" / parts[1])
-        ):
+        if any(part in {"", ".", ".."} for part in parts):
             raise ValueError(f"invalid indexed sample path: {relative}")
-        report = validate_point(point, installation, reference_root=root)
-        if (report["point"], report["template"]) != (relative, parts[1]):
-            raise ValueError(f"indexed sample identity differs: {relative}")
-        packages.add(parts[1])
-        categories[parts[2]] += 1
-        if parts[2] == "parameters":
-            metadata = json.loads((point / "case.json").read_text(encoding="utf-8"))["metadata"]
-            target = metadata["target"]
-            group = parameter_values[point.parent]
-            if target["value"] != target["baseline"]:
-                group.add(target["value"])
+        if parts[0] == "materials":
+            if len(parts) != 2 or point.parent != root / "materials":
+                raise ValueError(f"invalid indexed sample path: {relative}")
+            report = validate_point(point, installation, reference_root=root)
+            if report["point"] != relative or report["template"] not in index["packages"]:
+                raise ValueError(f"indexed sample identity differs: {relative}")
+            categories["materials"] += 1
+        elif parts[0] == "packages":
+            if len(parts) < 4 or not point.is_relative_to(root / "packages" / parts[1]):
+                raise ValueError(f"invalid indexed sample path: {relative}")
+            report = validate_point(point, installation, reference_root=root)
+            if (report["point"], report["template"]) != (relative, parts[1]):
+                raise ValueError(f"indexed sample identity differs: {relative}")
+            packages.add(parts[1])
+            categories[parts[2]] += 1
+            if parts[2] == "parameters":
+                metadata = json.loads((point / "case.json").read_text(encoding="utf-8"))["metadata"]
+                target = metadata["target"]
+                group = parameter_values[point.parent]
+                if target["value"] != target["baseline"]:
+                    group.add(target["value"])
+        else:
+            raise ValueError(f"invalid indexed sample path: {relative}")
         results.append(report)
     if not results or packages != set(index["packages"]):
         raise ValueError("indexed packages differ from the packages with samples")

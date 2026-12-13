@@ -10,6 +10,9 @@ flotherm_pack_data/
   index.json
   verification.json
   screenshots.json
+  materials/
+    index.json
+    <material>/
   packages/<package>/
     index.json
     baselines/<context>/
@@ -22,9 +25,10 @@ flotherm_pack_data/
 
 | 目录 | 收录内容 |
 | --- | --- |
+| `materials` | 内置材料库全量 131 种材料的原生导出对照，挂载在 `cbga_fc` 默认基线的 `packageSubstrate/dielectricMaterial` 直赋槽位下。 |
 | `baselines` | 每个包型一个 `default` 基线，记录确定的原生创建选项。条件字段共用能激活它们的分支基线，例如 `encapsulant_with_slug`。 |
 | `parameters` | 连续数值及计数参数的单变量变化。 |
-| `options` | 布尔、枚举或单个材料选项的变化。创建窗口里的单个独立选项也归入此类。 |
+| `options` | 布尔、枚举或代表性材料选项的变化。创建窗口里的单个独立选项也归入此类。 |
 | `presets` | 选择原生预设后导出的整套样本，例如 JEDEC 外形预设。每个预设一个目录。 |
 | `cases` | 用单变量路径难以表达的补充样本，例如需要加载自定义去球矩阵的 DES。每个案例直接使用一个简短的语义目录名，例如 `cases/custom_ball_map/`。 |
 | `screenshots` | 可选的原生界面证据。文件名按页面或选项状态命名，例如 `die.png`、`bumped_die_enabled.png`。 |
@@ -39,6 +43,7 @@ flotherm_pack_data/
 | 样本 | 相对路径 |
 | --- | --- |
 | Bare Die 默认基线 | `packages/bare_die/baselines/default/` |
+| 内置材料库全量样本（铜） | `materials/copper_pure/` |
 | 芯片长度取 4.41 mm | `packages/bare_die/parameters/default/die/die_length_ld/4.41/` |
 | 网格密度选 Coarse | `packages/bare_die/options/default/modeling_options/grid_density/coarse/` |
 | FC PBGA 包封层带散热块的分支基线 | `packages/pbga_fc/baselines/encapsulant_with_slug/` |
@@ -58,13 +63,14 @@ flotherm_pack_data/
 | `native_run.json` | PACK 版本与原生执行状态。 |
 | `verification.json` | 脚本与 FloXML 的 XSD 校验、DES 回读和案例适用的行为核对结果。提供 PackStudio 对应请求的案例同时记录模型比对结果。 |
 
-根索引列出全部包型和样本路径，包型索引列出所属基线与样本。`verification.json` 汇总验证结果与覆盖缺口，`screenshots.json` 记录截图路径及其所示的页面或状态。无截图时保存空数组。
+根索引列出全部包型和样本路径（含 `materials/` 与 `packages/`），`materials/index.json` 列出全量材料载体与样本，包型索引列出所属基线与样本。`verification.json` 汇总验证结果与覆盖缺口，`screenshots.json` 记录截图路径及其所示的页面或状态。无截图时保存空数组。
 
 ## 重扫范围与发布
 
 1. 为八个包型生成默认基线，再按字段启用条件补充共用的分支基线。基线记录完整的创建选项和分支前置条件。
-2. `options` 扫全每个适用上下文中的选项及其全部合法取值，包括基线值。每个取值单独成点，其余设置沿用该上下文的基线。
-3. `parameters` 中每个单参数在适用上下文中至少采集三个不同的有效取值，基线值另计。可行时覆盖基线两侧，其余参数保持基线设置。如果原生约束使可用的非基线值不足三个，采集所有可用值，并在验证汇总中记录缺口和原因。
-4. 整套原生预设归入 `presets`。有明确验证需要时补充 `cases`。能用已有基线和单变量变化表达的样本归入 `parameters` 或 `options`，在 `case.json` 中记录验证目的。用原生回读和对应输出确认变更是否生效。对于只影响界面或保存状态的选项，记录对应证据和观察结果。
-5. 审阅规范后，将当前数据目录完整归档到 `tmp/YYYY-MM-DD-pack-resweep/before-resweep.zip`，包含截图、索引与验证记录。ZIP 仅保存在本地。
-6. 在同一任务目录中采集并验证新样本，完成后发布到本目录。发布保留本 README。新版截图按需要重新采集，已有截图随旧数据归档。发布时同步更新工具说明及仓库中引用样本的路径。
+2. `materials/` 使用 `cbga_fc` 默认基线的 `packageSubstrate/dielectricMaterial` 直赋槽位遍历全部 131 种内置材料，用于核对材料库原始物性导出。
+3. `options` 中，布尔和枚举选项扫全每个适用上下文中的全部合法取值（含基线值）；材料选项字段在每个适用上下文仅保留四类代表性材料：`BT`（低导热率各向同性）、`Copper (Pure)`（高导热率各向同性）、`Silicon (Pure)`（温度相关材料）、`Substrate PBGAFC (Typical)`（各向异性材料）。每个取值单独成点，其余设置沿用该上下文的基线。
+4. `parameters` 中每个单参数在适用上下文中至少采集三个不同的有效取值，基线值另计。可行时覆盖基线两侧，其余参数保持基线设置。如果原生约束使可用的非基线值不足三个，采集所有可用值，并在验证汇总中记录缺口和原因。
+5. 整套原生预设归入 `presets`。有明确验证需要时补充 `cases`。能用已有基线和单变量变化表达的样本归入 `parameters` 或 `options`，在 `case.json` 中记录验证目的。用原生回读和对应输出确认变更是否生效。对于只影响界面或保存状态的选项，记录对应证据和观察结果。
+6. 审阅规范后，将当前数据目录完整归档到 `tmp/YYYY-MM-DD-pack-resweep/before-resweep.zip`，包含截图、索引与验证记录。ZIP 仅保存在本地。
+7. 在同一任务目录中采集并验证新样本，完成后发布到本目录。发布保留本 README。新版截图按需要重新采集，已有截图随旧数据归档。发布时同步更新工具说明及仓库中引用样本的路径。

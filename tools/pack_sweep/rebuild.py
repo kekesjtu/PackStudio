@@ -22,19 +22,32 @@ def indexed_samples(source, packages):
     samples = []
     for relative in index["points"]:
         parts = relative.split("/")
-        if (
-            len(parts) < 4 or parts[0] != "packages" or parts[1] not in index["packages"]
-            or any(part in {"", ".", ".."} for part in parts)
-        ):
+        if any(part in {"", ".", ".."} for part in parts):
             raise ValueError(f"invalid sample path: {relative}")
-        if parts[1] not in families:
-            continue
-        directory = (source / relative).resolve()
-        if not directory.is_relative_to(source / "packages" / parts[1]):
-            raise ValueError(f"sample path escapes package: {relative}")
-        case = json.loads((directory / "case.json").read_text(encoding="utf-8"))
-        if case["id"] != relative or case["template"] != parts[1]:
-            raise ValueError(f"indexed sample identity differs: {relative}")
+        if parts[0] == "materials":
+            if len(parts) != 2:
+                raise ValueError(f"invalid sample path: {relative}")
+            if packages:
+                continue
+            directory = (source / relative).resolve()
+            if directory.parent != (source / "materials").resolve():
+                raise ValueError(f"sample path escapes materials: {relative}")
+            case = json.loads((directory / "case.json").read_text(encoding="utf-8"))
+            if case["id"] != relative or case["template"] not in index["packages"]:
+                raise ValueError(f"indexed sample identity differs: {relative}")
+        elif parts[0] == "packages":
+            if len(parts) < 4 or parts[1] not in index["packages"]:
+                raise ValueError(f"invalid sample path: {relative}")
+            if parts[1] not in families:
+                continue
+            directory = (source / relative).resolve()
+            if not directory.is_relative_to((source / "packages" / parts[1]).resolve()):
+                raise ValueError(f"sample path escapes package: {relative}")
+            case = json.loads((directory / "case.json").read_text(encoding="utf-8"))
+            if case["id"] != relative or case["template"] != parts[1]:
+                raise ValueError(f"indexed sample identity differs: {relative}")
+        else:
+            raise ValueError(f"invalid sample path: {relative}")
         commands = []
         input_des = None
         for command in case["commands"]:

@@ -68,9 +68,13 @@ def main(argv=None):
     else:
         if args.point:
             point = args.point.resolve()
-            packages = next((path for path in point.parents if path.name == "packages"), None)
+            root_marker = next(
+                (path for path in point.parents if path.name in {"packages", "materials"}), None
+            )
             result = validate_point(
-                point, args.installation, reference_root=packages.parent if packages else None,
+                point,
+                args.installation,
+                reference_root=root_marker.parent if root_marker else None,
             )
         else:
             result = validate_tree(args.root.resolve(), args.installation)

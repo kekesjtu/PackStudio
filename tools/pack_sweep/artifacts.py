@@ -70,7 +70,9 @@ def write_point(point, destination, runtime, token, run, installation=INSTALLATI
 
 
 def write_indexes(root, samples):
-    families = sorted({point.template for _, point in samples})
+    families = sorted(
+        {path.split("/")[1] for path, _ in samples if path.startswith("packages/")}
+    )
     dump(
         root / "index.json",
         {
@@ -79,8 +81,27 @@ def write_indexes(root, samples):
             "points": [path for path, _ in samples],
         },
     )
+    material_samples = [(path, point) for path, point in samples if path.startswith("materials/")]
+    if material_samples:
+        first_point = material_samples[0][1]
+        target = first_point.metadata.get("target", {})
+        carrier = {
+            "package": first_point.template,
+            "baseline": first_point.metadata.get("comparison_baseline"),
+            "component": target.get("component"),
+            "property": target.get("property"),
+        }
+        if "des_key" in first_point.metadata:
+            carrier["des_key"] = first_point.metadata["des_key"]
+        dump(
+            root / "materials" / "index.json",
+            {
+                "carrier": carrier,
+                "points": [path for path, _ in material_samples],
+            },
+        )
     for family in families:
-        members = [path for path, point in samples if point.template == family]
+        members = [path for path, _ in samples if path.startswith(f"packages/{family}/")]
         dump(
             root / "packages" / family / "index.json",
             {

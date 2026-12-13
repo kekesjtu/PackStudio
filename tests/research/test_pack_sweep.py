@@ -8,11 +8,13 @@ from zipfile import ZipFile
 import pytest
 
 from tools.pack_sweep.archive import archive_tree
+from tools.pack_sweep.artifacts import dump, write_indexes
 from tools.pack_sweep.catalog import Point, initial_points
 from tools.pack_sweep.compare import compare_native
 from tools.pack_sweep.publish import publish
-from tools.pack_sweep.rebuild import execute_points
+from tools.pack_sweep.rebuild import execute_points, indexed_samples
 from tools.pack_sweep.screenshots import preserve_screenshots
+from tools.pack_sweep.validate import validate_tree
 
 
 def test_factory_emits_unique_points_and_flat_layout_overrides():
@@ -134,3 +136,82 @@ def test_publish_retains_previous_output_and_rolls_back_on_failure(tmp_path, mon
     previous = publish(stage, output, work)
     assert (output / "new.xml").is_file()
     assert (previous / "original.xml").is_file()
+
+
+def test_materials_library_samples_index_rebuild_and_validate(tmp_path, monkeypatch):
+    root = tmp_path / "ref"
+    baseline_id = "packages/cbga_fc/baselines/default"
+    material_id = "materials/bt"
+    baseline = Point(
+        "cbga_fc",
+        "baseline",
+        ['<new_package package_type="cbga_fc"/>'],
+        origin="resweep",
+        metadata={"kind": "baseline"},
+    )
+    material = Point(
+        "cbga_fc",
+        "bt",
+        [
+            '<new_package package_type="cbga_fc"/>',
+            '<modify_component name="packageSubstrate" new_value="BT" '
+            'property_name="dielectricMaterial"/>',
+        ],
+        origin="resweep",
+        metadata={
+            "kind": "material_library",
+            "target": {
+                "component": "packageSubstrate",
+                "property": "dielectricMaterial",
+                "baseline": "Alumina (Typical)",
+                "value": "BT",
+            },
+            "comparison_baseline": baseline_id,
+            "des_key": "k_substr",
+            "expected_des": {"k_substr": "BT"},
+        },
+    )
+    for rel, pt in [(baseline_id, baseline), (material_id, material)]:
+        d = root / rel
+        d.mkdir(parents=True)
+        dump(
+            d / "case.json",
+            {
+                "template": pt.template,
+                "id": rel,
+                "origin": pt.origin,
+                "commands": pt.commands,
+                "request": None,
+                "metadata": pt.metadata,
+            },
+        )
+    samples = [(material_id, material), (baseline_id, baseline)]
+    write_indexes(root, samples)
+    dump(root / "screenshots.json", [])
+
+    mat_index = json.loads((root / "materials/index.json").read_text(encoding="utf-8"))
+    assert mat_index["carrier"]["package"] == "cbga_fc"
+    assert mat_index["carrier"]["des_key"] == "k_substr"
+    assert mat_index["points"] == [material_id]
+    pkg_index = json.loads((root / "packages/cbga_fc/index.json").read_text(encoding="utf-8"))
+    assert pkg_index["points"] == [baseline_id]
+
+    full_samples, full_families = indexed_samples(root, None)
+    assert [rel for rel, _ in full_samples] == [material_id, baseline_id]
+    assert full_families == {"cbga_fc"}
+    pkg_only, _ = indexed_samples(root, ["cbga_fc"])
+    assert [rel for rel, _ in pkg_only] == [baseline_id]
+
+    def fake_validate(directory, installation, reference_root=None):
+        template = json.loads((directory / "case.json").read_text(encoding="utf-8"))["template"]
+        return {
+            "template": template,
+            "point": directory.relative_to(root).as_posix(),
+            "status": "passed",
+        }
+
+    monkeypatch.setattr("tools.pack_sweep.validate.validate_point", fake_validate)
+    report = validate_tree(root, tmp_path)
+    assert report["status"] == "passed"
+    assert report["point_count"] == 2
+    assert report["categories"] == {"materials": 1, "baselines": 1}
