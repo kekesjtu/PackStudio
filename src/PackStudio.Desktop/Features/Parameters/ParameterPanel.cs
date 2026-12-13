@@ -31,7 +31,13 @@ public sealed partial class ParameterPanel
         var fields = form.Fields.Where(f => f.Step == step && f.Type != "footprint").ToList();
         var materials = form.Materials.Where(f => f.Step == step).ToList();
         bool Footer(ParameterField f) => f.Definition["placement"].Text() == "footer";
-        foreach (var field in fields.Where(f => !Footer(f))) FieldsPanel.Children.Add(FieldView.Create(field));
+        foreach (var field in fields.Where(f => !Footer(f)))
+        {
+            if (field.Key == "bga.ball_map") continue;
+            FieldsPanel.Children.Add(field.Key == "bga.ball_map_enabled"
+                ? FieldView.BallMapRow(field, fields.Single(f => f.Key == "bga.ball_map"))
+                : FieldView.Create(field));
+        }
         foreach (var material in materials) AddMaterial(material);
         foreach (var field in fields.Where(Footer)) FieldsPanel.Children.Add(FieldView.Create(field));
         var empty = new TextBlock { Text = "当前封装配置未启用此组件。", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SlateGray, Margin = new(0, 8, 0, 14) };
@@ -57,23 +63,31 @@ public sealed partial class ParameterPanel
             return;
         }
         if (Find(path) is not { } field) return;
+        if (field.Key == "bga.ball_map" && field.Visible)
+        {
+            SolderBallMapDialog.Edit(Window.GetWindow(FieldsPanel), field, path);
+            return;
+        }
         var view = FieldsPanel.Children.OfType<FrameworkElement>().FirstOrDefault(v => v.DataContext == field);
         if (view == null) return;
         view.BringIntoView();
         var children = Descendants(view).ToList();
         if (children.OfType<DataGrid>().FirstOrDefault() is { } table)
         {
-            var parts = path[field.Key.Length..].Replace("].", "/").Replace("[", "/").Replace("]", "").Trim('/').Split('/');
-            if (parts.Length > 0 && int.TryParse(parts[0], out int index) && index >= 0 && index < table.Items.Count)
-            {
-                table.SelectedIndex = index;
-                var column = parts.Length > 1 ? table.Columns.FirstOrDefault(c => c.SortMemberPath == parts[1]) : table.Columns.FirstOrDefault();
-                table.ScrollIntoView(table.SelectedItem, column);
-                if (column != null) table.CurrentCell = new(table.SelectedItem, column);
-            }
+            LocateCell(table, path[field.Key.Length..]);
             table.Focus();
         }
         else children.OfType<Control>().FirstOrDefault(c => c.Focusable)?.Focus();
+    }
+
+    internal static void LocateCell(DataGrid table, string suffix)
+    {
+        var parts = suffix.Split(['[', ']', '.'], StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || !int.TryParse(parts[0], out int index) || index < 0 || index >= table.Items.Count) return;
+        table.SelectedIndex = index;
+        var column = parts.Length > 1 ? table.Columns.FirstOrDefault(c => c.SortMemberPath == parts[1]) : table.Columns.FirstOrDefault();
+        table.ScrollIntoView(table.SelectedItem, column);
+        if (column != null) table.CurrentCell = new(table.SelectedItem, column);
     }
 
     static IEnumerable<DependencyObject> Descendants(DependencyObject view)

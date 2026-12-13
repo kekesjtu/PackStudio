@@ -76,6 +76,24 @@ public static partial class FieldView
         return view;
     }
 
+    internal static Grid BallMapRow(ParameterField toggle, ParameterField map)
+    {
+        var line = new DockPanel();
+        var box = BooleanEditor(toggle, nameof(ParameterField.BooleanValue), toggle.Label);
+        box.Margin = new(0, 0, 12, 0);
+        line.Children.Add(box);
+        var edit = new Button { Content = "Click To Edit", DataContext = map, Margin = new(0), Padding = new(8, 2, 8, 2), Height = 26 };
+        Bind(edit, UIElement.IsEnabledProperty, map, nameof(ParameterField.Visible), BindingMode.OneWay);
+        edit.Click += (_, _) => SolderBallMapDialog.Edit(Window.GetWindow(edit), map);
+        line.Children.Add(edit);
+        var editors = new StackPanel();
+        editors.Children.Add(line);
+        AddHelp(editors, toggle);
+        var row = FullWidthRow(editors);
+        row.DataContext = toggle;
+        return row;
+    }
+
     static CheckBox BooleanEditor(ParameterField field, string property, string? label)
     {
         var box = new CheckBox { Content = label, ToolTip = field.Label };

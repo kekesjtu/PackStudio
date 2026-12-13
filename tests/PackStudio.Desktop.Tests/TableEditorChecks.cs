@@ -85,7 +85,7 @@ static class TableEditorChecks
         if (!checkboxCovered) throw new Exception("no table checkbox edit was checked");
     }
 
-    // 表格既可能写入向导字段（金属层、层表），也可能写入 BGA 配置（焊球坐标表）。
+    // 统计方案中各层表的总行数，检查单次增删的写回结果。
     static int StoredRows(Workspace workspace) =>
         workspace.Document.Values.Properties().Sum(p => Count(p.Value));
 

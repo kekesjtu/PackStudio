@@ -58,22 +58,22 @@ static class ParameterFormChecks
         var mapToggle = Descendants<CheckBox>(panel).Single(box => box.DataContext is ParameterField { Key: "bga.ball_map_enabled" });
         bool originalMapEnabled = mapToggle.IsChecked == true;
         mapToggle.IsChecked = false;
-        var mapView = panel.Children.OfType<FrameworkElement>().Single(view => view.DataContext is ParameterField { Key: "bga.ball_map" });
-        var mapField = (ParameterField)mapView.DataContext;
+        var edit = Descendants<Button>(panel).Single(button => button.DataContext is ParameterField { Key: "bga.ball_map" });
+        var mapField = (ParameterField)edit.DataContext;
         var originalMap = mapField.Value!.DeepClone();
         window.UpdateLayout();
-        if (mapView.Visibility != Visibility.Collapsed) throw new Exception("unchecked Ball Map table is still displayed");
+        if (edit.IsEnabled || Descendants<DataGrid>(panel).Any()) throw new Exception("Ball Map must start with a disabled edit button and no inline grid");
         representation.ChoiceValue = equivalent;
         mapToggle.IsChecked = true;
         window.UpdateLayout();
-        if (!mapView.IsVisible || representation.Value.Text() != "discrete" || representation.Enabled ||
+        if (!edit.IsEnabled || representation.Value.Text() != "discrete" || representation.Enabled ||
             equivalent.Text() != "discrete" && !workspace.Status.Contains("discrete"))
-            throw new Exception("enabling Ball Map did not display its table, switch representation and notify the user");
+            throw new Exception("enabling Ball Map did not enable its editor, switch representation and notify the user");
         representation.ChoiceValue = equivalent;
         if (representation.Value.Text() != "discrete" || string.IsNullOrEmpty(((ParameterField)mapToggle.DataContext).Notice))
             throw new Exception("active Ball Map allowed equivalent modeling or lost its persistent notice");
         if (workspace.Document.TemplateId == "pbga_fc") NewPackageChecks.Capture(window, "bga-ball-map-enabled.png");
-        mapField.Set(new JArray(new JObject { ["id"] = "A1", ["x"] = 0, ["y"] = 0 }));
+        BallMapChecks.Run(edit, workspace);
         mapToggle.IsChecked = false;
         mapToggle.IsChecked = true;
         if (mapField.Value![0]!["id"].Text() != "A1") throw new Exception("Ball Map toggle discarded coordinates");
@@ -87,6 +87,9 @@ static class ParameterFormChecks
         var explicitField = (ParameterField)explicitToggle.DataContext;
         bool originalCenter = center.IsChecked == true, originalEnabled = explicitField.MatrixEnabled;
         center.IsChecked = false;
+        if (panel.Children.OfType<FrameworkElement>().Any(row => row.IsVisible &&
+            row.DataContext is ParameterField { Key: "bga.populated_rows" or "bga.populated_columns" }))
+            throw new Exception("center removal is off but peripheral counts are visible");
         explicitToggle.IsChecked = false;
         representation.ChoiceValue = equivalent;
         var originalCells = explicitField.Value!.DeepClone();
