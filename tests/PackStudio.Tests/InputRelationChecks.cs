@@ -105,6 +105,25 @@ static class InputRelationChecks
             Check(doc, "input.substrate.core", false);
         });
 
+        foreach (string region in new[] { "upper", "lower" })
+            tests.Case("relations", region + " filled microvias ignore plating", () =>
+            {
+                var doc = Create("pbga_fc");
+                var v = doc.Values;
+                v[region + ".enabled"] = true;
+                v[region + ".thickness"] = 0.2;
+                v[region + ".count"] = 4;
+                v[region + ".diameter"] = 0.1;
+                v[region + ".filled"] = true;
+                v[region + ".plating"] = "unused";
+                tests.Generate(doc);
+                v[region + ".filled"] = false;
+                v[region + ".plating"] = 0.08;
+                Check(doc, "input.microvia.plating", true, region + ".plating");
+                v[region + ".plating"] = 0.02;
+                tests.Generate(doc);
+            });
+
         tests.Case("relations", "unsorted same-table and cross-table metal intervals", () =>
         {
             var doc = Create("pbga_fc");

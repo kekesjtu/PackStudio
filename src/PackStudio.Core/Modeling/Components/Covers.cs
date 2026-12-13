@@ -25,7 +25,7 @@ public static class Covers
                 c.Center("plate-die-attach", "thermal_interface", dl, dw, plateAttach, dieTop, "flip-cap-grease", "plate-die-attach");
                 break;
             case "lid":
-                double l = c.N("lid.length"), w = c.N("lid.width"), il = l - 2 * c.N("lid.base_thickness"), iw = w - 2 * c.N("lid.base_thickness");
+                double l, w, il, iw;
                 bool stiff = c.B("stiffener.enabled");
                 if (stiff)
                 {
@@ -33,6 +33,14 @@ public static class Covers
                     w = c.N("stiffener.width");
                     il = c.N("stiffener.cavity_length");
                     iw = c.N("stiffener.cavity_width");
+                }
+                else
+                {
+                    l = c.N("lid.length");
+                    w = c.N("lid.width");
+                    double wall = c.N("lid.base_thickness");
+                    il = l - 2 * wall;
+                    iw = w - 2 * wall;
                 }
 
                 double lidAttach = c.N("lid.die_attach"), lidAdhesive = c.N("lid.adhesive");

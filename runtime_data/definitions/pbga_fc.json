@@ -246,13 +246,30 @@
       }
     },
     {
+      "key": "cover.flush",
+      "type": "checkbox",
+      "label": "芯片顶面齐平",
+      "step": "top_cover",
+      "visible_when": {
+        "cover.type": "encapsulant"
+      },
+      "active_when": {
+        "all": [
+          {
+            "cover.type": "encapsulant"
+          }
+        ]
+      }
+    },
+    {
       "key": "cover.thickness",
       "unit": "mm",
       "type": "number",
       "step": "top_cover",
       "label": "顶部厚度",
       "visible_when": {
-        "cover.type": "encapsulant"
+        "cover.type": "encapsulant",
+        "cover.flush": false
       },
       "des_symbol": "te",
       "minimum": 0.05,
@@ -260,7 +277,8 @@
       "active_when": {
         "all": [
           {
-            "cover.type": "encapsulant"
+            "cover.type": "encapsulant",
+            "cover.flush": false
           }
         ]
       }
@@ -326,13 +344,30 @@
       }
     },
     {
+      "key": "stiffener.enabled",
+      "type": "checkbox",
+      "label": "加强环",
+      "step": "top_cover",
+      "visible_when": {
+        "cover.type": "lid"
+      },
+      "active_when": {
+        "all": [
+          {
+            "cover.type": "lid"
+          }
+        ]
+      }
+    },
+    {
       "key": "lid.base_thickness",
       "unit": "mm",
       "type": "number",
       "step": "top_cover",
       "label": "顶盖侧壁宽度",
       "visible_when": {
-        "cover.type": "lid"
+        "cover.type": "lid",
+        "stiffener.enabled": false
       },
       "des_symbol": "tcb",
       "minimum": 0.05,
@@ -340,7 +375,8 @@
       "active_when": {
         "all": [
           {
-            "cover.type": "lid"
+            "cover.type": "lid",
+            "stiffener.enabled": false
           }
         ]
       }
@@ -491,9 +527,6 @@
       "type": "combobox",
       "label": "网格密度",
       "step": "modeling",
-      "visible_when": {
-        "grid.enabled": true
-      },
       "placement": "footer",
       "active_when": {
         "all": [
@@ -558,38 +591,6 @@
       "type": "checkbox",
       "label": "包含底填充",
       "step": "flip_chip_bumps"
-    },
-    {
-      "key": "cover.flush",
-      "type": "checkbox",
-      "label": "芯片顶面齐平",
-      "step": "top_cover",
-      "visible_when": {
-        "cover.type": "encapsulant"
-      },
-      "active_when": {
-        "all": [
-          {
-            "cover.type": "encapsulant"
-          }
-        ]
-      }
-    },
-    {
-      "key": "stiffener.enabled",
-      "type": "checkbox",
-      "label": "加强环",
-      "step": "top_cover",
-      "visible_when": {
-        "cover.type": "lid"
-      },
-      "active_when": {
-        "all": [
-          {
-            "cover.type": "lid"
-          }
-        ]
-      }
     },
     {
       "key": "stiffener.length",
@@ -1127,30 +1128,6 @@
       ]
     },
     {
-      "key": "upper.plating",
-      "unit": "mm",
-      "type": "number",
-      "minimum": 0.001,
-      "maximum": 0.2,
-      "label": "微通孔镀层厚度",
-      "step": "upper_built_up",
-      "visible_when": {
-        "upper.enabled": true
-      },
-      "des_symbol": "tpl_b1",
-      "active_when": {
-        "all": [
-          {
-            "upper.enabled": true
-          }
-        ]
-      },
-      "required": false,
-      "requires_numeric": [
-        "upper.count"
-      ]
-    },
-    {
       "key": "upper.filled",
       "type": "checkbox",
       "label": "填充微通孔",
@@ -1165,6 +1142,32 @@
           }
         ]
       },
+      "requires_numeric": [
+        "upper.count"
+      ]
+    },
+    {
+      "key": "upper.plating",
+      "unit": "mm",
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 0.2,
+      "label": "微通孔镀层厚度",
+      "step": "upper_built_up",
+      "visible_when": {
+        "upper.enabled": true,
+        "upper.filled": false
+      },
+      "des_symbol": "tpl_b1",
+      "active_when": {
+        "all": [
+          {
+            "upper.enabled": true,
+            "upper.filled": false
+          }
+        ]
+      },
+      "required": false,
       "requires_numeric": [
         "upper.count"
       ]
@@ -1276,30 +1279,6 @@
       ]
     },
     {
-      "key": "lower.plating",
-      "unit": "mm",
-      "type": "number",
-      "minimum": 0.001,
-      "maximum": 0.2,
-      "label": "微通孔镀层厚度",
-      "step": "lower_built_up",
-      "visible_when": {
-        "lower.enabled": true
-      },
-      "des_symbol": "tpl_b2",
-      "active_when": {
-        "all": [
-          {
-            "lower.enabled": true
-          }
-        ]
-      },
-      "required": false,
-      "requires_numeric": [
-        "lower.count"
-      ]
-    },
-    {
       "key": "lower.filled",
       "type": "checkbox",
       "label": "填充微通孔",
@@ -1314,6 +1293,32 @@
           }
         ]
       },
+      "requires_numeric": [
+        "lower.count"
+      ]
+    },
+    {
+      "key": "lower.plating",
+      "unit": "mm",
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 0.2,
+      "label": "微通孔镀层厚度",
+      "step": "lower_built_up",
+      "visible_when": {
+        "lower.enabled": true,
+        "lower.filled": false
+      },
+      "des_symbol": "tpl_b2",
+      "active_when": {
+        "all": [
+          {
+            "lower.enabled": true,
+            "lower.filled": false
+          }
+        ]
+      },
+      "required": false,
       "requires_numeric": [
         "lower.count"
       ]
@@ -1495,7 +1500,17 @@
       "key": "bga.center_staggered",
       "type": "checkbox",
       "label": "中央焊球交错",
-      "step": "central_solder_balls"
+      "step": "central_solder_balls",
+      "visible_when": {
+        "bga.center_solder_enabled": true
+      },
+      "active_when": {
+        "all": [
+          {
+            "bga.center_solder_enabled": true
+          }
+        ]
+      }
     },
     {
       "key": "bga.staggered",

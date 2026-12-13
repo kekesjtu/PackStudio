@@ -18,10 +18,12 @@ static class ParameterFormChecks
         var grid = Descendants<CheckBox>(panel).Single(b => b.Content?.ToString() == "局部网格");
         var density = Descendants<ComboBox>(panel).Single(b => BindingOperations.GetBindingExpression(b, Selector.SelectedValueProperty)?.ParentBinding.Source is ParameterField { Key: "grid.density" });
         bool original = grid.IsChecked == true;
+        var originalDensity = density.SelectedValue;
         grid.IsChecked = false;
         window.UpdateLayout();
-        if (workspace.Document.Values["grid.enabled"].Flag() || Descendants<ComboBox>(panel).Contains(density))
-            throw new Exception("field binding did not hide disabled grid settings");
+        if (workspace.Document.Values["grid.enabled"].Flag() || !Descendants<ComboBox>(panel).Contains(density) ||
+            !density.IsEnabled || !Equals(originalDensity, density.SelectedValue))
+            throw new Exception("grid density must remain visible, editable and retain its value");
         grid.IsChecked = true;
         window.UpdateLayout();
         if (!workspace.Document.Values["grid.enabled"].Flag() || !Descendants<ComboBox>(panel).Contains(density))
@@ -36,14 +38,64 @@ static class ParameterFormChecks
         form.Fields.Single(f => f.Key == "grid.density").PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ParameterField.Visible)) densityChanges++; };
         var enabled = form.Fields.Single(f => f.Key == "grid.enabled");
         enabled.BooleanValue = !original;
-        if (unrelatedNotifications != 0 || densityChanges != 1 || power.TextValue != "1.")
+        if (unrelatedNotifications != 0 || densityChanges != 0 || power.TextValue != "1.")
             throw new Exception("field dependency propagation touched unrelated input");
         enabled.BooleanValue = original;
         power.TextValue = savedPower;
         if (workspace.Document.TemplateId is "cbga_fc" or "pbga_fc")
+        {
             CheckSlugCoverSwitch(form);
+            CheckCoverOptions(steps, panel);
+            if (workspace.Document.TemplateId == "pbga_fc")
+                foreach (string region in new[] { "upper", "lower" })
+                {
+                    var active = form.Fields.Single(f => f.Key == region + ".enabled");
+                    bool initial = active.BooleanValue;
+                    active.BooleanValue = true;
+                    CheckSwitch(form, region + ".filled", region + ".plating", false);
+                    active.BooleanValue = initial;
+                }
+        }
         if (form.Fields.Any(f => f.Key == "bga.ball_map_enabled"))
+        {
+            CheckSwitch(form, "bga.center_solder_enabled", "bga.center_staggered", true);
             CheckBgaLayout(window, workspace, steps, panel);
+        }
+    }
+
+    static void CheckSwitch(ParameterForm form, string parent, string child, bool visibleWhen)
+    {
+        var toggle = form.Fields.Single(f => f.Key == parent);
+        var field = form.Fields.Single(f => f.Key == child);
+        bool original = toggle.BooleanValue;
+        toggle.BooleanValue = !visibleWhen;
+        if (field.Visible) throw new Exception(child + " remained visible");
+        toggle.BooleanValue = visibleWhen;
+        if (!field.Visible) throw new Exception(child + " was not restored");
+        toggle.BooleanValue = original;
+    }
+
+    static void CheckCoverOptions(ListBox steps, StackPanel panel)
+    {
+        steps.SelectedValue = "top_cover";
+        ParameterField Field(string key) => panel.Children.OfType<FrameworkElement>()
+            .Select(e => e.DataContext).OfType<ParameterField>().First(f => f.Key == key);
+        bool Visible(string key) => panel.Children.OfType<FrameworkElement>().Any(e => e.Visibility == Visibility.Visible &&
+            e.DataContext is ParameterField field && field.Key == key);
+        var cover = Field("cover.type");
+        var original = cover.Value!.DeepClone();
+        foreach (var (type, toggle, child) in new[] { ("lid", "stiffener.enabled", "lid.base_thickness"), ("encapsulant", "cover.flush", "cover.thickness") })
+        {
+            cover.ChoiceValue = new JValue(type);
+            var parent = Field(toggle);
+            bool initial = parent.BooleanValue;
+            parent.BooleanValue = true;
+            if (Visible(child)) throw new Exception(child + " still visible");
+            parent.BooleanValue = false;
+            if (!Visible(child)) throw new Exception(child + " still hidden");
+            parent.BooleanValue = initial;
+        }
+        cover.ChoiceValue = original;
     }
 
     static void CheckBgaLayout(MainWindow window, Workspace workspace, ListBox steps, StackPanel panel)

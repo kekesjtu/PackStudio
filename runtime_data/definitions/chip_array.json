@@ -346,9 +346,6 @@
       "type": "combobox",
       "label": "网格密度",
       "step": "modeling",
-      "visible_when": {
-        "grid.enabled": true
-      },
       "placement": "footer",
       "active_when": {
         "all": [
@@ -635,7 +632,17 @@
       "key": "bga.center_staggered",
       "type": "checkbox",
       "label": "中央焊球交错",
-      "step": "central_solder_balls"
+      "step": "central_solder_balls",
+      "visible_when": {
+        "bga.center_solder_enabled": true
+      },
+      "active_when": {
+        "all": [
+          {
+            "bga.center_solder_enabled": true
+          }
+        ]
+      }
     },
     {
       "key": "bga.staggered",

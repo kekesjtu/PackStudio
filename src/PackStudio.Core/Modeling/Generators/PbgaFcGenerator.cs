@@ -40,7 +40,8 @@ public static class PbgaFcGenerator
             MetalLayers.Append(c, MetalLayerStack.Read(c.Values, region + ".layers", height, false), l, w, top, metal, dielectric, region + "trace");
             if (c.Values[region + ".count"]?.Type is not (Newtonsoft.Json.Linq.JTokenType.Integer or Newtonsoft.Json.Linq.JTokenType.Float))
                 continue;
-            double d = c.N(region + ".diameter"), p = c.N(region + ".plating", 0), shell = c.B(region + ".filled") ? 1 : 1 - Math.Pow((d - 2 * p) / d, 2);
+            double d = c.N(region + ".diameter");
+            double shell = c.B(region + ".filled") ? 1 : 1 - Math.Pow((d - 2 * c.N(region + ".plating")) / d, 2);
             var single = Vias.Hollow(metal, shell, region + "-via-single", true);
             double dl = c.N("die.length"), dw = c.N("die.width"), f = c.I(region + ".count") * Math.PI * d * d / (4 * dl * dw);
             string id = region + "-microvias";

@@ -147,12 +147,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",
@@ -489,7 +484,8 @@
           "unit": "mm",
           "conditions": {
             "visible_when": {
-              "cover.type": "encapsulant"
+              "cover.type": "encapsulant",
+              "cover.flush": false
             }
           }
         },
@@ -557,7 +553,8 @@
           "unit": "mm",
           "conditions": {
             "visible_when": {
-              "cover.type": "lid"
+              "cover.type": "lid",
+              "stiffener.enabled": false
             }
           }
         },
@@ -683,12 +680,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",
@@ -1140,7 +1132,12 @@
         "DES": {
           "keys": [
             "central_staggered_matrix"
-          ]
+          ],
+          "conditions": {
+            "visible_when": {
+              "bga.center_solder_enabled": true
+            }
+          }
         },
         "pack_script": {
           "name": "centralBalls",
@@ -1794,12 +1791,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",
@@ -2051,7 +2043,12 @@
         "DES": {
           "keys": [
             "central_staggered_matrix"
-          ]
+          ],
+          "conditions": {
+            "visible_when": {
+              "bga.center_solder_enabled": true
+            }
+          }
         },
         "pack_script": {
           "name": "centralBalls",
@@ -2495,7 +2492,8 @@
           "unit": "mm",
           "conditions": {
             "visible_when": {
-              "cover.type": "encapsulant"
+              "cover.type": "encapsulant",
+              "cover.flush": false
             }
           }
         },
@@ -2563,7 +2561,8 @@
           "unit": "mm",
           "conditions": {
             "visible_when": {
-              "cover.type": "lid"
+              "cover.type": "lid",
+              "stiffener.enabled": false
             }
           }
         },
@@ -2689,12 +2688,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",
@@ -3237,7 +3231,8 @@
           "unit": "mm",
           "conditions": {
             "visible_when": {
-              "upper.enabled": true
+              "upper.enabled": true,
+              "upper.filled": false
             }
           }
         },
@@ -3345,7 +3340,8 @@
           "unit": "mm",
           "conditions": {
             "visible_when": {
-              "lower.enabled": true
+              "lower.enabled": true,
+              "lower.filled": false
             }
           }
         },
@@ -3481,7 +3477,12 @@
         "DES": {
           "keys": [
             "central_staggered_matrix"
-          ]
+          ],
+          "conditions": {
+            "visible_when": {
+              "bga.center_solder_enabled": true
+            }
+          }
         },
         "pack_script": {
           "name": "centralBalls",
@@ -4339,12 +4340,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",
@@ -4679,7 +4675,12 @@
         "DES": {
           "keys": [
             "central_staggered_matrix"
-          ]
+          ],
+          "conditions": {
+            "visible_when": {
+              "bga.center_solder_enabled": true
+            }
+          }
         },
         "pack_script": {
           "name": "centralBalls",
@@ -5326,12 +5327,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",
@@ -5974,12 +5970,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",
@@ -6519,12 +6510,7 @@
         "DES": {
           "keys": [
             "radio_lgc"
-          ],
-          "conditions": {
-            "visible_when": {
-              "grid.enabled": true
-            }
-          }
+          ]
         },
         "pack_script": {
           "name": "modelingOptions",

@@ -41,6 +41,7 @@ static class CoverChecks
                 var document = tests.Create(definition);
                 document.Values["cover.type"] = "lid";
                 EnableStiffener(document);
+                document.Values["lid.base_thickness"] = "unused";
                 var model = Generate(tests, document);
                 CheckCap(model, "lid", "lid-die-attach", 0.05);
                 foreach (string side in new[] { "left", "right", "lower", "upper" })
@@ -53,6 +54,16 @@ static class CoverChecks
                     Near(topAdhesive.Origin.Z, stiffener.Maximum.Z, "top adhesive rests on stiffener");
                     Near(topAdhesive.Maximum.Z, Part(model, "lid").Origin.Z, "top adhesive meets lid");
                 }
+            });
+
+            tests.Case("cover", family + " flush encapsulant ignores hidden thickness", () =>
+            {
+                var doc = tests.Create(definition);
+                doc.Values["cover.type"] = "encapsulant";
+                doc.Values["cover.flush"] = true;
+                doc.Values["cover.thickness"] = "unused";
+                var model = tests.Generate(doc);
+                Near(Part(model, "encapsulant").Maximum.Z, Part(model, "die").Maximum.Z, "flush top");
             });
 
             tests.Case("cover", family + " validates lid openings and support heights", () =>
