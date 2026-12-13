@@ -10,18 +10,18 @@ internal sealed partial class SchematicDrawing
     const double QfnViaHeight = 30;
     const double BgaBoardLeft = 150, BgaBoardWidth = 400, SectionMetalThickness = 3;
 
-    void Section(double y, bool drawMold = true, double wireEnd = 226, bool removeCentralBalls = false)
+    void Section(double y, bool drawMold = true, double wireEnd = 226, bool removeCentralBalls = false, bool staggered = false)
     {
         if (Bare)
         {
-            Rect(Die, 240, y - 20, 220, 34);
+            Rect(Die, BoardLeft, y - 20, BoardWidth, 34);
             double activeY = y + (BumpedDie ? 14 : -20);
             if (BumpedDie)
             {
-                Rect(Attach, 240, y + 14, 220, 23);
-                for (int i = 0; i < 8; i++) Ellipse(Bump, Centered(i, 8, 27), y + 25.5, 11.5, 11.5);
+                Rect(Attach, BoardLeft, y + 14, BoardWidth, 23);
+                for (int i = 0; i < 8; i++) Ellipse(Bump, Centered(i, 8, SectionPitch), y + 25.5, 11.5, 11.5);
             }
-            Line(240, activeY, 460, activeY, Accent, 3);
+            Line(BoardLeft, activeY, BoardRight, activeY, Accent, 3);
             return;
         }
         if (Bga)
@@ -46,9 +46,9 @@ internal sealed partial class SchematicDrawing
                     Rect(SolderMask, 435, y - 4, 115, 4);
                 }
             }
-            for (int i = 0; i < 11; i++)
-                if (!removeCentralBalls || i is < 4 or > 6)
-                    Ellipse(Solder, Centered(i, 11, 36.8), y + 41, 11, 11);
+            for (int i = 0; i < 9; i++)
+                if ((!removeCentralBalls || i is < 3 or > 5) && (!staggered || i % 2 == 0))
+                    Ellipse(Solder, Centered(i, 9, SectionPitch), y + 41, 11, 11);
             if (Flip)
             {
                 Rect(Die, 285, FlipDieTop(y), 130, 23);
@@ -89,16 +89,13 @@ internal sealed partial class SchematicDrawing
                 Wire(left ? 291 : 409, y - 35, left ? 230 : 470, leadTop, 38);
                 if (Qfn)
                     Rect(Solder, x + (left ? 0 : QfnLeadEtch), y + 5, 60 - QfnLeadEtch, 9);
-                else
-                {
-                    double edge = left ? 150 : 550;
-                    Line(left ? 200 : 500, y - 1, edge, y - 1, Metal, 7);
-                    const double footCenterOffset = 30.5;
-                    Line(edge, y - 1, edge, y + footCenterOffset, Metal, 7);
-                    Line(edge, y + footCenterOffset, left ? 120 : 580, y + footCenterOffset, Metal, 7);
-                }
+                else OuterLead(left, y);
             }
-            if (Qfn && step == "thermal_vias") ViaSection(LandTop, QfnViaHeight);
+            if (Qfn && step == "thermal_vias")
+            {
+                Rect(Board, 185, LandTop, 330, QfnViaHeight);
+                ViaSection(LandTop, QfnViaHeight);
+            }
             if (Qfn || ThermalLand)
                 Rect(Solder, Qfn ? QfnExposedPadLeft : 265, LandSolderTop, Qfn ? QfnExposedPadWidth : 170, LandSolderHeight);
             if (ThermalLand)
@@ -106,7 +103,26 @@ internal sealed partial class SchematicDrawing
         }
     }
 
-    double ViaX(int index) => ChipArray ? Centered(2 + index * 2, 11, 36.8) + 18 : Centered(index, 4, 32);
+    void OuterLead(bool left, double y)
+    {
+        // Continuous gull-wing with the same gauge through the shoulder, bend and foot.
+        double X(double x) => left ? x : 700 - x;
+        var path = new StreamGeometry();
+        using (var p = path.Open())
+        {
+            p.BeginFigure(new(X(185), y - 7), false, false);
+            p.LineTo(new(X(166), y - 7), true, false);
+            p.QuadraticBezierTo(new(X(156), y - 7), new(X(154), y + 3), true, false);
+            p.LineTo(new(X(149), y + 23), true, false);
+            p.QuadraticBezierTo(new(X(147), y + 28), new(X(140), y + 28), true, false);
+            p.LineTo(new(X(117), y + 28), true, false);
+        }
+        dc.DrawGeometry(null, new Pen(Outline, 13), path);
+        dc.DrawGeometry(null, new Pen(Metal, 11), path);
+    }
+
+    double ViaX(int index) => ChipArray ? Centered(1 + index * 2, 9, SectionPitch) + SectionPitch / 2
+        : Centered(index, 4, Qfn ? 26 : 32);
 
     void ViaSection(double top, double height)
     {
@@ -118,95 +134,155 @@ internal sealed partial class SchematicDrawing
         }
     }
 
+    const int SopLeadCount = 8;
+    const double SectionPitch = 41;
     void Plan()
     {
-        if (QfnBottomView)
+        if (Bare)
         {
-            QfnBottomPlan();
+            Rect(Die, BoardLeft, BoardTop, BoardWidth, BoardHeight);
+            if (BumpedDie)
+                for (int row = 0; row < 5; row++)
+                    for (int col = 0; col < 8; col++)
+                        Ellipse(Bump, Centered(col, 8, 41), Centered(row, 5, 41, PlanCenterY), 9, 9);
             return;
         }
-        Rect(Bare ? Die : Bga ? Board : Mold, 200, PlanTop, 300, PlanBottom - PlanTop);
-        if (Bare) return;
         if (SpreaderSection)
         {
-            Rect(Metal, 200, PlanTop, 300, PlanBottom - PlanTop);
+            Rect(Metal, BoardLeft, BoardTop, BoardWidth, BoardHeight);
             Rect(Board, 240, 402, 220, 136);
             Rect(Metal, 270, 422, 160, 96);
             return;
         }
-        if (!Bga)
+        if (Bga)
         {
-            double length = Qfn ? 30 : PlanLeadInner + PlanLeadOuter;
-            for (int i = 0; i < 6; i++)
+            Rect(Board, BoardLeft, BoardTop, BoardWidth, BoardHeight);
+            if (!Flip)
             {
-                double row = Centered(i, 6, PlanLeadSpacing, PlanCenterY) - 5;
-                Rect(Metal, Qfn ? 200 : 200 - PlanLeadOuter, row, length, 10);
-                Rect(Metal, Qfn ? 470 : 500 - PlanLeadInner, row, length, 10);
-                if (!Sop)
-                {
-                    double pin = Centered(i, 6, PlanLeadSpacing) - 5;
-                    Rect(Metal, pin, Qfn ? PlanTop : PlanTop - PlanLeadOuter, 10, Qfn ? 25 : length);
-                    Rect(Metal, pin, Qfn ? PlanBottom - 25 : PlanBottom - PlanLeadInner, 10, Qfn ? 25 : length);
-                }
+                if (ChipArray) Rect(Mold, BoardLeft, BoardTop, BoardWidth, BoardHeight);
+                else Rect(Mold, CapPlanLeft, CapPlanTop, 700 - 2 * CapPlanLeft, 2 * (PlanCenterY - CapPlanTop));
             }
         }
-        else if (!Flip)
-            Rect(Mold, ChipArray ? 200 : 225, ChipArray ? PlanTop : 390,
-                ChipArray ? 300 : 250, ChipArray ? PlanBottom - PlanTop : 160);
+        else
+        {
+            Rect(Mold, 200, PlanTop, 300, PlanBottom - PlanTop);
+            if (!Sop) LeadPlan();
+        }
+        if (QfnBottomView || ThermalLand)
+        {
+            // The full DAP is embedded. Only the smaller, etched footprint is exposed underneath.
+            if (Qfn) DashedRect(265, 408, 170, 124);
+            if (Sop) SopFeet();
+            if (Qfn) Rect(Metal, QfnExposedPadLeft, 432, QfnExposedPadWidth, 76);
+            else Rect(Metal, 265, 408, 170, 124);
+            return;
+        }
         PlanAccessories();
         if (!Flip)
         {
-            if (ChipArray) Rect(Attach, 280, 420, 140, 100);
+            if (ChipArray) Rect(SolderMask, 280, 420, 140, 100);
             else Rect(Metal, 265, 408, 170, 124);
-            if (!Qfn && !Bga)
+            if (Sop)
             {
-                dc.PushClip(new RectangleGeometry(new Rect(200, PlanTop, 300, PlanBottom - PlanTop)));
+                Rect(Metal, 200, 466, 65, 8);
+                Rect(Metal, 435, 466, 65, 8);
+            }
+            else if (!Qfn && !Bga)
                 foreach (var (x, y) in new[] { (200d, PlanTop), (500d, PlanTop), (200d, PlanBottom), (500d, PlanBottom) })
                     Line(x, y, x < 350 ? 265 : 435, y < PlanCenterY ? 408 : 532, Metal, 6);
-                dc.Pop();
-            }
+            Rect(Die, 285, 426, 130, 88);
+            if (Sop) SopConnections();
+            else WirePlan();
         }
-        Rect(Die, 285, 426, 130, 88);
-        if (!Flip)
-            for (int i = 0; i < 6; i++)
-            {
-                double source = Centered(i, 6, 10), dieY = Centered(i, 6, 12, PlanCenterY);
-                double row = Centered(i, 6, Bga ? 21 : PlanLeadSpacing, PlanCenterY);
-                Line(285, dieY, Bga ? 235 : 200 + PlanLeadInner, row, WireColor, 1.6);
-                Line(415, dieY, Bga ? 465 : 500 - PlanLeadInner, row, WireColor, 1.6);
-                if (!Sop)
-                {
-                    double pin = Centered(i, 6, Bga ? 24 : PlanLeadSpacing);
-                    Line(source, 426, pin, Bga ? 395 : PlanTop + PlanLeadInner, WireColor, 1.6);
-                    Line(source, 514, pin, Bga ? 545 : PlanBottom - PlanLeadInner, WireColor, 1.6);
-                }
-            }
-        else
-            for (int row = 0; row < 3; row++)
-                for (int col = 0; col < 6; col++)
-                    Ellipse(Bump, Centered(col, 6, 20), Centered(row, 3, 20, PlanCenterY), 3.5, 3.5);
     }
 
-    void QfnBottomPlan()
+    // Keep the cover footprint unobstructed when its dimensions are being edited.
+    void FlipDiePlan()
     {
-        Rect(Mold, 200, PlanTop, 300, PlanBottom - PlanTop);
+        Rect(Die, 285, 426, 130, 88);
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 6; col++)
+                Ellipse(Bump, Centered(col, 6, 20), Centered(row, 3, 20, PlanCenterY), 5, 5);
+    }
+
+    void SopFeet()
+    {
+        for (int i = 0; i < SopLeadCount; i++)
+        {
+            double pin = Centered(i, SopLeadCount, PlanLeadSpacing) - 5;
+            Rect(Metal, pin, PlanTop - PlanLeadOuter, 10, PlanLeadOuter);
+            Rect(Metal, pin, PlanBottom, 10, PlanLeadOuter);
+        }
+    }
+
+    // The two outer leads at each corner fan out to the sides of the flag.
+    // Mirror one quadrant so both the copper fingers and the wires end on the same pads.
+    void SopConnections()
+    {
+        foreach (int sx in new[] { -1, 1 })
+        foreach (int sy in new[] { -1, 1 })
+        {
+            Point P(double x, double y) => new(350 + sx * x, PlanCenterY + sy * y);
+            for (int i = 0; i < SopLeadCount / 2; i++)
+            {
+                double pin = (i + 0.5) * PlanLeadSpacing;
+                bool straight = i < 2;
+                double reach = i == 2 ? 45 : 20;
+                var end = straight ? P(pin, 80) : P(103, reach);
+                var wire = straight ? P((i + 0.5) * 22, 44) : P(65, i == 2 ? 31 : 14);
+                var path = new StreamGeometry();
+                using (var p = path.Open())
+                {
+                    p.BeginFigure(P(pin, 100 + PlanLeadOuter), false, false);
+                    if (!straight)
+                    {
+                        double bend = i == 2 ? 115 : 132;
+                        p.LineTo(P(pin, i == 2 ? 86 : 94), true, false);
+                        p.LineTo(P(bend, i == 2 ? 73 : 82), true, false);
+                        p.LineTo(P(bend, reach), true, false);
+                    }
+                    p.LineTo(end, true, false);
+                }
+                dc.DrawGeometry(null, new Pen(Outline, 11) { LineJoin = PenLineJoin.Round }, path);
+                dc.DrawGeometry(null, new Pen(Metal, 9) { LineJoin = PenLineJoin.Round }, path);
+                Line(wire.X, wire.Y, end.X, end.Y, WireColor, 1.8);
+            }
+        }
+    }
+
+    void LeadPlan()
+    {
+        double length = Qfn ? 30 : PlanLeadInner + PlanLeadOuter;
         for (int i = 0; i < 6; i++)
         {
             double row = Centered(i, 6, PlanLeadSpacing, PlanCenterY) - 5;
-            Rect(Metal, 200, row, 30, 10);
-            Rect(Metal, 470, row, 30, 10);
+            Rect(Metal, Qfn ? 200 : 200 - PlanLeadOuter, row, length, 10);
+            Rect(Metal, Qfn ? 470 : 500 - PlanLeadInner, row, length, 10);
             double pin = Centered(i, 6, PlanLeadSpacing) - 5;
-            Rect(Metal, pin, PlanTop, 10, 25);
-            Rect(Metal, pin, PlanBottom - 25, 10, 25);
+            Rect(Metal, pin, Qfn ? PlanTop : PlanTop - PlanLeadOuter, 10, Qfn ? 25 : length);
+            Rect(Metal, pin, Qfn ? PlanBottom - 25 : PlanBottom - PlanLeadInner, 10, Qfn ? 25 : length);
         }
-        Rect(Metal, 265, 408, 170, 124);
-        Rect(Metal, QfnExposedPadLeft, 432, QfnExposedPadWidth, 76);
     }
 
-    void PackageSection(bool removeCentralBalls = false)
+    void WirePlan()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            double dieY = Centered(i, 6, 12, PlanCenterY);
+            double row = Centered(i, 6, Bga ? 21 : PlanLeadSpacing, PlanCenterY);
+            Line(285, dieY, Bga ? 235 : 200 + PlanLeadInner, row, WireColor, 1.8);
+            Line(415, dieY, Bga ? 465 : 500 - PlanLeadInner, row, WireColor, 1.8);
+            double source = Centered(i, 6, 13);
+            double pin = Centered(i, 6, Bga ? 24 : PlanLeadSpacing);
+            Line(source, 426, pin, Bga ? 395 : PlanTop + PlanLeadInner, WireColor, 1.8);
+            Line(source, 514, pin, Bga ? 545 : PlanBottom - PlanLeadInner, WireColor, 1.8);
+        }
+    }
+
+    void PackageSection(bool removeCentralBalls = false, bool staggered = false)
     {
         if (CoverType == "encapsulant") Rect(Mold, 195, EncapsulantTop, 310, SectionY - EncapsulantTop);
-        Section(SectionY, removeCentralBalls: removeCentralBalls);
+        Section(SectionY, removeCentralBalls: removeCentralBalls, staggered: staggered);
         CoverSection();
         if (SpreaderSection)
         {
@@ -223,15 +299,12 @@ internal sealed partial class SchematicDrawing
             else Legend((Die, "芯片"), (Accent, "有源面"));
             return;
         }
-        var entries = new List<(Brush Color, string Label)>
-        {
-            (Die, "芯片"), (Bga ? Board : Mold, Bga ? CeramicBoard ? "陶瓷基板" : "基板" : "塑封"),
-            (ChipArray ? Mold : Metal, ChipArray ? "塑封" : "金属 / 承载台"),
-            (Solder, "焊球 / 焊料"), (Attach, "粘接 / 填充层")
-        };
-        if (Flip) entries.Add((Bump, "倒装凸点"));
-        else entries.Add((WireColor, "键合线"));
-        if (HasSolderMask) entries.Add((SolderMask, "阻焊层"));
-        Legend([.. entries]);
+        Legend(
+            (Die, "芯片"), (Board, CeramicBoard ? "陶瓷基板" : "基板"),
+            (Cover, CoverType == "plate" ? "散热板" : "顶盖"), (Mold, Top.Mold ? "模塑填充" : "塑封体"),
+            (Metal, Top.Stiffener ? CeramicBoard ? "加强环" : "加强环 / 金属层" :
+                SpreaderSection ? "扩散片 / 走线" : Bga ? "金属层" : ThermalLand ? "焊盘 / 引脚" : "承载台 / 引脚"),
+            (Attach, Flip ? CoverType is "lid" or "plate" ? "胶层 / 底填充" : "底填充" : "芯片粘接层"),
+            (SolderMask, "阻焊层"), (WireColor, "键合线"), (Bump, "倒装凸点"), (Solder, Bga ? "焊球" : "焊料"));
     }
 }

@@ -1,40 +1,60 @@
-using System.Windows;
-
 namespace PackStudio.Desktop;
 
 internal sealed partial class SchematicDrawing
 {
-    void TopCover()
+    void FlipLabels()
     {
-        string type = CoverType;
-        if (type is not ("lid" or "plate" or "encapsulant")) return;
-        bool encapsulant = type == "encapsulant";
-        string prefix = encapsulant ? "cover" : type;
-        DimV(encapsulant ? EncapsulantTop : CapTop, encapsulant ? SectionY : CapBottom, 505, 565, prefix + ".thickness");
-        DimH(225, 475, 390, 345, prefix + ".length");
-        DimV(390, 550, 475, 540, prefix + ".width", labelOffsetY: StiffenedLid ? -66 : 0);
-        if (encapsulant) return;
-        DimV(CapBottom, CapBottom + 12, 415, 545, prefix + ".die_attach", name: "芯片连接层厚度", labelOffsetY: 5);
-        if (type != "lid") return;
-        if (StiffenedLid)
+        if (CoverType is "plate" or "lid")
         {
-            DimH(StiffenerLeft, 700 - StiffenerLeft, 2 * PlanCenterY - StiffenerTop, PlanLengthDimensionY, "stiffener.length");
-            DimV(StiffenerTop, 2 * PlanCenterY - StiffenerTop, StiffenerLeft, 152, "stiffener.width", left: true);
-            DimH(StiffenerInnerLeft, 700 - StiffenerInnerLeft, StiffenerInnerTop, 372, "stiffener.cavity_length");
-            DimV(StiffenerInnerTop, 2 * PlanCenterY - StiffenerInnerTop, 700 - StiffenerInnerLeft, 590, "stiffener.cavity_width");
-            DimV(CapBottom, CapBottom + 6, StiffenerLeft, 150, "lid.adhesive", left: true, name: "顶盖粘接厚度");
-            DimV(SectionY - 6, SectionY, 470, 550, "stiffener.adhesive");
+            if (Top.Stiffener) Callout("加强环", 163, 111, 203, 208);
+            if (Top.Mold) Callout("模塑填充", 132, 108, 215, 211);
+            if (Top.Adhesive) Callout("散热板粘接层", 220, 111, 250, 186);
+            if (!Top.Mold && !Top.Stiffener) Callout("倒装凸点", 73, 185, 300, SectionY - FlipBumpRadius);
+            if (CoverType == "lid" && !Top.Stiffener)
+                Callout("顶盖", 224, 111, 242, 166);
+            else
+                Callout(CoverType == "lid" ? "顶盖" : "散热板", 442, 111, 461, 166);
         }
         else
         {
-            DimH(483, 505, CapTop, 132, "lid.base_thickness");
-            DimV(SectionY - 6, SectionY, 195, 175, "lid.adhesive", left: true);
+            Callout("倒装凸点", 87, 190, 300, SectionY - FlipBumpRadius);
+            if (CoverType == "encapsulant") Callout("塑封", 182, 92, 227, 165);
+        }
+        Callout("芯片", 336, CoverType == "encapsulant" ? 93 : 111, 350, FlipDieTop(SectionY) + 11);
+    }
+
+    void TopCover()
+    {
+        if (CoverType is not ("lid" or "plate" or "encapsulant")) return;
+        bool encapsulant = CoverType == "encapsulant";
+        string prefix = encapsulant ? "cover" : CoverType;
+        DimV(encapsulant ? EncapsulantTop : CapTop, encapsulant ? SectionY : CapBottom,
+            CapRight, 557, prefix + ".thickness");
+        DimH(CapPlanLeft, 700 - CapPlanLeft, CapPlanTop, Top.Stiffener ? 316 : 333, prefix + ".length");
+        DimV(CapPlanTop, 2 * PlanCenterY - CapPlanTop, Top.Stiffener ? CapPlanLeft : 700 - CapPlanLeft, Top.Stiffener ? 156 : 553,
+            prefix + ".width", left: Top.Stiffener);
+        if (encapsulant) return;
+        DimV(CapBottom, FlipDieTop(SectionY), 415, 535, prefix + ".die_attach", name: "芯片连接层厚度", labelOffsetY: 9);
+        if (CoverType != "lid") return;
+        if (Top.Stiffener)
+        {
+            DimH(RingPlanLeft, 700 - RingPlanLeft, 2 * PlanCenterY - RingPlanTop, 601, "stiffener.length");
+            DimV(RingPlanTop, 2 * PlanCenterY - RingPlanTop, 700 - RingPlanLeft, 558, "stiffener.width");
+            DimH(CavityPlanLeft, 700 - CavityPlanLeft, CavityPlanTop, 352, "stiffener.cavity_length");
+            DimV(CavityPlanTop, 2 * PlanCenterY - CavityPlanTop, 700 - CavityPlanLeft, 405, "stiffener.cavity_width", left: true);
+            DimV(CapBottom, CapBottom + 7, CapLeft, 130, "lid.adhesive", left: true, name: "顶盖胶厚");
+            DimV(SectionY - 7, SectionY, 700 - StiffenerLeft, 557, "stiffener.adhesive", name: "加强环胶厚");
+        }
+        else
+        {
+            DimH(CapRight - 22, CapRight, CapTop, 130, "lid.base_thickness");
+            DimV(SectionY - 7, SectionY, CapLeft, 139, "lid.adhesive", left: true, name: "顶盖胶厚", labelOffsetY: 11);
         }
     }
 
     void Spreader()
     {
-        DimV(SectionY + 21, SectionY + 30, 430, 590, "spreader.thickness");
+        DimV(SectionY + 21, SectionY + 30, 430, 570, "spreader.thickness");
         DimH(270, 430, 422, 345, "spreader.length");
         DimV(422, 518, 430, 548, "spreader.width", name: "扩散片宽度");
         DimH(240, 460, 538, PlanLengthDimensionY, "spreader.hole_length");

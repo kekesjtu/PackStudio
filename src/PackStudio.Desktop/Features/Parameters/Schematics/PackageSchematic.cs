@@ -10,7 +10,7 @@ public sealed class PackageSchematic : FrameworkElement
 {
     DrawingGroup? drawing;
     DrawingGroup? packageScene;
-    string sceneCoverType = "";
+    SchematicDrawing.CoverState sceneCover;
     string sceneTemplate = "";
     Palette scenePalette = Palettes.Classic;
     public Palette Palette { get; set; } = Palettes.Classic;
@@ -33,11 +33,11 @@ public sealed class PackageSchematic : FrameworkElement
                 scene = renderer.CreatePackageScene();
             else
             {
-                if (packageScene == null || sceneTemplate != TemplateId || sceneCoverType != renderer.CoverType ||
+                if (packageScene == null || sceneTemplate != TemplateId || sceneCover != renderer.Top ||
                     !ReferenceEquals(scenePalette, Palette))
                 {
                     packageScene = renderer.CreatePackageScene();
-                    sceneCoverType = renderer.CoverType;
+                    sceneCover = renderer.Top;
                     sceneTemplate = TemplateId;
                     scenePalette = Palette;
                 }
@@ -52,6 +52,7 @@ public sealed class PackageSchematic : FrameworkElement
     {
         base.OnRender(dc);
         if (drawing == null || ActualWidth <= 0 || ActualHeight <= 0) return;
+        dc.DrawRectangle(Brushes.White, null, new Rect(RenderSize));
         double scale = Math.Min(ActualWidth / SchematicDrawing.Width, ActualHeight / SchematicDrawing.Height);
         dc.PushTransform(new TranslateTransform((ActualWidth - SchematicDrawing.Width * scale) / 2,
             (ActualHeight - SchematicDrawing.Height * scale) / 2));

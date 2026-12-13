@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AvalonDock.Layout;
+using Newtonsoft.Json.Linq;
 using PackStudio.Core;
 using PackStudio.Desktop;
 
@@ -91,8 +92,8 @@ static class SchematicChecks
                             $"焊球示意图标注与栏目不符：{family.Id}/{item.Key}");
                         if (family.Id == "cbga_fc")
                         {
-                            var color = central ? Color.FromRgb(0xFF, 0xA0, 0) : Color.FromRgb(0x65, 0x3F, 0xFF);
-                            Require(ColoredCircles(DrawingOf(schematic), color) == (central ? 4 : 44),
+                            var color = central ? schematic.Palette.Metal : schematic.Palette.Solder;
+                            Require(ColoredCircles(DrawingOf(schematic), color) == (central ? 4 : 36 + 6),
                                 "中央焊球和去球图形应独立于启用开关");
                         }
                         Require(expected.All(label => labels.Contains(label) == enabled),
@@ -138,39 +139,26 @@ static class SchematicChecks
         {
             workspace.Document.Values["bumps.array_type"] = arrayType;
             schematic.Update(workspace.Template, workspace.Document, "flip_chip_bumps", "凸点");
-            Require(ColoredCircles(DrawingOf(schematic), Color.FromRgb(0x94, 0x77, 0xFF)) == 24 &&
+            Require(ColoredCircles(DrawingOf(schematic), schematic.Palette.Bump) == 24 &&
                 LabelText(schematic).Contains("MNC4"), "凸点图应始终显示满阵列和总数");
         }
         foreach (bool underfill in new[] { false, true })
         {
             workspace.Document.Values["bumps.underfill"] = underfill;
             schematic.Update(workspace.Template, workspace.Document, "flip_chip_bumps", "凸点");
-            Require(HasUnderfill(DrawingOf(schematic)), "倒装凸点剖面应始终显示底填充");
+            Require(HasUnderfill(schematic), "倒装凸点剖面应始终显示底填充");
         }
         foreach (bool staggered in new[] { false, true })
         {
             workspace.Document.Values["bga.staggered"] = staggered;
             schematic.Update(workspace.Template, workspace.Document, "solder_balls", "BGA 焊球");
-            Require(ColoredCircles(DrawingOf(schematic), Color.FromRgb(0x65, 0x3F, 0xFF)) == (staggered ? 34 : 56),
+            Require(ColoredCircles(DrawingOf(schematic), schematic.Palette.Solder) == (staggered ? 23 + 5 : 45 + 9),
                 "交错主阵列未切换示意图");
+            if (staggered) Preview(workspace, "solder_balls", "BGA 焊球", "cbga_fc-staggered");
         }
 
-        steps.SelectedValue = "top_cover";
-        foreach (string type in new[] { "bare_die", "encapsulant", "lid", "plate" })
-        {
-            workspace.Document.Values["cover.type"] = type;
-            Preview(workspace, "top_cover", "顶部结构", "cbga_fc-cover-" + type);
-        }
-        workspace.Document.Values["cover.type"] = "lid";
-        foreach (bool stiffened in new[] { false, true })
-        {
-            workspace.Document.Values["stiffener.enabled"] = stiffened;
-            schematic.Update(workspace.Template, workspace.Document, "top_cover", "顶部结构");
-            string labels = LabelText(schematic);
-            Require(labels.Contains("Lsc") == stiffened && labels.Contains("tcb") != stiffened,
-                "顶盖图应随加强环切换为相应结构");
-        }
-        Preview(workspace, "top_cover", "顶部结构", "cbga_fc-cover-stiffener");
+        CheckCoverChanges(window, workspace, steps, schematic, "pbga_fc");
+        CheckCoverChanges(window, workspace, steps, schematic, "cbga_fc");
         workspace.Document.Values["cover.type"] = "encapsulant";
         workspace.Document.Values["slug.enabled"] = false;
         schematic.Update(workspace.Template, workspace.Document, "top_cover", "顶部结构");
@@ -209,6 +197,98 @@ static class SchematicChecks
         Console.WriteLine($"PASS {count} wizard schematics, {modelingCount} modeling sections without diagrams, shared diagrams and model tab switching");
     }
 
+    static void CheckCoverChanges(MainWindow window, Workspace workspace, ListBox steps, PackageSchematic schematic, string family)
+    {
+        workspace.Select(family);
+        var fields = (StackPanel)window.FindName("FieldsPanel");
+        ParameterField Field(string key) => fields.Children.OfType<FrameworkElement>()
+            .Select(e => e.DataContext).OfType<ParameterField>().First(f => f.Key == key);
+        steps.SelectedValue = "top_cover";
+        if (family == "cbga_fc")
+            foreach (string type in new[] { "bare_die", "encapsulant", "lid", "plate" })
+            {
+                Field("cover.type").ChoiceValue = new JValue(type);
+                Preview(workspace, "top_cover", "顶部结构", family + "-cover-" + type);
+            }
+        Field("cover.type").ChoiceValue = new JValue("lid");
+        Field("stiffener.enabled").BooleanValue = true;
+        var palette = workspace.Palette;
+        string labels = LabelText(schematic);
+        Require(new[] { "Ls", "Ws", "Lsc", "Wsc", "tsadh", "tcadh" }.All(labels.Contains) && !labels.Contains("tcb"),
+            "顶盖未切换到加强环内外轮廓和两道胶层的尺寸");
+        var walls = SectionBlocks(schematic, palette.Metal).Where(b => b.Height > 10).ToList();
+        var glue = SectionBlocks(schematic, palette.Attach).ToList();
+        Require(walls.Count == 2 && walls.All(w =>
+            glue.Any(g => g.Bottom == w.Top && g.Left >= w.Left && g.Right <= w.Right) &&
+            glue.Any(g => g.Top == w.Bottom && g.Left == w.Left && g.Right == w.Right)),
+            "加强环应夹在顶盖胶和加强环胶之间");
+        Preview(workspace, "top_cover", "顶部结构", family + "-cover-stiffener");
+        CheckCoverPalette(workspace);
+        foreach (string key in new[] { "summary", "die", "solder_balls" })
+        {
+            steps.SelectedValue = key;
+            Require(SectionBlocks(schematic, workspace.Palette.Metal).Count(b => b.Height > 10) == 2,
+                "切换栏目后加强环丢失：" + key);
+        }
+        steps.SelectedValue = "top_cover";
+        Field("stiffener.enabled").BooleanValue = false;
+        Require(!LabelText(schematic).Contains("加强环") && LabelText(schematic).Contains("tcb"), "普通顶盖未恢复");
+        Field("cover.type").ChoiceValue = new JValue("plate");
+        Require(!SectionBlocks(schematic, palette.Mold).Any(), "默认散热板不应带模塑填充");
+        if (family == "cbga_fc") return;
+        Preview(workspace, "top_cover", "顶部结构", "pbga_fc-cover-plate");
+        Field("plate.underfill_mold").ChoiceValue = new JValue("yes");
+        Require(LabelText(schematic).Contains("模塑填充") && !LabelText(schematic).Contains("散热板粘接层"), "散热板填充与胶层未独立显示");
+        var mold = SectionBlocks(schematic, palette.Mold).OrderBy(r => r.Left).ToArray();
+        var die = SectionBlocks(schematic, palette.Die).Single();
+        var plate = SectionBlocks(schematic, palette.Cover).Single();
+        var board = SectionBlocks(schematic, palette.Substrate).Single();
+        Require(mold.Length == 2 && mold[0].Left == plate.Left && mold[1].Right == plate.Right &&
+            mold[0].Right == die.Left && mold[1].Left == die.Right && mold.All(m => m.Top == die.Top && m.Bottom == board.Top),
+            "模塑填充应位于芯片两侧并延伸至基板和散热板边缘");
+        Require(SectionBlocks(schematic, palette.Attach).All(g => g.Left >= die.Left && g.Right <= die.Right),
+            "未勾选胶层时，散热板外侧不应画胶");
+        Preview(workspace, "top_cover", "顶部结构", "pbga_fc-cover-mold");
+        Field("plate.adhesive_enabled").BooleanValue = true;
+        Require(LabelText(schematic).Contains("散热板粘接层") && mold.All(m =>
+            SectionBlocks(schematic, palette.Attach).Any(g => g.Left == m.Left && g.Right == m.Right &&
+                g.Top == plate.Bottom && g.Bottom == m.Top)), "散热板胶层未贴合模塑填充和散热板");
+        Preview(workspace, "top_cover", "顶部结构", "pbga_fc-cover-adhesive");
+        steps.SelectedValue = "die";
+        Require(LabelText(schematic).Contains("散热板粘接层"), "切换至芯片栏目后散热板胶层丢失");
+        steps.SelectedValue = "top_cover";
+        Field("plate.underfill_mold").ChoiceValue = new JValue("no");
+        Require(!SectionBlocks(schematic, palette.Mold).Any() && !LabelText(schematic).Contains("散热板粘接层") &&
+            HasUnderfill(schematic), "关闭模塑填充应同时隐藏散热板胶，保留凸点底填充");
+    }
+
+    static void CheckCoverPalette(Workspace workspace)
+    {
+        var view = new PackageSchematic();
+        foreach (var palette in Palettes.All)
+        {
+            view.Palette = palette;
+            view.Update(workspace.Template, workspace.Document, "top_cover", "顶部结构");
+            var blocks = Blocks(DrawingOf(view)).ToArray();
+            var plan = blocks.Where(b => b.Rect.Top is >= 300 and < 640).Select(b => b.Color).ToHashSet();
+            var groups = new[] { "group-substrate", "group-stiffener", "group-lid" };
+            Require(plan.SetEquals(groups.Select(id => palette.ForGroup(id, workspace.Template.Info.Schematic.Ceramic))) &&
+                plan.IsSubsetOf(blocks.Where(b => b.Rect.Top < 300).Select(b => b.Color)) &&
+                plan.IsSubsetOf(blocks.Where(b => b.Rect.Top >= 640).Select(b => b.Color)),
+                $"{palette.Name}配色下，基板、加强环和顶盖的俯视图、剖面与图例应使用相同的组件色");
+        }
+    }
+
+    static IEnumerable<(Rect Rect, Color Color)> Blocks(Drawing drawing) => drawing switch
+    {
+        DrawingGroup group => group.Children.SelectMany(Blocks),
+        GeometryDrawing { Brush: SolidColorBrush brush, Geometry: RectangleGeometry rect } => [(rect.Rect, brush.Color)],
+        _ => []
+    };
+
+    static IEnumerable<Rect> SectionBlocks(PackageSchematic schematic, Color color) =>
+        Blocks(DrawingOf(schematic)).Where(b => b.Color == color && b.Rect.Top < 300).Select(b => b.Rect);
+
     static DrawingGroup DrawingOf(PackageSchematic schematic) =>
         (DrawingGroup)typeof(PackageSchematic).GetField("drawing", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(schematic)!;
 
@@ -221,13 +301,8 @@ static class SchematicChecks
         _ => 0
     };
 
-    static bool HasUnderfill(Drawing drawing) => drawing switch
-    {
-        DrawingGroup group => group.Children.Any(HasUnderfill),
-        GeometryDrawing { Geometry: RectangleGeometry rectangle, Brush: SolidColorBrush brush } =>
-            brush.Color == Color.FromRgb(0x7A, 0x24, 0) && rectangle.Rect == new Rect(285, 215, 130, 15),
-        _ => false
-    };
+    static bool HasUnderfill(PackageSchematic schematic) =>
+        SectionBlocks(schematic, schematic.Palette.Attach).Contains(new Rect(285, 215, 130, 15));
 
     static IEnumerable<string> Glyphs(Drawing drawing) => drawing switch
     {
@@ -238,7 +313,7 @@ static class SchematicChecks
 
     static void Preview(Workspace workspace, string step, string label, string name)
     {
-        var view = new PackageSchematic { Width = 700, Height = 580 };
+        var view = new PackageSchematic { Width = 700, Height = 580, Palette = workspace.Palette };
         view.Update(workspace.Template, workspace.Document, step, label);
         view.Measure(new Size(700, 580));
         view.Arrange(new Rect(0, 0, 700, 580));

@@ -8,24 +8,24 @@ internal sealed partial class SchematicDrawing
     {
         PackageSection();
         DetailLink(ViaX(2), 245, 16, 350, 307, "通孔与焊球局部俯视");
-        Rect(Board, 200, PlanTop, 300, PlanBottom - PlanTop);
+        Rect(Board, BoardLeft, BoardTop, BoardWidth, BoardHeight);
         componentBrushes.Add(Solder);
-        const double dx = 18, dy = -12;
+        const double dx = 18, dy = -14;
 
         for (int row = 0; row < 5; row++)
             for (int col = 0; col < 9; col++)
             {
-                double x = Centered(col, 9, 31), y = Centered(row, 5, BallRowPitch, PlanCenterY);
+                double x = FirstBallColumn + col * BallPitch, y = FirstBallRow + row * BallPitch;
                 dc.DrawEllipse(null, new Pen(Solder, 1.5), new(x, y), 8, 8);
 
                 Ellipse(Metal, x + dx, y + dy, 5, 5);
                 Ellipse(Brushes.White, x + dx, y + dy, 2.5, 2.5);
             }
-        DimH(226, 226 + dx, FirstBallRow + dy, 355, "vias.offset_x");
-        DimV(FirstBallRow + dy, FirstBallRow, 226 + dx, 160, "vias.offset_y", left: true);
-        DimensionCallout("vias.diameter", 550, 345, 492, FirstBallRow + dy);
-        DimensionCallout("vias.plating", 495, 589, 492, LastBallRow + dy);
-        Axes(70, PlanBottom + 4);
+        DimH(FirstBallColumn, FirstBallColumn + dx, FirstBallRow + dy, 336, "vias.offset_x");
+        DimV(FirstBallRow + dy, FirstBallRow, FirstBallColumn + dx, 145, "vias.offset_y", left: true);
+        DimensionCallout("vias.diameter", 565, 337, LastBallColumn + dx + 4, FirstBallRow + dy);
+        DimensionCallout("vias.plating", 532, 589, LastBallColumn + dx + 3, LastBallRow + dy);
+        Axes(48, 577);
         Legend((Solder, "焊球中心"), (Metal, "热通孔中心"), (Board, "基板"));
     }
 
@@ -35,16 +35,16 @@ internal sealed partial class SchematicDrawing
         const double planLeft = 412, planTop = 425, planSize = 152;
         double boardCenter = BgaBoardLeft + BgaBoardWidth / 2;
         double sectionOpeningLength = BgaBoardWidth * lengthFraction;
-        var openingMaterial = Brush(Colors.LightSlateGray);
+        var openingMaterial = Board;
 
         PackageSection();
         Rect(openingMaterial, boardCenter - sectionOpeningLength / 2, SectionY,
             sectionOpeningLength, SectionMetalThickness, false);
-        DetailLink(215, 245, 19, 200, 342, "金属层局部剖面");
+        DetailLink(206, 245, 19, 205, 326, "金属层局部剖面");
         // Offset the leader within the central region so it clears the solder ball on the centerline.
         DetailLink(boardCenter - 18, SectionY + SectionMetalThickness / 2, 9,
-            planLeft + planSize / 2, 342, "顶层开孔俯视");
-        MetalStack(150, 425);
+            planLeft + planSize / 2, 326, "顶层开孔俯视");
+        MetalStack(125, 402);
 
         double openingLength = planSize * lengthFraction, openingWidth = planSize * widthFraction;
         double openingLeft = planLeft + (planSize - openingLength) / 2;
@@ -53,7 +53,7 @@ internal sealed partial class SchematicDrawing
         Rect(Metal, planLeft, planTop, planSize, planSize);
         Rect(openingMaterial, openingLeft, openingTop, openingLength, openingWidth);
         DimH(openingLeft, openingRight, openingTop, 400, "metal.hole_length");
-        DimV(openingTop, openingTop + openingWidth, openingRight, 610, "metal.hole_width");
-        Legend((Board, "介电层"), (Metal, "金属层"), (openingMaterial, "顶层中央区域"));
+        DimV(openingTop, openingTop + openingWidth, openingRight, 588, "metal.hole_width");
+        Legend((Board, "介电层 / 顶层开孔"), (Metal, "金属层"));
     }
 }
