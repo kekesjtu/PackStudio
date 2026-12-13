@@ -15,7 +15,7 @@ public static class PbgaFcGenerator
         Substrate(c, l, w, baseZ, h);
         c.DistributeDiePower();
         var outline = new Footprint(l, w);
-        return new(outline, outline, SolderBalls.Footprint(c), Covers.TopFootprint(c), c.Blocks.Max(b => b.Maximum.Z), true);
+        return new(outline, outline, SolderBalls.Footprint(c, outline), Covers.TopFootprint(c), c.Blocks.Max(b => b.Maximum.Z), true);
     }
     static void Substrate(BuildContext c, double l, double w, double baseZ, double height)
     {

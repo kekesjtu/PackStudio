@@ -14,6 +14,6 @@ public static class CbgaFcGenerator
         SolderBalls.Build(c);
         c.DistributeDiePower();
         var outline = new Footprint(l, w);
-        return new(outline, outline, SolderBalls.Footprint(c), Covers.TopFootprint(c), c.Blocks.Max(b => b.Maximum.Z), true);
+        return new(outline, outline, SolderBalls.Footprint(c, outline), Covers.TopFootprint(c), c.Blocks.Max(b => b.Maximum.Z), true);
     }
 }

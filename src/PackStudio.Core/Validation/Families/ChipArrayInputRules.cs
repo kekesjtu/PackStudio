@@ -1,5 +1,3 @@
-using Newtonsoft.Json.Linq;
-
 namespace PackStudio.Core;
 
 internal static class ChipArrayInputRules
@@ -8,7 +6,6 @@ internal static class ChipArrayInputRules
     {
         bool ballPositionsValid = SolderBallInputRules.Validate(c, "package");
         c.Check(c.T("bga.representation") != "discrete", "input.bga.representation", "当前封装不支持所选焊球建模方式。", "bga.representation");
-        ViaInputRules.Validate(c, c.B("vias.filled"));
         if (c.B("vias.enabled") && c.T("vias.modeling") == "approximate")
             c.Check(c.N("vias.diameter") > c.N("bga.diameter"), "input.chip_array.via", "近似通孔直径不能大于焊球直径。", "vias.diameter", "bga.diameter", "vias.modeling");
         if (ballPositionsValid && c.B("vias.enabled")) ValidateViaBounds(c);
@@ -16,8 +13,41 @@ internal static class ChipArrayInputRules
         MetalLayerInputRules.Validate(c, checkSurfaces: true);
         c.Fits("die.length", "package.length");
         c.Fits("die.width", "package.width");
-        if (c.B("bond_wire.include")) WireInputRules.ValidateExtent(c, accountForDiameter: true);
-        WireInputRules.Equivalent(c, WireCount(c), "bond_wire.total", "bond_wire.auto_count");
+        double top = c.N("solder_mask.thickness") + Math.Max(c.N("die.thickness"), c.N("die.attach"));
+        c.Check(top > c.N("encapsulant.thickness") + 1e-10, "input.encapsulant.stack",
+            "塑封厚度必须覆盖阻焊层上方的芯片和粘接层。", "encapsulant.thickness", "solder_mask.thickness", "die.thickness", "die.attach");
+        if (c.B("bond_wire.include"))
+        {
+            c.Fits("bond_wire.extent_length", "package.length");
+            c.Fits("bond_wire.extent_width", "package.width");
+            WireInputRules.ValidateExtent(c, accountForDiameter: true);
+            if (!c.B("bond_wire.auto_count"))
+                WireInputRules.Equivalent(c, c.N("bond_wire.total"), "bond_wire.total");
+            else if (ballPositionsValid)
+            {
+                int count = SolderBalls.Count(c.Values);
+                WireInputRules.Equivalent(c, count, "bond_wire.auto_count");
+                CheckAutomaticCount(c, count);
+            }
+        }
+    }
+
+    // PACK 的自动线数按主阵列计算。交错和中央阵列只影响实际球位，保留原生计数。
+    static void CheckAutomaticCount(InputChecks c, int count)
+    {
+        bool central = c.B("bga.center_solder_enabled");
+        if (c.B("bga.ball_map_enabled") || !central && !c.B("bga.staggered")) return;
+        long balls = SolderBalls.MainPositions(c.Values).Count();
+        if (central)
+        {
+            double rows = c.N("bga.center_solder_rows"), columns = c.N("bga.center_solder_columns");
+            if (!(rows > 0 && columns > 0) || c.Invalid("bga.center_staggered")) return;
+            long cells = (long)rows * (long)columns;
+            balls += c.B("bga.center_staggered") ? (cells + 1) / 2 : cells;
+        }
+        c.Warn(count != balls, "input.wire.auto_count",
+            $"自动线数为 {count}，实际焊球为 {balls} 个。如需一致，请手动填写线数。",
+            "bond_wire.auto_count", central ? "bga.center_solder_enabled" : "bga.staggered");
     }
 
     static void ValidateViaBounds(InputChecks c)
@@ -50,20 +80,5 @@ internal static class ChipArrayInputRules
             c.Check(c.N(hole) <= 0, "input.metal.hole_size", "开孔尺寸必须为正。", hole);
             c.Fits(hole, "package." + dimension);
         }
-    }
-
-    // 自动线数由焊球阵列派生，阵列未就绪时返回 NaN 以跳过等效检查。
-    static double WireCount(InputChecks c)
-    {
-        if (!c.B("bond_wire.auto_count")) return c.N("bond_wire.total");
-        if (c.B("bga.ball_map_enabled")) return c.Values["bga.ball_map"] is JArray map ? map.Count : double.NaN;
-        if (!double.IsFinite(c.N("bga.rows")) || !double.IsFinite(c.N("bga.columns"))) return double.NaN;
-        if (c.B("bga.explicit_removal_enabled") && c.Values["bga.omitted_cells"] is JArray { Count: > 0 }) return SolderBalls.Count(c.Values);
-        if (!c.B("bga.solder_removal_enabled")) return c.N("bga.rows") * c.N("bga.columns");
-        if (new[] { "bga.populated_rows", "bga.populated_columns", "bga.removal_rows", "bga.removal_columns" }.Any(c.Invalid))
-            return double.NaN;
-        if (!double.IsFinite(c.N("bga.populated_rows")) && !double.IsFinite(c.N("bga.removal_rows"))) return double.NaN;
-        if (!double.IsFinite(c.N("bga.populated_columns")) && !double.IsFinite(c.N("bga.removal_columns"))) return double.NaN;
-        return SolderBalls.Count(c.Values);
     }
 }

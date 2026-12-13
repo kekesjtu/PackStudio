@@ -149,6 +149,9 @@
     },
     {
       "key": "bond_wire.extent_length",
+      "active_when": {
+        "bond_wire.include": true
+      },
       "unit": "mm",
       "type": "number",
       "step": "bond_wires",
@@ -159,6 +162,9 @@
     },
     {
       "key": "bond_wire.extent_width",
+      "active_when": {
+        "bond_wire.include": true
+      },
       "unit": "mm",
       "type": "number",
       "step": "bond_wires",
@@ -169,6 +175,9 @@
     },
     {
       "key": "bond_wire.diameter",
+      "active_when": {
+        "bond_wire.include": true
+      },
       "unit": "mm",
       "type": "number",
       "step": "bond_wires",
@@ -223,8 +232,7 @@
             "vias.filled": false
           }
         ]
-      },
-      "required": false
+      }
     },
     {
       "key": "vias.offset_x",
@@ -274,6 +282,9 @@
     },
     {
       "key": "bga.columns",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "integer",
       "step": "solder_balls",
       "label": "X 方向列数",
@@ -283,6 +294,9 @@
     },
     {
       "key": "bga.rows",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "integer",
       "step": "solder_balls",
       "label": "Y 方向行数",
@@ -292,6 +306,9 @@
     },
     {
       "key": "bga.pitch",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "unit": "mm",
       "type": "number",
       "step": "solder_balls",
@@ -372,6 +389,9 @@
     },
     {
       "key": "bond_wire.auto_count",
+      "active_when": {
+        "bond_wire.include": true
+      },
       "type": "checkbox",
       "label": "键合线数量等于焊球",
       "step": "bond_wires"
@@ -389,6 +409,7 @@
       "active_when": {
         "all": [
           {
+            "bond_wire.include": true,
             "bond_wire.auto_count": false
           }
         ]
@@ -496,6 +517,9 @@
     },
     {
       "key": "bga.solder_removal_enabled",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "主阵列中心去球",
       "step": "solder_removal"
@@ -568,6 +592,9 @@
     },
     {
       "key": "bga.explicit_removal_enabled",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "显式去球"
     },
@@ -586,6 +613,9 @@
     },
     {
       "key": "bga.center_solder_enabled",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "包含中央焊球",
       "step": "central_solder_balls"
@@ -630,6 +660,9 @@
     },
     {
       "key": "bga.center_staggered",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "中央焊球交错",
       "step": "central_solder_balls",
@@ -646,6 +679,9 @@
     },
     {
       "key": "bga.staggered",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "交错主阵列",
       "step": "solder_balls"

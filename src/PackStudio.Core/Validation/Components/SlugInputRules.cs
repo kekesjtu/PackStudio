@@ -40,6 +40,29 @@ internal static class SlugInputRules
         c.Check(thickness + c.N("slug.offset") + c.N("slug.clearance") >= available,
             "input.slug.height", "厚度、顶部台阶与支脚间隙之和必须小于塑封高度。",
             ["slug.thickness", "slug.offset", "slug.clearance", .. height]);
+        double dieTop = c.N("die.thickness") + c.N(wirebond ? "die.attach" : "bumps.height");
+        double capBottom = available + (wirebond ? c.N("solder_mask.thickness") : 0) - thickness;
+        bool beyondDisk = c.N("die.length") > side + 1e-10 || c.N("die.width") > side + 1e-10;
+        c.Warn(dieTop > capBottom + 1e-10 || beyondDisk && dieTop > capBottom - c.N("slug.offset") + 1e-10,
+            "input.slug.clearance", "散热块顶部侵入芯片，请核对板厚和顶部台阶。",
+            ["slug.thickness", "slug.offset", "slug.diameter", "die.length", "die.width", "die.thickness",
+             wirebond ? "die.attach" : "bumps.height", .. height]);
+        foreach (var dimension in new[] { "length", "width" })
+        {
+            string board = (wirebond ? "package." : "substrate.") + dimension;
+            string body = "slug." + dimension, foot = "slug.foot_" + dimension;
+            if (c.N(body) >= c.N(board) - 1e-10)
+                c.Check(true, "input.slug.support", "支脚在基板上没有支撑面积。", body, board);
+            else
+                c.Warn(c.N(foot) > c.N(board) + 1e-10, "input.slug.partial", "散热块支脚部分超出基板。", foot, board);
+        }
+        if (wirebond)
+        {
+            double maskX = PbgaWbGenerator.MaskOpening(c.N("bond_wire.extent_length"));
+            double maskY = PbgaWbGenerator.MaskOpening(c.N("bond_wire.extent_width"));
+            c.Warn(length < maskX - 1e-10 || width < maskY - 1e-10, "input.slug.mask",
+                "散热块支脚落入阻焊开口，请核对支撑位置。", "slug.length", "slug.width", "bond_wire.extent_length", "bond_wire.extent_width");
+        }
         if (c.B("slug.adhesive_enabled"))
             c.Check(c.N("slug.clearance") <= 0,
                 "input.slug.adhesive", "启用支脚粘接层时支脚间隙必须大于零。", "slug.clearance", "slug.adhesive_enabled");

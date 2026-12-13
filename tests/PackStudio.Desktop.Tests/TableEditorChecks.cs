@@ -62,7 +62,7 @@ static class TableEditorChecks
                 await workspace.GenerateAsync();
                 var issue = workspace.Issues.FirstOrDefault(i => i.ParameterPaths.Contains("metal.layers[0].thickness"));
                 if (issue == null || !field.HasError || workspace.CanExport) throw new Exception("table cell did not receive a structured issue");
-                ((ListBox)window.FindName("IssuesList")).SelectedItem = issue;
+                ((ListBox)((IssuePanel)window.FindName("Diagnostics")).FindName("IssuesList")).SelectedValue = issue;
                 window.UpdateLayout();
                 var located = Descendants<DataGrid>(fields).First();
                 if (located.SelectedIndex != 0 || located.CurrentColumn?.SortMemberPath != "thickness")

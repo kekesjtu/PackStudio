@@ -74,7 +74,8 @@ public sealed partial class ParameterPanel
             SolderBallMapDialog.Edit(Window.GetWindow(FieldsPanel), field, path);
             return;
         }
-        var view = FieldsPanel.Children.OfType<FrameworkElement>().FirstOrDefault(v => v.DataContext == field);
+        var views = FieldsPanel.Children.OfType<FrameworkElement>().Where(v => v.DataContext == field);
+        var view = path.StartsWith("MaterialAssignments.") ? views.LastOrDefault() : views.FirstOrDefault();
         if (view == null) return;
         view.BringIntoView();
         var children = Descendants(view).ToList();

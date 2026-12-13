@@ -134,6 +134,9 @@
     },
     {
       "key": "bga.columns",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "integer",
       "step": "solder_balls",
       "label": "X 方向列数",
@@ -143,6 +146,9 @@
     },
     {
       "key": "bga.rows",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "integer",
       "step": "solder_balls",
       "label": "Y 方向行数",
@@ -152,6 +158,9 @@
     },
     {
       "key": "bga.pitch",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "unit": "mm",
       "type": "number",
       "step": "solder_balls",
@@ -555,6 +564,7 @@
     },
     {
       "key": "bumps.columns",
+      "minimum": 1,
       "type": "integer",
       "label": "X 向凸点数",
       "step": "flip_chip_bumps",
@@ -572,6 +582,7 @@
     },
     {
       "key": "bumps.rows",
+      "minimum": 1,
       "type": "integer",
       "label": "Y 向凸点数",
       "step": "flip_chip_bumps",
@@ -675,6 +686,7 @@
     },
     {
       "key": "stiffener.adhesive",
+      "exclusive_minimum": 0,
       "unit": "mm",
       "type": "number",
       "label": "加强环粘接厚度",
@@ -899,6 +911,9 @@
     },
     {
       "key": "bga.solder_removal_enabled",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "主阵列中心去球",
       "step": "solder_removal"
@@ -971,6 +986,9 @@
     },
     {
       "key": "bga.explicit_removal_enabled",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "显式去球"
     },
@@ -989,6 +1007,9 @@
     },
     {
       "key": "bga.center_solder_enabled",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "包含中央焊球",
       "step": "central_solder_balls"
@@ -1033,6 +1054,9 @@
     },
     {
       "key": "bga.center_staggered",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "中央焊球交错",
       "step": "central_solder_balls",
@@ -1049,6 +1073,9 @@
     },
     {
       "key": "bga.staggered",
+      "inactive_when": {
+        "bga.ball_map_enabled": true
+      },
       "type": "checkbox",
       "label": "交错主阵列",
       "step": "solder_balls"

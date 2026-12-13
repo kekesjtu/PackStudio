@@ -34,7 +34,12 @@ public static class ModelValidator
             Error("model.power", "模型总功率与输入功率不一致。");
         if (!issues.Any(i => i.Code is "model.geometry" or "model.id" or "model.empty"))
             foreach (var (a, b) in OverlapDetector.Find(model.Blocks))
-                issues.Add(new("model.overlap", IssueSeverity.Warning, ValidationStage.Model, "矩形块存在正体积重叠。", [], [a.Id, b.Id]));
+            {
+                bool central = (a.GroupId, b.GroupId) is ("group-solder-ball", "group-center-solder-ball")
+                    or ("group-center-solder-ball", "group-solder-ball");
+                string message = central ? "中央焊球与主阵列重叠，请核对中心去球范围。" : "矩形块存在正体积重叠。";
+                issues.Add(new("model.overlap", IssueSeverity.Warning, ValidationStage.Model, message, [], [a.Id, b.Id]));
+            }
         return issues.AsReadOnly();
     }
 }

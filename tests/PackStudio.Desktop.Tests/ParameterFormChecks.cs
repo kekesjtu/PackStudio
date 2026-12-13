@@ -253,11 +253,11 @@ static class ParameterFormChecks
         var issue = workspace.Issues.FirstOrDefault(i => i.Severity == IssueSeverity.Error && i.ParameterPaths.Contains("die.length"));
         if (issue == null || workspace.Model != null || workspace.CanExport || !length.HasError)
             throw new Exception("invalid input did not produce a structured blocking field issue");
-        var issues = (ListBox)window.FindName("IssuesList");
+        var issues = (ListBox)((IssuePanel)window.FindName("Diagnostics")).FindName("IssuesList");
         if (!issues.IsHitTestVisible) throw new Exception("issue list cannot receive clicks");
         window.UpdateLayout();
         if (issues.Visibility != Visibility.Visible) throw new Exception("errors did not expand the issue list");
-        issues.SelectedItem = issue;
+        issues.SelectedValue = issue;
         var steps = (ListBox)window.FindName("StepList");
         if (steps.SelectedValue?.ToString() != length.Step || length.TextValue != "-1")
             throw new Exception("issue navigation changed input or did not locate its parameter step");
@@ -267,7 +267,7 @@ static class ParameterFormChecks
         var overlap = workspace.Issues.FirstOrDefault(i => i.EntityIds.Count == 2);
         if (overlap != null)
         {
-            issues.SelectedItem = overlap;
+            issues.SelectedValue = overlap;
             if (!workspace.Selected.SetEquals(overlap.EntityIds) || overlap.EntityIds.Any(workspace.Hidden.Contains))
                 throw new Exception("geometry issue did not highlight its affected pair");
             workspace.ClearSelection();

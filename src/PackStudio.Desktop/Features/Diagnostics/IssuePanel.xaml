@@ -1,0 +1,176 @@
+<UserControl x:Class="PackStudio.Desktop.IssuePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             x:Name="Host" Visibility="Collapsed" FontSize="12" Foreground="#26384D"
+             UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <UserControl.Resources>
+    <Style x:Key="Mark" TargetType="Path">
+      <Setter Property="Width" Value="16"/>
+      <Setter Property="Height" Value="16"/>
+      <Setter Property="StrokeThickness" Value="1.5"/>
+      <Setter Property="StrokeLineJoin" Value="Round"/>
+      <Setter Property="StrokeStartLineCap" Value="Round"/>
+      <Setter Property="StrokeEndLineCap" Value="Round"/>
+      <Setter Property="Stroke" Value="#406BA9"/>
+      <Setter Property="Data" Value="M1.5,1.5 H10 V10 H1.5 Z M6,10 V14.5 H14.5 V6 H10"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="Error">
+          <Setter Property="Stroke" Value="#C83340"/>
+          <Setter Property="Data" Value="M8,1.5 A6.5,6.5 0 1 1 8,14.5 A6.5,6.5 0 1 1 8,1.5 M5.7,5.7 L10.3,10.3 M5.7,10.3 L10.3,5.7"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="Warning">
+          <Setter Property="Stroke" Value="#AF670C"/>
+          <Setter Property="Data" Value="M8,1.5 L15,14 H1 Z M8,6 V9 M8,11.2 V11.6"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <DataTemplate x:Key="BadgeTemplate">
+      <StackPanel Orientation="Horizontal" Margin="0,0,11,0">
+        <Path Style="{StaticResource Mark}" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Label}" Margin="5,0" FontWeight="Medium" VerticalAlignment="Center"/>
+        <Border x:Name="CountBox" CornerRadius="5" Background="#E6EFFB" MinWidth="21" Padding="5,1">
+          <TextBlock x:Name="Number" Text="{Binding Count}" FontFamily="Segoe UI" FontWeight="SemiBold"
+                     Foreground="#28588F" TextAlignment="Center"/>
+        </Border>
+      </StackPanel>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="Error">
+          <Setter TargetName="CountBox" Property="Background" Value="#FDE7E9"/>
+          <Setter TargetName="Number" Property="Foreground" Value="#AF2431"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="Warning">
+          <Setter TargetName="CountBox" Property="Background" Value="#FFF0D5"/>
+          <Setter TargetName="Number" Property="Foreground" Value="#925304"/>
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate x:Key="Part">
+      <StackPanel ToolTip="{Binding Name}">
+        <TextBlock Text="{Binding GroupName}" TextTrimming="CharacterEllipsis" FontWeight="Medium"/>
+        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="11"
+                   FontFamily="Segoe UI" Foreground="#556A82" Margin="0,2,0,0"/>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="Pair">
+      <Grid ToolTip="{Binding Issue.Message}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <ContentControl Content="{Binding First}" ContentTemplate="{StaticResource Part}" HorizontalContentAlignment="Stretch"/>
+        <TextBlock Grid.Column="1" Text="×" Margin="8,0" FontSize="14" Foreground="#74879D" VerticalAlignment="Center"/>
+        <ContentControl Grid.Column="2" Content="{Binding Second}" ContentTemplate="{StaticResource Part}" HorizontalContentAlignment="Stretch"/>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="Message">
+      <TextBlock Text="{Binding Issue.Message}" ToolTip="{Binding Issue.Code}" TextWrapping="Wrap" LineHeight="19"/>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Grid x:Name="Surface" HorizontalAlignment="Right" MaxWidth="356">
+    <Grid.Style>
+      <Style TargetType="Grid">
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Visibility, ElementName=IssuesList}" Value="Visible">
+            <Setter Property="Width" Value="{Binding ActualWidth, ElementName=Host}"/>
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+    </Grid.Style>
+    <Border CornerRadius="8" Background="White" BorderThickness="1" BorderBrush="#C8D4E0">
+      <Border.Effect><DropShadowEffect Color="#213B59" BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.14"/></Border.Effect>
+    </Border>
+    <DockPanel Margin="5">
+      <Button x:Name="IssuesToggle" DockPanel.Dock="Top" Cursor="Hand" Foreground="#26384D">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Header" CornerRadius="5" Padding="7,5" Background="Transparent">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Header" Property="Background" Value="#F0F5FA"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Header" Property="Background" Value="#E5EFF9"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+        <DockPanel>
+          <TextBlock x:Name="IssuesChevron" DockPanel.Dock="Right" VerticalAlignment="Center"
+                     FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#51687C"/>
+          <ItemsControl x:Name="Badges" ItemTemplate="{StaticResource BadgeTemplate}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </DockPanel>
+      </Button>
+      <ListBox x:Name="IssuesList" Visibility="Collapsed" SelectedValuePath="Issue" Background="Transparent"
+               MaxHeight="236" Margin="0,4,0,0" Foreground="#26384D" BorderThickness="0,1,0,0" BorderBrush="#DFE7EF"
+               Padding="0,4,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListBox.Resources>
+          <sys:Double x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">48</sys:Double>
+          <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                  <Track x:Name="PART_Track" Width="6" IsDirectionReversed="True" Margin="2,1,1,1">
+                    <Track.DecreaseRepeatButton>
+                      <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.Thumb>
+                      <Thumb>
+                        <Thumb.Template>
+                          <ControlTemplate TargetType="Thumb">
+                            <Border x:Name="Grip" Background="#C4CFDB" CornerRadius="3"/>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Background" Value="#8396AD"/></Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Thumb.Template>
+                      </Thumb>
+                    </Track.Thumb>
+                    <Track.IncreaseRepeatButton>
+                      <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" Focusable="False"/>
+                    </Track.IncreaseRepeatButton>
+                  </Track>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.Resources>
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Issue.Message}"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                  <Border x:Name="Row" MinHeight="46" Padding="7,4" CornerRadius="4" Background="Transparent">
+                    <ContentPresenter VerticalAlignment="Center"/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#F1F5F9"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#DFEEFC"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <DockPanel>
+              <Path Style="{StaticResource Mark}" Margin="0,2,8,0" VerticalAlignment="Top"/>
+              <ContentPresenter x:Name="Detail" Content="{Binding}" ContentTemplate="{StaticResource Message}"/>
+            </DockPanel>
+            <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding Kind}" Value="Overlap">
+                <Setter TargetName="Detail" Property="ContentTemplate" Value="{StaticResource Pair}"/>
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </Grid>
+</UserControl>

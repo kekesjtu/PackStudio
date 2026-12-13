@@ -10,7 +10,6 @@ public partial class MainWindow : Window
     readonly Workspace workspace = new();
     readonly ParameterPanel parameters;
     readonly ModelPresenter models;
-    readonly IssuePresenter issues;
     readonly Guid? ptaSessionId;
     bool loading;
     string? projectPath;
@@ -25,8 +24,7 @@ public partial class MainWindow : Window
         PtaButton.ToolTip = ptaSessionId.HasValue ? "将当前模型作为独立工程传回发起会话的 PTA" : "在本机 PTA 中打开当前模型的独立工程";
         models = new(workspace, ModelTree, Viewport, Inspector);
         parameters = new(workspace, FieldsPanel);
-        issues = new(workspace, IssuesList, WarningsText, IssuesChevron);
-        IssuesToggle.Click += (_, _) => issues.Toggle();
+        Diagnostics.Connect(workspace);
         workspace.ParameterRequested += path =>
         {
             if (path.StartsWith("CustomMaterials."))

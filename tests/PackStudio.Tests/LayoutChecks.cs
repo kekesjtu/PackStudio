@@ -51,9 +51,21 @@ static class LayoutChecks
                 document.Values["bga.representation"] = "discrete";
                 document.Values["bga.ball_map_enabled"] = true;
                 document.Values["bga.ball_map"] = new JArray(new JObject { ["id"] = "A1", ["x"] = -0.1, ["y"] = 0.2 });
+                var saved = document.Clone();
+                document.Values["bga.pitch"] = "unused";
+                document.Values["bga.rows"] = document.Values["bga.columns"] = JValue.CreateNull();
                 var ball = tests.Generate(document).Blocks.Single(b => b.StructureType == "solder_ball");
                 Near(ball.Origin.X + ball.Size.X / 2, -0.1, "map x");
                 Near(ball.Origin.Y + ball.Size.Y / 2, 0.2, "map y");
+                ((JArray)document.Values["bga.ball_map"]!).Add(new JObject { ["id"] = "B1", ["x"] = -0.1, ["y"] = 0.2 });
+                var duplicate = tests.GenerateResult(document);
+                Assert(duplicate.CanExport && duplicate.Issues.Any(i => i.Code == "input.bga.map.duplicate" &&
+                    i.ParameterPaths.Contains("bga.ball_map[1].x")), "duplicate positions should locate the duplicate and allow export");
+                document.Values["bga.ball_map"] = new JArray();
+                var empty = tests.GenerateResult(document);
+                Assert(empty.CanExport && empty.Model!.Metadata.SolderBallCount == 0 && empty.Issues.Any(i => i.Code == "input.bga.map.empty"),
+                    "empty map did not override the array");
+                document = saved;
                 document.Values["bga.ball_map_enabled"] = false;
                 document.Values["bga.ball_map"] = new JArray(new JObject { ["id"] = "invalid", ["x"] = "unused", ["y"] = "unused" });
                 tests.Generate(document);
@@ -75,6 +87,39 @@ static class LayoutChecks
                     tests.Generate(document);
                 });
         }
+        tests.Case("layout", "Chip Array keeps PACK auto count for staggered balls", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("chip_array"));
+            doc.Values["bga.staggered"] = true;
+            var result = tests.GenerateResult(doc);
+            Assert(result.CanExport && result.Model!.Metadata.SolderBallCount == 13 &&
+                result.Issues.Any(i => i.Code == "input.wire.auto_count" && i.Severity == IssueSeverity.Warning),
+                "the staggered ball count should be distinguished from the automatic wire count");
+            doc.Values["bond_wire.auto_count"] = false;
+            doc.Values["bond_wire.total"] = 25;
+            Near(result.Model!.Materials["chip-array-bondwire-x"].EffectiveConductivity.X,
+                tests.Generate(doc).Materials["chip-array-bondwire-x"].EffectiveConductivity.X, "native automatic wire count changed");
+        });
+
+        tests.Case("layout", "inconsistent removal counts, empty discrete layout and central collisions", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("chip_array"));
+            var v = doc.Values;
+            v["bga.solder_removal_enabled"] = true;
+            v["bga.populated_rows"] = v["bga.populated_columns"] = 0;
+            v["bga.removal_rows"] = 2;
+            Assert(tests.GenerateResult(doc).Issues.Any(i => i.Code == "input.bga.removal.sum"), "contradictory counts accepted");
+            v["bga.removal_rows"] = 5;
+            var empty = tests.GenerateResult(doc);
+            Assert(empty.CanExport && empty.Issues.Any(i => i.Code == "input.bga.empty"), "empty discrete array needs a warning");
+            v["bga.solder_removal_enabled"] = false;
+            v["bga.center_solder_enabled"] = true;
+            v["bga.center_solder_rows"] = v["bga.center_solder_columns"] = 1;
+            var central = tests.GenerateResult(doc);
+            Assert(central.CanExport && central.Issues.Any(i => i.Code == "model.overlap" && i.Message.Contains("中央焊球") &&
+                i.EntityIds.Count == 2), "central collision did not retain its block pair");
+        });
+
         tests.Case("layout", "integral JSON floats work as populated row and column counts", () =>
         {
             var document = tests.Create(tests.Catalog.Load("cbga_fc"));

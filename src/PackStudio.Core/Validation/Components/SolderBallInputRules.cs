@@ -9,8 +9,7 @@ internal static class SolderBallInputRules
     // 返回主阵列的位置参数是否就绪，供按焊球位置生成通孔的家族使用。
     public static bool Validate(InputChecks c, string board)
     {
-        double pitch = c.N("bga.pitch"), diameter = c.N("bga.diameter");
-        c.Check(diameter > pitch, "input.bga.pitch", "焊球直径不能大于节距。", "bga.diameter", "bga.pitch");
+        double diameter = c.N("bga.diameter");
         bool discrete = c.T("bga.representation") == "discrete";
         if (c.B("bga.ball_map_enabled") || c.B("bga.explicit_removal_enabled"))
             c.Check(!discrete, "input.bga.layout", "启用显式去球或焊球坐标表时，焊球建模方式必须为 Discrete Cuboids（离散建模）。",
@@ -21,7 +20,8 @@ internal static class SolderBallInputRules
             return !c.Invalid("bga.ball_map") && c.Values["bga.ball_map"] is JArray;
         }
 
-        double rows = c.N("bga.rows"), columns = c.N("bga.columns");
+        double pitch = c.N("bga.pitch"), rows = c.N("bga.rows"), columns = c.N("bga.columns");
+        c.Check(diameter > pitch, "input.bga.pitch", "焊球直径不能大于节距。", "bga.diameter", "bga.pitch");
         double populatedRows = rows, populatedColumns = columns;
         var omissions = c.B("bga.explicit_removal_enabled") ? c.Values["bga.omitted_cells"] as JArray : null;
         bool explicitCells = omissions is { Count: > 0 };
@@ -45,7 +45,13 @@ internal static class SolderBallInputRules
             ValidateRegion(c, board, "bga.", rows, columns, populatedRows, populatedColumns, discrete, "bga.staggered", omissions);
         bool validPositions = validCells && double.IsFinite(rows) && double.IsFinite(columns) && double.IsFinite(pitch)
             && double.IsFinite(populatedRows) && double.IsFinite(populatedColumns);
-        if (!c.B("bga.center_solder_enabled")) return validPositions;
+        if (!c.B("bga.center_solder_enabled"))
+        {
+            if (validPositions && discrete && (explicitCells || c.B("bga.solder_removal_enabled")))
+                c.Warn(!SolderBalls.MainPositions(c.Values).Any(), "input.bga.empty", "全部焊球已去除，请确认阵列设置。",
+                    explicitCells ? ["bga.omitted_cells"] : ["bga.populated_rows", "bga.populated_columns"]);
+            return validPositions;
+        }
         double centerRows = c.N("bga.center_solder_rows"), centerColumns = c.N("bga.center_solder_columns");
         foreach (string dimension in new[] { "rows", "columns" })
             c.Check(c.N("bga.center_solder_" + dimension) < 1, "input.bga.center", "中央焊球行列数必须为正整数。", "bga.center_solder_" + dimension);
@@ -57,6 +63,12 @@ internal static class SolderBallInputRules
     {
         string populated = "bga.populated_" + axis, removed = "bga.removal_" + axis;
         if (c.Invalid(populated) || c.Invalid(removed)) return double.NaN;
+        if (double.IsFinite(total) && double.IsFinite(c.N(populated)) && double.IsFinite(c.N(removed)) &&
+            c.N(populated) + c.N(removed) != total)
+        {
+            c.Check(true, "input.bga.removal.sum", "外围满布数量与去球数量之和必须等于阵列总数。", populated, "bga." + axis, removed);
+            return double.NaN;
+        }
         double count = SolderBalls.PopulatedCount(total, c.N(populated), c.N(removed));
         c.Check(double.IsNaN(count) && double.IsFinite(total), "input.bga.removal.required",
             "请填写外围满布数量或去球数量。", populated, removed);
@@ -67,13 +79,19 @@ internal static class SolderBallInputRules
     static void ValidateMap(InputChecks c, string board, double side)
     {
         if (c.Values["bga.ball_map"] is not JArray map) return;
+        c.Warn(map.Count == 0, "input.bga.map.empty", "坐标表为空，本次不生成焊球。", "bga.ball_map");
         var ids = new HashSet<string>();
+        var locations = new Dictionary<(double, double), int>();
         for (int i = 0; i < map.Count; i++)
         {
             string path = $"bga.ball_map[{i}]";
             if (map[i] is not JObject point) continue;
             if (!c.Invalid(path + ".id"))
                 c.Check(!ids.Add(point["id"].Text()), "input.bga.map.id", "Ball Map ID 必须唯一。", path + ".id");
+            double x = InputChecks.Number(point["x"]), y = InputChecks.Number(point["y"]);
+            if (double.IsFinite(x) && double.IsFinite(y) && !locations.TryAdd((x, y), i))
+                c.Warn(true, "input.bga.map.duplicate", "两行焊球坐标相同，将在同一位置生成焊球。",
+                    path + ".x", $"bga.ball_map[{locations[(x, y)]}].x");
             foreach (var (axis, dimension) in new[] { ("x", "length"), ("y", "width") })
             {
                 string limit = board + "." + dimension;

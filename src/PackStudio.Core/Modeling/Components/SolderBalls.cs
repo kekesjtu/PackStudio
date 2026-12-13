@@ -5,9 +5,22 @@ public static class SolderBalls
 {
     public static bool RequiresDiscrete(JObject values) => values["bga.explicit_removal_enabled"].Flag() || values["bga.ball_map_enabled"].Flag();
 
-    public static Footprint Footprint(BuildContext c) => new(
-        Span(c.I("bga.columns"), c.N("bga.pitch"), c.N("bga.diameter")),
-        Span(c.I("bga.rows"), c.N("bga.pitch"), c.N("bga.diameter")));
+    public static Footprint Footprint(BuildContext c, Footprint board)
+    {
+        double diameter = c.N("bga.diameter");
+        if (!c.B("bga.ball_map_enabled"))
+            return new(Span(c.I("bga.columns"), c.N("bga.pitch"), diameter),
+                Span(c.I("bga.rows"), c.N("bga.pitch"), diameter));
+        if (c.SolderBallCount == 0) return board;
+        double x = 0, y = 0;
+        foreach (var point in MainPositions(c.Values))
+        {
+            x = Math.Max(x, Math.Abs(point.X));
+            y = Math.Max(y, Math.Abs(point.Y));
+        }
+        double side = BlockSide(diameter);
+        return new(2 * x + side, 2 * y + side);
+    }
 
     internal static double Span(double count, double pitch, double ballWidth) => (count - 1) * pitch + ballWidth;
     internal static double BlockSide(double diameter) => Math.Sqrt(Math.PI) * diameter / 2;
@@ -75,7 +88,7 @@ public static class SolderBalls
     {
         var b = c.Values;
         string representation = b["bga.representation"].Text("discrete");
-        double pitch = c.N("bga.pitch"), diameter = c.N("bga.diameter"), h = c.N("bga.height");
+        double diameter = c.N("bga.diameter"), h = c.N("bga.height");
         var solder = c.Component("group-bga-solder", "solder-sn63");
         var air = c.M("static-air");
         bool equivalent = representation != "discrete";
@@ -83,6 +96,7 @@ public static class SolderBalls
         void Block(string id, double x, double y, double lx, double ly, string mat, bool center = false) => c.Center(id, "solder_ball", lx, ly, h, 0, mat, center ? "center-solder-ball" : "solder-ball", derived: true, cx: x, cy: y);
         void Region(string id, int nr, int nc, bool staggered, bool center = false)
         {
+            double pitch = c.N("bga.pitch");
             double lx = Span(nc, pitch, diameter), ly = Span(nr, pitch, diameter);
             var cells = (center ? Cells(nr, nc, nr, nc, staggered) : Cells(c.Values, nr, nc)).ToList();
             count += cells.Count;

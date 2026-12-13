@@ -20,7 +20,6 @@ internal static class MetalLayerStack
             double thickness = Numeric(row["thickness"]), depth = Numeric(row["depth"]);
             bool fixedDepth = surfaceLayers && (i == 0 || i == rows.Count - 1);
             if (fixedDepth) depth = i == 0 ? 0 : board - thickness;
-            else if (!surfaceLayers && depth == 0) continue;
             result.Add(new(table, i, depth, thickness, row, fixedDepth));
         }
         return result;

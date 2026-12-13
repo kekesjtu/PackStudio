@@ -7,6 +7,17 @@ static class InputRelationChecks
     public static void Run(TestSuite tests)
     {
         ProjectDocument Create(string family) => tests.Create(tests.Catalog.Load(family));
+        foreach (var family in tests.Catalog.Families)
+            tests.Case("relations", family.Id + " preset initialization satisfies input relations", () =>
+            {
+                var definition = tests.Catalog.Load(family.Id);
+                var errors = definition.Presets.SelectMany(preset =>
+                    InputValidator.Validate(tests.Create(definition, preset.Name), definition, tests.Catalog.Materials)
+                        .Where(issue => issue.Severity == IssueSeverity.Error)
+                        .Select(issue => $"{preset.Name} {issue.Code} {issue.Message}")).ToList();
+                Assert(errors.Count == 0, string.Join(Environment.NewLine, errors));
+            });
+
         void Check(ProjectDocument doc, string code, bool expected, params string[] paths)
         {
             var issues = InputValidator.Validate(doc, tests.Catalog.Load(doc.TemplateId), tests.Catalog.Materials);
@@ -32,6 +43,10 @@ static class InputRelationChecks
             v["leads.count_y"] = 2;
             v["leads.pitch_y"] = 0.4;
             Check(doc, "input.qfn.wire_endpoint", false);
+            Check(doc, "input.qfn.pad_upper", true, "pad.length");
+            Check(doc, "input.qfn.pad_lower", true, "pad.exposed_length");
+            v["pad.length"] = v["pad.exposed_length"] = 10;
+            v["leads.pitch_x"] = v["bond_wire.length_y"] = JValue.CreateNull();
             var wires = tests.Generate(doc).Blocks.Where(b => b.StructureType == "bond_wire").ToArray();
             Assert(wires.Length > 0 && wires.All(b => b.Id.StartsWith("qfn-bondwire-x-")), "left and right leads must bond along X");
             v["die.length"] = 10;
@@ -46,6 +61,63 @@ static class InputRelationChecks
             v["encapsulant.thickness"] = stack - 0.01;
             Check(doc, "input.encapsulant.stack", true, "leads.thickness");
         });
+
+        tests.Case("relations", "QFN exposed pad, corner clearance and die overhang", () =>
+        {
+            var doc = Create("qfn");
+            var v = doc.Values;
+            v["pad.exposed_length"] = 13;
+            Check(doc, "input.package.fit", true, "pad.exposed_length", "package.length");
+            v["pad.exposed_length"] = 10;
+            v["leads.count_x"] = v["leads.count_y"] = 28;
+            Check(doc, "input.qfn.corner", true);
+            v["leads.count_y"] = 0;
+            v["pad.width"] = v["pad.exposed_width"] = 5;
+            var result = tests.GenerateResult(doc);
+            Assert(result.CanExport && result.Issues.Any(i => i.Code == "input.die.overhang" && i.Severity == IssueSeverity.Warning),
+                "an inactive side blocked export or a die overhang went unnoticed");
+        });
+
+        foreach (string family in new[] { "cbga_fc", "pbga_fc" })
+        {
+            tests.Case("relations", family + " regular bump spans and lid contact", () =>
+            {
+                var doc = Create(family);
+                var v = doc.Values;
+                v["bumps.array_type"] = "regular";
+                v["bumps.rows"] = 0;
+                v["bumps.columns"] = 16;
+                Check(doc, "input.range", true, "bumps.rows");
+                Check(doc, "input.bumps.span", true, "bumps.columns", "die.length");
+                v["bumps.rows"] = v["bumps.columns"] = 15;
+                v["cover.type"] = "lid";
+                v["stiffener.enabled"] = true;
+                v["stiffener.length"] = v["stiffener.width"] = 6;
+                v["stiffener.cavity_length"] = v["stiffener.cavity_width"] = 3;
+                v["stiffener.adhesive"] = 0;
+                Check(doc, "input.range", true, "stiffener.adhesive");
+                v["stiffener.adhesive"] = 0.1;
+                v["lid.length"] = v["lid.width"] = 3;
+                Check(doc, "input.lid.contact", true, "lid.width", "stiffener.cavity_width");
+                v["lid.width"] = 4;
+                Check(doc, "input.lid.partial", true);
+                tests.Generate(doc);
+                v["cover.type"] = "plate";
+                v["plate.length"] = 1;
+                Check(doc, "input.package.fit", true, "plate.length");
+            });
+
+            tests.Case("relations", family + " enabled slug requires its selected materials", () =>
+            {
+                var doc = tests.Create(tests.Catalog.Load(family), options: new JObject
+                    { ["cover.type"] = "encapsulant", ["slug.enabled"] = true, ["slug.adhesive_enabled"] = true });
+                doc.MaterialAssignments["group-slug"] = doc.MaterialAssignments["group-slug-adhesive"] = "";
+                Check(doc, "input.material.missing", true, "MaterialAssignments.group-slug");
+                Check(doc, "input.material.missing", true, "MaterialAssignments.group-slug-adhesive");
+                doc.Values["cover.type"] = "bare_die";
+                tests.Generate(doc);
+            });
+        }
 
         foreach (string family in new[] { "cbga_fc", "pbga_fc" })
             tests.Case("relations", family + " encapsulant footprint and flush height", () =>
@@ -87,6 +159,89 @@ static class InputRelationChecks
                     Check(doc, "input.sop.bend", false);
                 }
             });
+
+        foreach (string family in new[] { "pqfp", "sop" })
+            tests.Case("relations", family + " leadframe edges and thermal land contact", () =>
+            {
+                var doc = Create(family);
+                var v = doc.Values;
+                v["flag.downset"] = 1;
+                v[family == "sop" ? "leads.total" : "leads.count_x"] = 12;
+                Check(doc, "input.leadframe.downset", true);
+                Check(doc, "input.leadframe.span", true, "body.length");
+                v["flag.downset"] = 0;
+                v["thermal_land.enabled"] = true;
+                v["thermal_land.thickness"] = 0.05;
+                Check(doc, "input.thermal_land.contact", true);
+                v["flag.downset"] = v["leads.height"];
+                Check(doc, "input.thermal_land.contact", false);
+                v["body.thickness"] = 0.7;
+                Check(doc, "input.leadframe.height", true);
+            });
+
+        tests.Case("relations", "zero depth is the board surface and active build-ups require a material", () =>
+        {
+            var doc = Create("pbga_fc");
+            var v = doc.Values;
+            doc.MaterialAssignments["group-upper"] = "";
+            tests.Generate(doc);
+            v["upper.enabled"] = true;
+            v["upper.thickness"] = 0.1;
+            var layer = Layer(0, 0.15);
+            v["upper.layers"] = new JArray(layer);
+            Check(doc, "input.material.missing", true, "MaterialAssignments.group-upper");
+            Check(doc, "input.metal.build_up", true, "upper.layers[0].depth");
+            doc.MaterialAssignments["group-upper"] = "bt";
+            layer["thickness"] = 0.02;
+            layer["coverage"] = 150;
+            Check(doc, "input.range", true, "upper.layers[0].coverage");
+            layer["coverage"] = 100;
+            var model = tests.Generate(doc);
+            Near(model.Blocks.Single(b => b.Name == "uppertrace-0").Maximum.Z,
+                model.Blocks.Single(b => b.Name == "substrate").Maximum.Z, "surface row vanished");
+        });
+
+        tests.Case("relations", "wirebond mask, top trace and disconnect use actual opening sizes", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("pbga_wb"), options: new JObject { ["substrate.layers"] = "4-Layer" });
+            var v = doc.Values;
+            v["flag.length"] = 9;
+            v["vias.columns"] = 12;
+            v["vias.pitch"] = 1.32;
+            Check(doc, "input.flag.mask", true, "flag.length");
+            Check(doc, "input.via.disconnect", true, "metal.layers[2].disconnect", "vias.columns");
+            v["flag.length"] = 8.5;
+            Check(doc, "input.flag.trace", true);
+            v["flag.length"] = 8.44;
+            v["metal.layers"]![2]!["disconnect"] = false;
+            tests.Generate(doc);
+        });
+
+        tests.Case("relations", "Chip Array optional wires, actual die top and required hollow-via plating", () =>
+        {
+            var doc = Create("chip_array");
+            var v = doc.Values;
+            v["vias.plating"] = JValue.CreateNull();
+            v["encapsulant.thickness"] = 0.1;
+            v["bond_wire.extent_length"] = 6;
+            Check(doc, "input.required", true, "vias.plating");
+            Check(doc, "input.encapsulant.stack", true);
+            Check(doc, "input.package.fit", true, "bond_wire.extent_length");
+            v["vias.diameter"] = 0.1;
+            v["vias.plating"] = 0.12;
+            v["encapsulant.thickness"] = 0.35;
+            v["bond_wire.include"] = false;
+            v["bond_wire.auto_count"] = false;
+            v["bond_wire.total"] = 500;
+            v["bond_wire.diameter"] = "unused";
+            var plated = tests.Generate(doc);
+            Assert(!plated.Blocks.Any(b => b.StructureType == "bond_wire"), "disabled wires were generated");
+            v["vias.filled"] = true;
+            v["vias.plating"] = JValue.CreateNull();
+            var filled = tests.Generate(doc);
+            Near(plated.Materials["chip-array-via"].EffectiveConductivity.Z, filled.Materials["chip-array-via"].EffectiveConductivity.Z,
+                "plating that closes the bore must have the same cross section as a filled via");
+        });
 
         tests.Case("relations", "build-ups share the core with active through vias", () =>
         {

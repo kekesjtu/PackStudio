@@ -27,6 +27,12 @@ public static class Program
                 var vm = (Workspace)window.DataContext;
                 while (vm.IsBusy)
                     await Task.Delay(20);
+                if (args.Contains("diagnostics", StringComparer.OrdinalIgnoreCase))
+                {
+                    await WorkspaceChecks.DiagnosticsAsync(window, vm);
+                    await ParameterFormChecks.ValidationAsync(window, vm);
+                    return;
+                }
                 if (args.Contains("materials", StringComparer.OrdinalIgnoreCase))
                 {
                     await MaterialWindowChecks.Run(window, vm);
@@ -155,6 +161,7 @@ public static class Program
                 await ParameterFormChecks.ValidationAsync(window, vm);
                 if (!configurationOnly)
                 {
+                    await WorkspaceChecks.DiagnosticsAsync(window, vm);
                     WorkspaceChecks.Run(window, vm);
                     await MaterialWindowChecks.Run(window, vm);
                     await ViewportScaleChecks.Run(window);

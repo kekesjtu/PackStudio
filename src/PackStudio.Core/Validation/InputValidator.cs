@@ -114,12 +114,28 @@ public static class InputValidator
         {
             string group = selection["key"].Text(), path = "MaterialAssignments." + group;
             string label = selection["label"].Text("材料");
-            if (!document.MaterialAssignments.TryGetValue(group, out var id))
+            if (!document.MaterialAssignments.TryGetValue(group, out var id) ||
+                id.Length == 0 && RequiresMaterial(group, document))
                 issues.Add(ValidationIssue.Error("input.material.missing", ValidationStage.Input, $"{label}：请选择材料。", path));
             else if (!MaterialSelection.Allows(catalog, document, selection, id))
                 issues.Add(ValidationIssue.Error("input.material.reference", ValidationStage.Input, $"{label}：所选材料不存在或不适用于此处。", path));
         }
         foreach (string group in document.MaterialAssignments.Keys.Except(definition.MaterialSelections.Select(s => s["key"].Text())))
             issues.Add(ValidationIssue.Error("input.material.group", ValidationStage.Input, "存在未定义的材料选择。", "MaterialAssignments." + group));
+    }
+
+    static bool RequiresMaterial(string group, ProjectDocument document)
+    {
+        var values = document.Values;
+        bool slug = values["slug.enabled"].Flag() &&
+            (document.TemplateId == "pbga_wb" || values["cover.type"] is JValue { Value: "encapsulant" });
+        return group switch
+        {
+            "group-upper" => values["upper.enabled"].Flag(),
+            "group-lower" => values["lower.enabled"].Flag(),
+            "group-slug" => slug,
+            "group-slug-adhesive" => slug && values["slug.adhesive_enabled"].Flag(),
+            _ => false
+        };
     }
 }

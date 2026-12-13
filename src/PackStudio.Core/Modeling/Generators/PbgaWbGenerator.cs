@@ -2,6 +2,9 @@ namespace PackStudio.Core;
 
 public static class PbgaWbGenerator
 {
+    internal static double MaskOpening(double extent) => extent + 0.1;
+    internal static double DisconnectSpan(double count, double pitch, double diameter) => (count - 1) * pitch + 3 * diameter;
+
     public static PackageGeometry Generate(BuildContext c)
     {
         double l = c.N("package.length"), w = c.N("package.width"), baseZ = c.N("bga.height"), height = c.N("substrate.thickness"), top = baseZ + height;
@@ -21,7 +24,7 @@ public static class PbgaWbGenerator
         var outline = new Footprint(l, w);
         var grid = new Footprint(Math.Max(l, w), Math.Max(l, w));
         var cover = new Footprint(ml, mw);
-        return new(outline, grid, SolderBalls.Footprint(c), cover, c.Blocks.Max(b => b.Maximum.Z), false);
+        return new(outline, grid, SolderBalls.Footprint(c, outline), cover, c.Blocks.Max(b => b.Maximum.Z), false);
     }
 
     static void WirebondDetails(BuildContext c, List<MetalLayer> rows, double l, double w, double baseZ, double height, double extentX, double extentY, double d)
@@ -54,7 +57,8 @@ public static class PbgaWbGenerator
             for (int i = 0; i < rows.Count; i++)
                 if (rows[i].Row["disconnect"].Flag())
                 {
-                    double lx = (c.I("vias.columns") - 1) * c.N("vias.pitch") + 3 * c.N("vias.diameter"), ly = (c.I("vias.rows") - 1) * c.N("vias.pitch") + 3 * c.N("vias.diameter");
+                    double lx = DisconnectSpan(c.I("vias.columns"), c.N("vias.pitch"), c.N("vias.diameter"));
+                    double ly = DisconnectSpan(c.I("vias.rows"), c.N("vias.pitch"), c.N("vias.diameter"));
                     c.Center($"disconnect-{i}", "substrate", lx, ly, rows[i].Thickness, top - rows[i].End, matrix.Id, "via-disconnect");
                 }
 
@@ -62,7 +66,7 @@ public static class PbgaWbGenerator
         }
 
         c.Center("die-flag", "lead_frame", fl, fw, tt, top - tt, "wirebond-die-flag", "die-flag", derived: true);
-        c.Ring("solder-mask-outer", "solder_mask", l, w, extentX + 0.1, extentY + 0.1, top, mask, "solder-mask", "solder-mask");
+        c.Ring("solder-mask-outer", "solder_mask", l, w, MaskOpening(extentX), MaskOpening(extentY), top, mask, "solder-mask", "solder-mask");
         Covers.Slug(c, top, true);
     }
 }

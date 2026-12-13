@@ -21,6 +21,76 @@ static class WorkspaceChecks
         if (!success) throw new Exception(message);
     }
 
+    public static async Task DiagnosticsAsync(MainWindow window, Workspace workspace)
+    {
+        var panel = Find<IssuePanel>(window, "Diagnostics");
+        var toggle = (Button)panel.FindName("IssuesToggle");
+        var list = (ListBox)panel.FindName("IssuesList");
+        var surface = (Grid)panel.FindName("Surface");
+        workspace.Select("bare_die");
+        await workspace.GenerateAsync();
+        Require(workspace.CanExport && panel.Visibility == Visibility.Collapsed, "empty issue panel is visible");
+        workspace.Select("qfn");
+        await workspace.GenerateAsync();
+        window.UpdateLayout();
+        Find<HelixViewport3D>(window, "Viewport").ZoomExtents(0);
+        Require(surface.HorizontalAlignment == HorizontalAlignment.Right && panel.VerticalAlignment == VerticalAlignment.Top,
+            "diagnostics must stay at top right");
+        Require(panel.IsVisible && !list.IsVisible && AutomationProperties.GetName(toggle) == $"重叠 {workspace.Issues.Count}",
+            "overlaps must start collapsed and must not count twice");
+        NewPackageChecks.Capture(window, "warnings-collapsed.png");
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.UpdateLayout();
+        Require(list.IsVisible && list.IsHitTestVisible && list.Items.Count == workspace.Issues.Count, "overlap list did not expand");
+        list.SelectedIndex = 0;
+        Require(workspace.Selected.SetEquals(workspace.Issues[0].EntityIds), "overlap did not select its blocks");
+        var names = Descendants(list).OfType<TextBlock>().Select(t => t.Text).ToHashSet();
+        Require(workspace.Model!.Blocks.Where(b => workspace.Selected.Contains(b.Id)).All(b => names.Contains(b.Name)),
+            "overlap pair is missing a block name");
+        NewPackageChecks.Capture(window, "warnings-expanded.png");
+        list.ScrollIntoView(list.Items[^1]);
+        window.UpdateLayout();
+        Require(list.ItemContainerGenerator.ContainerFromIndex(list.Items.Count - 1) != null, "last overlap is unreachable");
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(!list.IsVisible, "overlap list did not collapse");
+
+        var form = new ParameterForm(workspace);
+        form.Fields.Single(f => f.Key == "pad.length").TextValue = "5";
+        form.Fields.Single(f => f.Key == "pad.exposed_length").TextValue = "5";
+        Require(!panel.IsVisible, "stale issues were not cleared");
+        await workspace.GenerateAsync();
+        Require(workspace.CanExport && AutomationProperties.GetName(toggle).StartsWith("警告 1，重叠 "), "warning and overlap counts");
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        NewPackageChecks.Capture(window, "warnings-mixed.png");
+        Require(list.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem { IsVisible: true },
+            "fresh warnings were hidden below the previous scroll position");
+        form.Fields.Single(f => f.Key == "leads.thickness").TextValue = "0.1";
+        form.Fields.Single(f => f.Key == "encapsulant.thickness").TextValue = "0.25";
+        await workspace.GenerateAsync();
+        Require(list.IsVisible && !workspace.CanExport && AutomationProperties.GetName(toggle) == "错误 2，警告 1", "error grouping and auto expand");
+        list.SelectedIndex = 0;
+        Require(list.SelectedValue is ValidationIssue { Severity: IssueSeverity.Error }, "an error should come first");
+        NewPackageChecks.Capture(window, "warnings-errors.png");
+        double width = window.Width;
+        window.Width = window.MinWidth;
+        window.UpdateLayout();
+        Require(surface.ActualWidth <= panel.ActualWidth + 1, "diagnostics wider than the model viewport");
+        NewPackageChecks.Capture(window, "warnings-narrow.png");
+        window.Width = width;
+        workspace.Select("pbga_fc");
+        workspace.Document.Values["upper.enabled"] = true;
+        workspace.Document.Values["upper.thickness"] = 0.1;
+        workspace.Document.MaterialAssignments["group-upper"] = "";
+        await workspace.GenerateAsync();
+        list.SelectedIndex = 0;
+        window.UpdateLayout();
+        Require(Find<ListBox>(window, "StepList").SelectedValue?.ToString() == "upper_built_up",
+            "material issue did not locate the build-up step");
+        workspace.Select("qfn");
+        await workspace.GenerateAsync();
+        Console.WriteLine("PASS diagnostics counts, overlay layout, selection and export");
+    }
+
     public static void Run(MainWindow window, Workspace workspace)
     {
         var viewport = Find<HelixViewport3D>(window, "Viewport");
@@ -33,30 +103,6 @@ static class WorkspaceChecks
             viewport.CoordinateSystemHorizontalPosition == HorizontalAlignment.Right &&
             viewport.CoordinateSystemVerticalPosition == VerticalAlignment.Bottom, "viewport controls and orientation");
 
-        var warning = Find<Border>(window, "WarningsPanel");
-        var text = Find<TextBlock>(window, "WarningsText");
-        Require(Find<ListBox>(window, "IssuesList").IsHitTestVisible, "issue list cannot receive clicks");
-        Require(warning.HorizontalAlignment == HorizontalAlignment.Right && warning.VerticalAlignment == VerticalAlignment.Top,
-            "warnings must be at top right");
-        string savedText = text.Text;
-        text.Text = "";
-        window.UpdateLayout();
-        Require(warning.Visibility == Visibility.Collapsed, "empty warning box should disappear");
-        text.Text = savedText;
-        window.UpdateLayout();
-        Require(savedText.Length > 0 && warning.Visibility == Visibility.Visible, "overlap warning disappeared");
-        var toggle = Find<Button>(window, "IssuesToggle");
-        var issues = Find<ListBox>(window, "IssuesList");
-        Require(issues.Visibility == Visibility.Collapsed && text.Text.Contains("点击展开"),
-            "overlap-only warnings must start collapsed");
-        NewPackageChecks.Capture(window, "warnings-collapsed.png");
-        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        window.UpdateLayout();
-        Require(issues.Visibility == Visibility.Visible && text.Text.Contains("点击定位"), "warnings did not expand");
-        NewPackageChecks.Capture(window, "warnings-expanded.png");
-        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        window.UpdateLayout();
-        Require(issues.Visibility == Visibility.Collapsed, "warnings did not collapse again");
         Require(Find<StatusBar>(window, "OperationStatusBar").Items.Count == 1, "units legend remains");
 
         var grid = Find<Grid>(window, "WorkspaceGrid");

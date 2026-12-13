@@ -4,13 +4,12 @@ namespace PackStudio.Core;
 
 internal static class ViaInputRules
 {
-    public static void Validate(InputChecks c, bool filled = false, string? board = null)
+    public static void Validate(InputChecks c, string? board = null)
     {
         if (!c.B("vias.enabled")) return;
         c.Check(c.N("vias.diameter") > c.N("vias.pitch"), "input.via.pitch", "通孔直径不能大于节距。", "vias.diameter", "vias.pitch");
-        if (!filled)
-            c.Check(c.N("vias.plating") <= 0 || c.N("vias.plating") > c.N("vias.diameter") / 2,
-                "input.via.plating", "通孔镀层厚度不超过孔半径。", "vias.plating", "vias.diameter");
+        c.Check(c.N("vias.plating") > c.N("vias.diameter") / 2,
+            "input.via.plating", "通孔镀层厚度不超过孔半径。", "vias.plating", "vias.diameter");
         if (board == null) return;
         double rows = c.N("vias.rows"), columns = c.N("vias.columns"), pitch = c.N("vias.pitch"), diameter = c.N("vias.diameter");
         if (c.B("vias.removal_enabled") && !ArrayInputRules.ValidateCells(c, "vias.omitted_cells",

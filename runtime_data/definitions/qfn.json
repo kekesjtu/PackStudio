@@ -162,6 +162,9 @@
     },
     {
       "key": "leads.pitch_x",
+      "requires_positive": [
+        "leads.count_x"
+      ],
       "unit": "mm",
       "type": "number",
       "step": "lead_solder_interconnect",
@@ -235,6 +238,9 @@
     },
     {
       "key": "bond_wire.length_x",
+      "requires_positive": [
+        "leads.count_y"
+      ],
       "unit": "mm",
       "type": "number",
       "step": "bond_wires",
@@ -245,6 +251,9 @@
     },
     {
       "key": "bond_wire.length_y",
+      "requires_positive": [
+        "leads.count_x"
+      ],
       "unit": "mm",
       "type": "number",
       "step": "bond_wires",
