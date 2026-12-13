@@ -9,5 +9,8 @@
   "validation_scope": "native export, XSD and DES readback",
   "target_readback": {
     "k_mold": "Copper (Pure)"
-  }
+  },
+  "absent_cuboids": [
+    "mold"
+  ]
 }

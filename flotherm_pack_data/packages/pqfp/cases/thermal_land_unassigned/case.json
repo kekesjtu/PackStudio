@@ -1,0 +1,21 @@
+{
+  "template": "pqfp",
+  "id": "packages/pqfp/cases/thermal_land_unassigned",
+  "origin": "resweep",
+  "commands": [
+    "<new_package package_type=\"pqfp\">\n        <new_value new_value=\"PQFP\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"actualDie\" property_name=\"dieType\" />\n        <new_value new_value=\"false\" property_name=\"exposedPad\" />\n        <new_value new_value=\"lqfp\" property_name=\"pqfpPackageType\" />\n        <new_value new_value=\"LQFP_32_7X7mm\" property_name=\"lqfpJedecFootprint\" />\n    </new_package>",
+    "<modify_component name=\"thermalLandAndSolder\" new_value=\"true\" property_name=\"includeThermalLandAndSolder\" />",
+    "<modify_component name=\"thermalLandAndSolder\" new_value=\"0.05\" property_name=\"landThickness\" />"
+  ],
+  "metadata": {
+    "kind": "case",
+    "expected_des": {
+      "landsolder": "CHECKED",
+      "k_land": "",
+      "k_sd": ""
+    },
+    "purpose": "核对未指定热焊盘和焊料材料时的导出行为。",
+    "key_inputs": "启用热焊盘及焊料，landThickness 为 0.05 mm，保留空选材。",
+    "observation": "k_land 和 k_sd 均为空，仍生成 land 和 solder 块。"
+  }
+}

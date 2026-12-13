@@ -44,6 +44,12 @@
         </grid_constraints>
         <materials>
             <isotropic_material_att>
+                <name>Copper (Pure)</name>
+                <density>8930</density>
+                <specific_heat>385</specific_heat>
+                <conductivity>385</conductivity>
+            </isotropic_material_att>
+            <isotropic_material_att>
                 <name>DieAttach-84-1LMIS</name>
                 <density>1</density>
                 <specific_heat>1</specific_heat>
@@ -95,6 +101,12 @@
                 <coeff>-0.41999999999999998</coeff>
                 <tref>373.14999999999998</tref>
             </temperature_dependant_material_att>
+            <isotropic_material_att>
+                <name>Solder (Sn63/Pb37)</name>
+                <density>8400</density>
+                <specific_heat>150</specific_heat>
+                <conductivity>50.899999999999999</conductivity>
+            </isotropic_material_att>
             <orthotropic_material_att>
                 <name>bondwire1</name>
                 <density>5028.5912699240189</density>
@@ -637,6 +649,7 @@
                 <y>-0.00147</y>
                 <z>0</z>
             </position>
+            <material>Solder (Sn63/Pb37)</material>
         </cuboid>
         <cuboid>
             <name>land</name>
@@ -650,6 +663,7 @@
                 <y>-0.00147</y>
                 <z>-5.0000000000000002e-05</z>
             </position>
+            <material>Copper (Pure)</material>
         </cuboid>
         <assembly>
             <name>tie_bars</name>

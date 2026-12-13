@@ -774,6 +774,72 @@
             </geometry>
         </assembly>
         <assembly>
+            <name>Center_SBall</name>
+            <position>
+                <x>0</x>
+                <y>0</y>
+                <z>0</z>
+            </position>
+            <geometry>
+                <cuboid>
+                    <name>center_sball_1_1</name>
+                    <size>
+                        <x>0.00040766438570826867</x>
+                        <y>0.00040766438570826867</y>
+                        <z>0.00040000000000000002</z>
+                    </size>
+                    <position>
+                        <x>-0.00060383219285413436</x>
+                        <y>-0.00060383219285413436</y>
+                        <z>0</z>
+                    </position>
+                    <material>Solder (Sn63/Pb37)</material>
+                </cuboid>
+                <cuboid>
+                    <name>center_sball_1_2</name>
+                    <size>
+                        <x>0.00040766438570826867</x>
+                        <y>0.00040766438570826867</y>
+                        <z>0.00040000000000000002</z>
+                    </size>
+                    <position>
+                        <x>-0.00060383219285413436</x>
+                        <y>0.00019616780714586568</y>
+                        <z>0</z>
+                    </position>
+                    <material>Solder (Sn63/Pb37)</material>
+                </cuboid>
+                <cuboid>
+                    <name>center_sball_2_1</name>
+                    <size>
+                        <x>0.00040766438570826867</x>
+                        <y>0.00040766438570826867</y>
+                        <z>0.00040000000000000002</z>
+                    </size>
+                    <position>
+                        <x>0.00019616780714586568</x>
+                        <y>-0.00060383219285413436</y>
+                        <z>0</z>
+                    </position>
+                    <material>Solder (Sn63/Pb37)</material>
+                </cuboid>
+                <cuboid>
+                    <name>center_sball_2_2</name>
+                    <size>
+                        <x>0.00040766438570826867</x>
+                        <y>0.00040766438570826867</y>
+                        <z>0.00040000000000000002</z>
+                    </size>
+                    <position>
+                        <x>0.00019616780714586568</x>
+                        <y>0.00019616780714586568</y>
+                        <z>0</z>
+                    </position>
+                    <material>Solder (Sn63/Pb37)</material>
+                </cuboid>
+            </geometry>
+        </assembly>
+        <assembly>
             <name>Thermal_Via</name>
             <position>
                 <x>0</x>

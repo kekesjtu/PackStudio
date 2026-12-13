@@ -56,6 +56,12 @@
                 <conductivity>6.6548962410187267</conductivity>
             </isotropic_material_att>
             <isotropic_material_att>
+                <name>Copper (Pure)</name>
+                <density>8930</density>
+                <specific_heat>385</specific_heat>
+                <conductivity>385</conductivity>
+            </isotropic_material_att>
+            <isotropic_material_att>
                 <name>Epoxy Overmold (Typical)</name>
                 <density>1820</density>
                 <specific_heat>882</specific_heat>
@@ -171,6 +177,7 @@
                         <y>-0.00088622692545275799</y>
                         <z>0.0023499999999999997</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_h1</name>
@@ -184,6 +191,7 @@
                         <y>-0.002</y>
                         <z>0.0022499999999999998</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_h2</name>
@@ -197,6 +205,7 @@
                         <y>-0.002</y>
                         <z>0.0022499999999999998</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_h3</name>
@@ -210,6 +219,7 @@
                         <y>-0.002</y>
                         <z>0.0022499999999999998</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_h4</name>
@@ -223,6 +233,7 @@
                         <y>0.0008862269254527581</y>
                         <z>0.0022499999999999998</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_v1</name>
@@ -236,6 +247,7 @@
                         <y>-0.002</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_v2</name>
@@ -249,6 +261,7 @@
                         <y>-0.002</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_v3</name>
@@ -262,6 +275,7 @@
                         <y>-0.002</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_v4</name>
@@ -275,6 +289,7 @@
                         <y>0.0015999999999999999</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_foot_right</name>
@@ -288,6 +303,7 @@
                         <y>-0.002</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_foot_left</name>
@@ -301,6 +317,7 @@
                         <y>-0.002</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_foot_upper</name>
@@ -314,6 +331,7 @@
                         <y>0.002</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
                 <cuboid>
                     <name>slug_foot_lower</name>
@@ -327,6 +345,7 @@
                         <y>-0.0022500000000000003</y>
                         <z>0.00175</z>
                     </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
             </geometry>
         </assembly>

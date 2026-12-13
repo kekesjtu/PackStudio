@@ -6,7 +6,6 @@
     "<new_package package_type=\"Die\">\n        <new_value new_value=\"Die\" property_name=\"designName\" />\n    </new_package>",
     "<modify_component name=\"die\" new_value=\"false\" property_name=\"flippedDie\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "boolean_option",
     "target": {
@@ -16,6 +15,9 @@
       "baseline": false,
       "value": false
     },
-    "comparison_baseline": "packages/bare_die/baselines/default"
+    "comparison_baseline": "packages/bare_die/baselines/default",
+    "readback_keys": [
+      "flip"
+    ]
   }
 }

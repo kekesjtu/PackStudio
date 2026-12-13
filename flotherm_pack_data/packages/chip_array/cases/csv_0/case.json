@@ -5,8 +5,15 @@
   "commands": [
     "<load_des filename=\"input.des\" />"
   ],
-  "request": null,
   "metadata": {
-    "kind": "case"
+    "kind": "case",
+    "purpose": "核对自定义焊球表与规则阵列的优先关系。",
+    "key_inputs": "启用 csvBGA、中心球和交错排列，.var2 为空。",
+    "observation": "未生成焊球块，未回退到规则阵列。",
+    "expected_des": {
+      "csvBGA": "CHECKED",
+      "central_balls": "CHECKED",
+      "staggered_matrix": "CHECKED"
+    }
   }
 }

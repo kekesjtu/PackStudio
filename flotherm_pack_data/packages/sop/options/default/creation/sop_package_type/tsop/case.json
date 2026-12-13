@@ -5,7 +5,6 @@
   "commands": [
     "<new_package package_type=\"tsop_conv\">\n        <new_value new_value=\"SOP\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"actualDie\" property_name=\"dieType\" />\n        <new_value new_value=\"false\" property_name=\"exposedPad\" />\n        <new_value new_value=\"tsop\" property_name=\"sopPackageType\" />\n        <new_value new_value=\"TSOP_20_7_6x17_1\" property_name=\"tsopJedecFootprint\" />\n    </new_package>"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -16,6 +15,27 @@
       "value": "tsop"
     },
     "comparison_baseline": "packages/sop/baselines/default",
-    "expected_outcome": "semantic_change"
+    "expected_outcome": "semantic_change",
+    "readback_keys": [
+      "A2",
+      "ddf",
+      "tl",
+      "N",
+      "Wd",
+      "D1",
+      "g1",
+      "tf",
+      "Wf",
+      "Ld",
+      "D",
+      "hl",
+      "Lft",
+      "E1",
+      "E",
+      "Lbw",
+      "A1",
+      "Lf",
+      "MT"
+    ]
   }
 }

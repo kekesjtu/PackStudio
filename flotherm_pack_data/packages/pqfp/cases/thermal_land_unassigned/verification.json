@@ -1,0 +1,15 @@
+{
+  "template": "pqfp",
+  "point": "packages/pqfp/cases/thermal_land_unassigned",
+  "status": "passed",
+  "script_xsd": "passed",
+  "floxml_xsd": "passed",
+  "provenance": "passed",
+  "des_parameter_count": 49,
+  "validation_scope": "native export, XSD and DES readback",
+  "des_assertions": {
+    "landsolder": "CHECKED",
+    "k_land": "",
+    "k_sd": ""
+  }
+}

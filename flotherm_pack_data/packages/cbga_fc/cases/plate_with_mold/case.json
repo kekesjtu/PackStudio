@@ -1,0 +1,21 @@
+{
+  "template": "cbga_fc",
+  "id": "packages/cbga_fc/cases/plate_with_mold",
+  "origin": "resweep",
+  "commands": [
+    "<load_des filename=\"input.des\" />"
+  ],
+  "metadata": {
+    "kind": "case",
+    "expected_des": {
+      "radio_mold": "1",
+      "k_mold": "Epoxy Overmold (Typical)"
+    },
+    "absent_cuboids": [
+      "mold"
+    ],
+    "purpose": "核对均热板下模塑料开关的保存和导出行为。",
+    "key_inputs": "由 input.des 载入均热板，radio_mold=1，k_mold=Epoxy Overmold (Typical)。",
+    "observation": "DES 保留开关和材料，FloXML 未生成名为 mold 的块。此样本同时作为开关及选材的对照。"
+  }
+}

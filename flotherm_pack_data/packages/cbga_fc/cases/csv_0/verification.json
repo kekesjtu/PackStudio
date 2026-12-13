@@ -6,5 +6,10 @@
   "floxml_xsd": "passed",
   "provenance": "passed",
   "des_parameter_count": 65,
-  "validation_scope": "native export, XSD and DES readback"
+  "validation_scope": "native export, XSD and DES readback",
+  "des_assertions": {
+    "csvBGA": "CHECKED",
+    "central_balls": "CHECKED",
+    "staggered_matrix": "CHECKED"
+  }
 }

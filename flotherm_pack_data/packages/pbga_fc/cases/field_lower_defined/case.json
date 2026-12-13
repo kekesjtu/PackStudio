@@ -10,10 +10,15 @@
     "<modify_component name=\"lowerBuiltUpRegion\" new_value=\"49\" property_name=\"totalNumberOfMicroViasNb2\" />",
     "<modify_component name=\"lowerBuiltUpRegion\" new_value=\"0.1\" property_name=\"viaDiameterDvb2\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "field_correspondence",
-    "validation_scope": "native property assignment, DES readback and FloXML; no public-model claim",
-    "activation_scenario": "lower-defined"
+    "activation_scenario": "lower-defined",
+    "purpose": "核对下增层与微孔的独立激活条件。",
+    "key_inputs": "下增层厚度 0.1 mm，介质为 BT，微孔计数为 49，直径 0.1 mm。",
+    "observation": "生成下增层块，同时生成 microvias2 等效块。",
+    "expected_des": {
+      "kb2": "BT",
+      "Nb2": "49"
+    }
   }
 }

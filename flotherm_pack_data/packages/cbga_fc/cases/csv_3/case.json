@@ -5,8 +5,15 @@
   "commands": [
     "<load_des filename=\"input.des\" />"
   ],
-  "request": null,
   "metadata": {
-    "kind": "case"
+    "kind": "case",
+    "purpose": "核对重复坐标的焊球记录是否合并。",
+    "key_inputs": "启用 csvBGA，.var2 含 A、B、C 三行，B 和 C 的坐标相同。",
+    "observation": "A、B、C 各自生成焊球块，B 和 C 的位置重合。",
+    "expected_des": {
+      "csvBGA": "CHECKED",
+      "central_balls": "CHECKED",
+      "staggered_matrix": "CHECKED"
+    }
   }
 }

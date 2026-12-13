@@ -7,8 +7,14 @@
     "<modify_component_table_row name=\"metalLayers\" property_name=\"metalLayersTable\" row=\"0\" column=\"1\" new_value=\"0.01\" />",
     "<modify_component_table_row name=\"metalLayers\" property_name=\"metalLayersTable\" row=\"5\" column=\"1\" new_value=\"0.04\" />"
   ],
-  "request": null,
   "metadata": {
-    "kind": "case"
+    "kind": "case",
+    "purpose": "核对上下铜厚不同时通孔下端与底铜的位置关系。",
+    "key_inputs": "2 层基板，顶铜厚 0.01 mm，底铜厚 0.04 mm。",
+    "observation": "通孔下端 Z 为 0.61 mm，底铜顶面 Z 为 0.64 mm，两者相差 0.03 mm。",
+    "expected_des": {
+      "tz1": "0.01",
+      "tz6": "0.04"
+    }
   }
 }

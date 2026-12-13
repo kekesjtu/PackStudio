@@ -5,8 +5,15 @@
   "commands": [
     "<load_des filename=\"input.des\" />"
   ],
-  "request": null,
   "metadata": {
-    "kind": "case"
+    "kind": "case",
+    "purpose": "观察偶数行交错排列的焊球数量。",
+    "key_inputs": "5 列 4 行，启用交错排列并使用离散焊球。",
+    "observation": "导出 10 个独立焊球块。",
+    "expected_des": {
+      "MD": "5",
+      "ME": "4",
+      "staggered_matrix": "CHECKED"
+    }
   }
 }

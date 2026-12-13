@@ -5,7 +5,13 @@ import shutil
 from xml.etree import ElementTree as ET
 
 from tools.floscript.runner import replay
-from tools.pack_sweep.artifacts import dump, point_payload, write_indexes, write_point
+from tools.pack_sweep.artifacts import (
+    dump,
+    point_payload,
+    write_indexes,
+    write_point,
+    write_verification,
+)
 from tools.pack_sweep.catalog import Point
 from tools.pack_sweep.publish import publish
 from tools.pack_sweep.screenshots import preserve_screenshots
@@ -75,8 +81,7 @@ def reusable(relative, point, directory, installation):
     existing = json.loads((directory / "case.json").read_text(encoding="utf-8"))
     if existing != point_payload(point, relative):
         raise ValueError(f"staged sample input differs: {relative}")
-    report = validate_point(directory, installation)
-    dump(directory / "verification.json", report)
+    validate_point(directory, installation)
     return True
 
 
@@ -104,8 +109,7 @@ def execute_points(samples, stage, work, installation, batch_size, timeout):
             write_point(
                 point, destination, runtime, case["id"], run, installation, sample_id=relative,
             )
-            report = validate_point(destination, installation)
-            dump(destination / "verification.json", report)
+            validate_point(destination, installation)
         print(f"Validated {start + len(batch)}/{len(pending)} pending points", flush=True)
 
 
@@ -137,9 +141,9 @@ def rebuild(source, output, work, installation, packages=None, batch_size=64, ti
     shutil.copy2(source / "README.md", stage / "README.md")
     write_indexes(stage, samples)
     report = validate_tree(stage, installation)
-    dump(stage / "verification.json", report)
+    write_verification(stage, report)
     if report["status"] != "passed":
-        raise ValueError(f"parameter coverage is incomplete: {stage / 'verification.json'}")
+        raise ValueError(f"sample coverage is incomplete: {stage / 'verification.json'}")
     backup = publish(stage, output, work)
     return {
         "status": report["status"], "point_count": len(samples),

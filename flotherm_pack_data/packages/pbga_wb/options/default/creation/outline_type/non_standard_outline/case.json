@@ -52,7 +52,6 @@
     "<modify_component name=\"modelingOptions\" new_value=\"orthotropicCuboid\" property_name=\"modelBondWiresAs\" />",
     "<modify_component name=\"modelingOptions\" new_value=\"fine\" property_name=\"gridDensity\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "comparison_baseline": "packages/pbga_wb/baselines/default",
@@ -62,6 +61,12 @@
       "baseline": "standardOutline",
       "value": "nonStandardOutline"
     },
-    "prerequisites": "Explicit custom-outline dimensions and materials."
+    "prerequisites": "Explicit custom-outline dimensions and materials.",
+    "readback_keys": [
+      "coverage6",
+      "tz6",
+      "coverage1",
+      "tz1"
+    ]
   }
 }

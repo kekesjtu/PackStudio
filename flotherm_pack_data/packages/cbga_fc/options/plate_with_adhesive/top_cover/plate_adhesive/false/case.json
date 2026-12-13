@@ -1,0 +1,27 @@
+{
+  "template": "cbga_fc",
+  "id": "packages/cbga_fc/options/plate_with_adhesive/top_cover/plate_adhesive/false",
+  "origin": "resweep",
+  "commands": [
+    "<load_des filename=\"input.des\" />"
+  ],
+  "metadata": {
+    "kind": "boolean_option",
+    "comparison_baseline": "packages/cbga_fc/baselines/plate_with_adhesive",
+    "des_key": "p_adhessive",
+    "des_value": "UNCHECKED",
+    "target": {
+      "component": "topCover",
+      "property": "plateAdhesive",
+      "baseline": true,
+      "value": false
+    },
+    "expected_des": {
+      "p_adhessive": "UNCHECKED"
+    },
+    "expected_des_changes": {
+      "p_adhessive": "UNCHECKED"
+    },
+    "expected_outcome": "semantic_change"
+  }
+}

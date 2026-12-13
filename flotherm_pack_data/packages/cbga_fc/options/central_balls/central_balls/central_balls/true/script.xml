@@ -6,9 +6,9 @@
         <new_value new_value="CBGAFC_49_6X6mm" property_name="jedecFootprint" />
         <new_value new_value="bareDie" property_name="topCover" />
     </new_package>
-    <modify_component name="centralBalls" new_value="2" property_name="numberCentralRowsMDp" />
-    <modify_component name="centralBalls" new_value="2" property_name="numberCentralRowsMEp" />
     <modify_component name="centralBalls" new_value="true" property_name="centralBalls" />
+    <modify_component name="centralBalls" new_value="2" property_name="numberCentralRowsMEp" />
+    <modify_component name="centralBalls" new_value="2" property_name="numberCentralRowsMDp" />
     <save_des filename="model.des" />
     <export_floxml filename="model.xml" />
     <quit />

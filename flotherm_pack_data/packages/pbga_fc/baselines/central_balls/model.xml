@@ -71,6 +71,13 @@
                 <in_plane_conductivity>20</in_plane_conductivity>
                 <normal_conductivity>4</normal_conductivity>
             </biaxial_material_att>
+            <biaxial_material_att>
+                <name>centerSolder</name>
+                <density>3904.3758444447312</density>
+                <specific_heat>150.13645259111036</specific_heat>
+                <in_plane_conductivity>0.026100000000000002</in_plane_conductivity>
+                <normal_conductivity>23.668861908204406</normal_conductivity>
+            </biaxial_material_att>
         </materials>
         <sources>
             <source_att>
@@ -206,6 +213,30 @@
                         <z>0</z>
                     </position>
                     <material>Solder_ball</material>
+                </cuboid>
+            </geometry>
+        </assembly>
+        <assembly>
+            <name>Center_SBall</name>
+            <position>
+                <x>0</x>
+                <y>0</y>
+                <z>0</z>
+            </position>
+            <geometry>
+                <cuboid>
+                    <name>center_sball</name>
+                    <size>
+                        <x>0.0012999999999999999</x>
+                        <y>0.0012999999999999999</y>
+                        <z>0.00040000000000000002</z>
+                    </size>
+                    <position>
+                        <x>-0.00064999999999999997</x>
+                        <y>-0.00064999999999999997</y>
+                        <z>0</z>
+                    </position>
+                    <material>centerSolder</material>
                 </cuboid>
             </geometry>
         </assembly>

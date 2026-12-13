@@ -307,9 +307,9 @@
                     <material>Trace0</material>
                 </cuboid>
                 <cuboid>
-                    <name>bottom_trace</name>
+                    <name>bot_trace1</name>
                     <size>
-                        <x>0.014999999999999999</x>
+                        <x>0.0049999999999999992</x>
                         <y>0.014999999999999999</y>
                         <z>1.7999999999999997e-05</z>
                     </size>
@@ -319,6 +319,62 @@
                         <z>0.00059999999999999995</z>
                     </position>
                     <material>Trace5</material>
+                </cuboid>
+                <cuboid>
+                    <name>bot_trace2</name>
+                    <size>
+                        <x>0.0049999999999999992</x>
+                        <y>0.014999999999999999</y>
+                        <z>1.7999999999999997e-05</z>
+                    </size>
+                    <position>
+                        <x>0.0025000000000000005</x>
+                        <y>-0.0074999999999999997</y>
+                        <z>0.00059999999999999995</z>
+                    </position>
+                    <material>Trace5</material>
+                </cuboid>
+                <cuboid>
+                    <name>bot_trace3</name>
+                    <size>
+                        <x>0.0050000000000000001</x>
+                        <y>0.0049999999999999992</y>
+                        <z>1.7999999999999997e-05</z>
+                    </size>
+                    <position>
+                        <x>-0.0025000000000000001</x>
+                        <y>-0.0074999999999999997</y>
+                        <z>0.00059999999999999995</z>
+                    </position>
+                    <material>Trace5</material>
+                </cuboid>
+                <cuboid>
+                    <name>bot_trace4</name>
+                    <size>
+                        <x>0.0050000000000000001</x>
+                        <y>0.0049999999999999992</y>
+                        <z>1.7999999999999997e-05</z>
+                    </size>
+                    <position>
+                        <x>-0.0025000000000000001</x>
+                        <y>0.0025000000000000005</y>
+                        <z>0.00059999999999999995</z>
+                    </position>
+                    <material>Trace5</material>
+                </cuboid>
+                <cuboid>
+                    <name>back_spreader</name>
+                    <size>
+                        <x>0.0080000000000000002</x>
+                        <y>0.0080000000000000002</y>
+                        <z>0.00050000000000000001</z>
+                    </size>
+                    <position>
+                        <x>-0.0040000000000000001</x>
+                        <y>-0.0040000000000000001</y>
+                        <z>0.00059999999999999995</z>
+                    </position>
+                    <material>Copper (Pure)</material>
                 </cuboid>
             </geometry>
         </assembly>

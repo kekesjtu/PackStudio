@@ -5,8 +5,17 @@
   "commands": [
     "<load_des filename=\"input.des\" />"
   ],
-  "request": null,
   "metadata": {
-    "kind": "case"
+    "kind": "case",
+    "purpose": "区分顶铜厚度、内铜厚度和深度对首个内层铜块定位的影响。",
+    "key_inputs": "顶铜厚 0.018 mm，内铜厚 0.036 mm，首层深度 0.2 mm，启用首层通孔断开。",
+    "observation": "trace_1 的局部底面 Z 为 0.924 mm，块厚 0.036 mm。",
+    "expected_des": {
+      "tz1": "0.018",
+      "tz2": "0.036",
+      "z2": "0.2",
+      "via_con2": "CHECKED",
+      "via_con3": "UNCHECKED"
+    }
   }
 }

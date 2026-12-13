@@ -6,7 +6,6 @@
     "<new_package package_type=\"pqfp\">\n        <new_value new_value=\"PQFP\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"actualDie\" property_name=\"dieType\" />\n        <new_value new_value=\"false\" property_name=\"exposedPad\" />\n        <new_value new_value=\"lqfp\" property_name=\"pqfpPackageType\" />\n        <new_value new_value=\"LQFP_32_7X7mm\" property_name=\"lqfpJedecFootprint\" />\n    </new_package>",
     "<modify_component name=\"die\" new_value=\"true\" property_name=\"nonUniformDieHeat\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "boolean_option",
     "target": {
@@ -17,6 +16,9 @@
       "value": true
     },
     "comparison_baseline": "packages/pqfp/baselines/default",
-    "expected_outcome": "semantic_change"
+    "expected_outcome": "semantic_change",
+    "readback_keys": [
+      "mDieheat"
+    ]
   }
 }

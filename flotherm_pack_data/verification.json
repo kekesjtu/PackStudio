@@ -1,11 +1,11 @@
 {
   "status": "passed",
-  "point_count": 2097,
+  "point_count": 2078,
   "screenshot_count": 0,
   "categories": {
     "materials": 131,
-    "baselines": 81,
-    "cases": 47,
+    "baselines": 54,
+    "cases": 55,
     "options": 556,
     "parameters": 939,
     "presets": 343
@@ -1743,7 +1743,10 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 18,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "radio_die": "2"
+      }
     },
     {
       "template": "bare_die",
@@ -2444,27 +2447,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/bump_layout",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 65,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
       "point": "packages/cbga_fc/baselines/central_balls",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 65,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/central_balls_enabled",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -2494,42 +2477,22 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/depopulation_ready",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 65,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
       "point": "packages/cbga_fc/baselines/encapsulant",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/encapsulant_creation",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/encapsulant_dimensions",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
       "des_parameter_count": 63,
+      "validation_scope": "native export, XSD and DES readback"
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/baselines/encapsulant_with_bonded_slug",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
       "validation_scope": "native export, XSD and DES readback"
     },
     {
@@ -2540,31 +2503,15 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/encapsulant_with_slug_with_adhesive",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "k_sl": "Copper (Pure)",
+        "slug": "CHECKED"
+      }
     },
     {
       "template": "cbga_fc",
       "point": "packages/cbga_fc/baselines/lid",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 68,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/lid_dimensions",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -2604,16 +2551,6 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/baselines/plate_with_mold",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 63,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
       "point": "packages/cbga_fc/baselines/regular_bumps",
       "status": "passed",
       "script_xsd": "passed",
@@ -2630,7 +2567,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 65,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "csvBGA": "CHECKED",
+        "central_balls": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "cbga_fc",
@@ -2640,7 +2582,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 65,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "csvBGA": "CHECKED",
+        "central_balls": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "cbga_fc",
@@ -2650,7 +2597,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 63,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "4",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "cbga_fc",
@@ -2660,7 +2612,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 65,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "5",
+        "depop_center": "UNCHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "cbga_fc",
@@ -2670,32 +2628,57 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 65,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/bump_layout/flip_chip_bumps/array_type/non_regular_array",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 65,
       "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_bump_type": "2"
+      "des_assertions": {
+        "MD": "5",
+        "ME": "5",
+        "depop_center": "CHECKED",
+        "staggered_matrix": "CHECKED"
       }
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/bump_layout/flip_chip_bumps/array_type/regular_array",
+      "point": "packages/cbga_fc/cases/plate_with_mold",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 65,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_bump_type": "1"
+      "des_assertions": {
+        "radio_mold": "1",
+        "k_mold": "Epoxy Overmold (Typical)"
+      },
+      "absent_cuboids": [
+        "mold"
+      ]
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/cases/slug_after_creation",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "slug": "CHECKED",
+        "k_sl": ""
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/cases/slug_unassigned_adhesive",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "slug_adh": "CHECKED",
+        "k_slad": ""
       }
     },
     {
@@ -2708,6 +2691,9 @@
       "des_parameter_count": 65,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
+        "central_balls": "UNCHECKED"
+      },
+      "des_changes": {
         "central_balls": "UNCHECKED"
       }
     },
@@ -2722,11 +2708,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "central_balls": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/central_balls_enabled/central_balls/staggered_matrix/false",
+      "point": "packages/cbga_fc/options/central_balls/central_balls/staggered_matrix/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -2739,7 +2726,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/central_balls_enabled/central_balls/staggered_matrix/true",
+      "point": "packages/cbga_fc/options/central_balls/central_balls/staggered_matrix/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3301,7 +3288,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/depopulation_ready/solder_ball_depopulation/depopulated_center/false",
+      "point": "packages/cbga_fc/options/depopulated_center/solder_ball_depopulation/depopulated_center/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3310,11 +3297,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "UNCHECKED"
+      },
+      "des_changes": {
+        "depop_center": "UNCHECKED"
       }
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/depopulation_ready/solder_ball_depopulation/depopulated_center/true",
+      "point": "packages/cbga_fc/options/depopulated_center/solder_ball_depopulation/depopulated_center/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3323,115 +3313,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant/drop_in_slug/include_slug/false",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "UNCHECKED"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant/drop_in_slug/include_slug/true",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "CHECKED"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/bt",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "BT"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/copper_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "Copper (Pure)"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/silicon_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "Silicon (Pure)"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/substrate_pbgafc_typical",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "Substrate PBGAFC (Typical)"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_creation/creation/include_slug/false",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "UNCHECKED"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_creation/creation/include_slug/true",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "CHECKED"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_dimensions/top_cover/enable_die_flush/false",
+      "point": "packages/cbga_fc/options/encapsulant/top_cover/enable_die_flush/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3444,7 +3331,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_dimensions/top_cover/enable_die_flush/true",
+      "point": "packages/cbga_fc/options/encapsulant/top_cover/enable_die_flush/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3457,7 +3344,59 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_with_slug/drop_in_slug/adhesive_present_under_slug_foot/false",
+      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/bt",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 63,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "BT"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/copper_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 63,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "Copper (Pure)"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/silicon_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 63,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "Silicon (Pure)"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant/top_cover/encapsulant_material/substrate_pbgafc_typical",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 63,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "Substrate PBGAFC (Typical)"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/adhesive_present_under_slug_foot/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3466,11 +3405,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "slug_adh": "UNCHECKED"
+      },
+      "des_changes": {
+        "slug_adh": "UNCHECKED"
       }
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_with_slug/drop_in_slug/adhesive_present_under_slug_foot/true",
+      "point": "packages/cbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/adhesive_present_under_slug_foot/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3479,7 +3421,121 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "slug_adh": "CHECKED"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/bt",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "BT"
       }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/copper_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "Copper (Pure)"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/silicon_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "Silicon (Pure)"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/substrate_pbgafc_typical",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "Substrate PBGAFC (Typical)"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_slug/creation/include_slug/false",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "UNCHECKED"
+      },
+      "des_changes": {
+        "k_sl": "",
+        "slug": "UNCHECKED"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_slug/creation/include_slug/true",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "CHECKED"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_slug/drop_in_slug/include_slug/false",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "UNCHECKED"
+      },
+      "des_changes": {
+        "slug": "UNCHECKED"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/encapsulant_with_slug/drop_in_slug/include_slug/true",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "CHECKED"
+      },
+      "des_changes": {}
     },
     {
       "template": "cbga_fc",
@@ -3535,64 +3591,12 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/bt",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "BT"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/copper_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "Copper (Pure)"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/silicon_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "Silicon (Pure)"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/substrate_pbgafc_typical",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "Substrate PBGAFC (Typical)"
-      }
-    },
-    {
-      "template": "cbga_fc",
       "point": "packages/cbga_fc/options/lid/top_cover/die_attach_material/bt",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "BT"
@@ -3605,7 +3609,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "Copper (Pure)"
@@ -3618,7 +3622,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "Silicon (Pure)"
@@ -3631,7 +3635,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "Substrate PBGAFC (Typical)"
@@ -3644,7 +3648,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "BT"
@@ -3657,7 +3661,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "Copper (Pure)"
@@ -3670,7 +3674,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "Silicon (Pure)"
@@ -3683,7 +3687,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "Substrate PBGAFC (Typical)"
@@ -3696,7 +3700,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "BT"
@@ -3709,7 +3713,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "Copper (Pure)"
@@ -3722,7 +3726,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "Silicon (Pure)"
@@ -3735,7 +3739,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 68,
+      "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "Substrate PBGAFC (Typical)"
@@ -3743,7 +3747,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/lid/top_cover/stiffener/no",
+      "point": "packages/cbga_fc/options/lid_with_stiffener/top_cover/stiffener/no",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3752,11 +3756,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "radio_stiffener": "2"
+      },
+      "des_changes": {
+        "radio_stiffener": "2"
       }
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/lid/top_cover/stiffener/yes",
+      "point": "packages/cbga_fc/options/lid_with_stiffener/top_cover/stiffener/yes",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -3765,7 +3772,8 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "radio_stiffener": "1"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "cbga_fc",
@@ -3925,32 +3933,6 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/plate/top_cover/plate_adhesive/false",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 63,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "p_adhessive": "UNCHECKED"
-      }
-    },
-    {
-      "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/plate/top_cover/plate_adhesive/true",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 63,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "p_adhessive": "CHECKED"
-      }
-    },
-    {
-      "template": "cbga_fc",
       "point": "packages/cbga_fc/options/plate/top_cover/plate_material/bt",
       "status": "passed",
       "script_xsd": "passed",
@@ -4003,7 +3985,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/plate/top_cover/underfill_mold/no",
+      "point": "packages/cbga_fc/options/plate_with_adhesive/top_cover/plate_adhesive/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4011,12 +3993,15 @@
       "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
-        "radio_mold": "2"
+        "p_adhessive": "UNCHECKED"
+      },
+      "des_changes": {
+        "p_adhessive": "UNCHECKED"
       }
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/options/plate/top_cover/underfill_mold/yes",
+      "point": "packages/cbga_fc/options/plate_with_adhesive/top_cover/plate_adhesive/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4024,8 +4009,9 @@
       "des_parameter_count": 63,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
-        "radio_mold": "1"
-      }
+        "p_adhessive": "CHECKED"
+      },
+      "des_changes": {}
     },
     {
       "template": "cbga_fc",
@@ -4090,7 +4076,10 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_mold": "BT"
-      }
+      },
+      "absent_cuboids": [
+        "mold"
+      ]
     },
     {
       "template": "cbga_fc",
@@ -4103,7 +4092,10 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_mold": "Copper (Pure)"
-      }
+      },
+      "absent_cuboids": [
+        "mold"
+      ]
     },
     {
       "template": "cbga_fc",
@@ -4116,7 +4108,10 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_mold": "Silicon (Pure)"
-      }
+      },
+      "absent_cuboids": [
+        "mold"
+      ]
     },
     {
       "template": "cbga_fc",
@@ -4129,11 +4124,80 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_mold": "Substrate PBGAFC (Typical)"
+      },
+      "absent_cuboids": [
+        "mold"
+      ]
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/plate_with_mold/top_cover/underfill_mold/no",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 63,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_mold": "2"
+      },
+      "absent_cuboids": [
+        "mold"
+      ],
+      "des_changes": {
+        "radio_mold": "2"
       }
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/1",
+      "point": "packages/cbga_fc/options/plate_with_mold/top_cover/underfill_mold/yes",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 63,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_mold": "1"
+      },
+      "absent_cuboids": [
+        "mold"
+      ],
+      "des_changes": {}
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/regular_bumps/flip_chip_bumps/array_type/non_regular_array",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 65,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_bump_type": "2"
+      },
+      "des_changes": {
+        "radio_bump_type": "2"
+      }
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/options/regular_bumps/flip_chip_bumps/array_type/regular_array",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 65,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_bump_type": "1"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "cbga_fc",
+      "point": "packages/cbga_fc/parameters/central_balls/central_balls/number_central_rows_mdp/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4146,7 +4210,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/3",
+      "point": "packages/cbga_fc/parameters/central_balls/central_balls/number_central_rows_mdp/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4159,7 +4223,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/4",
+      "point": "packages/cbga_fc/parameters/central_balls/central_balls/number_central_rows_mdp/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4172,7 +4236,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mep/1",
+      "point": "packages/cbga_fc/parameters/central_balls/central_balls/number_central_rows_mep/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4185,7 +4249,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mep/3",
+      "point": "packages/cbga_fc/parameters/central_balls/central_balls/number_central_rows_mep/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4198,7 +4262,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mep/4",
+      "point": "packages/cbga_fc/parameters/central_balls/central_balls/number_central_rows_mep/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -4991,7 +5055,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/length_le/3.6",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/length_le/3.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5004,7 +5068,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/length_le/4.2",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/length_le/4.2",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5017,7 +5081,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/length_le/4.4",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/length_le/4.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5030,7 +5094,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/thickness_te/1.08",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/thickness_te/1.08",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5043,7 +5107,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/thickness_te/1.26",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/thickness_te/1.26",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5056,7 +5120,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/thickness_te/1.32",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/thickness_te/1.32",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5069,7 +5133,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/width_we/3.6",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/width_we/3.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5082,7 +5146,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/width_we/4.2",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/width_we/4.2",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5095,7 +5159,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/encapsulant_dimensions/top_cover/width_we/4.4",
+      "point": "packages/cbga_fc/parameters/encapsulant/top_cover/width_we/4.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5420,7 +5484,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/die_attach_thickness_tda/0.045",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/die_attach_thickness_tda/0.045",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5433,7 +5497,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/die_attach_thickness_tda/0.0525",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/die_attach_thickness_tda/0.0525",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5446,7 +5510,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/die_attach_thickness_tda/0.055",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/die_attach_thickness_tda/0.055",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5459,7 +5523,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_adhesive_thickness/0.18",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_adhesive_thickness/0.18",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5472,7 +5536,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_adhesive_thickness/0.21",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_adhesive_thickness/0.21",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5485,7 +5549,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_adhesive_thickness/0.22",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_adhesive_thickness/0.22",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5498,7 +5562,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_base_thickness_tcb/2.25",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_base_thickness_tcb/2.25",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5511,7 +5575,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_base_thickness_tcb/2.625",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_base_thickness_tcb/2.625",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5524,7 +5588,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_base_thickness_tcb/2.75",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_base_thickness_tcb/2.75",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5537,7 +5601,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_length_lc/5.4",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_length_lc/5.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5550,7 +5614,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_length_lc/6.3",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_length_lc/6.3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5563,7 +5627,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_length_lc/6.6",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_length_lc/6.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5576,7 +5640,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_thickness_tc/0.9",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_thickness_tc/0.9",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5589,7 +5653,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_thickness_tc/1.05",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_thickness_tc/1.05",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5602,7 +5666,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_thickness_tc/1.1",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_thickness_tc/1.1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5615,7 +5679,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_width_wc/5.4",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_width_wc/5.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5628,7 +5692,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_width_wc/6.3",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_width_wc/6.3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -5641,7 +5705,7 @@
     },
     {
       "template": "cbga_fc",
-      "point": "packages/cbga_fc/parameters/lid_dimensions/top_cover/lid_width_wc/6.6",
+      "point": "packages/cbga_fc/parameters/lid/top_cover/lid_width_wc/6.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -6544,16 +6608,6 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/baselines/central_balls_enabled",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 55,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "chip_array",
       "point": "packages/chip_array/baselines/default",
       "status": "passed",
       "script_xsd": "passed",
@@ -6570,26 +6624,6 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 55,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "chip_array",
-      "point": "packages/chip_array/baselines/depopulation_ready",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 55,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "chip_array",
-      "point": "packages/chip_array/baselines/explicit_bond_wire_count",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 54,
       "validation_scope": "native export, XSD and DES readback"
     },
     {
@@ -6630,7 +6664,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 55,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "csvBGA": "CHECKED",
+        "central_balls": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "chip_array",
@@ -6640,7 +6679,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 55,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "csvBGA": "CHECKED",
+        "central_balls": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "chip_array",
@@ -6650,7 +6694,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 53,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "4",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "chip_array",
@@ -6660,7 +6709,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 55,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "5",
+        "depop_center": "UNCHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "chip_array",
@@ -6670,7 +6725,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 55,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "5",
+        "depop_center": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "chip_array",
@@ -6680,7 +6741,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 53,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "num_metal_layers": "1"
+      },
+      "des_changes": {}
     },
     {
       "template": "chip_array",
@@ -6690,7 +6755,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 53,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "num_metal_layers": "2"
+      },
+      "des_changes": {
+        "num_metal_layers": "2"
+      }
     },
     {
       "template": "chip_array",
@@ -6702,6 +6773,9 @@
       "des_parameter_count": 55,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
+        "central_balls": "UNCHECKED"
+      },
+      "des_changes": {
         "central_balls": "UNCHECKED"
       }
     },
@@ -6716,11 +6790,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "central_balls": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/options/central_balls_enabled/central_balls/staggered_matrix/false",
+      "point": "packages/chip_array/options/central_balls/central_balls/staggered_matrix/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -6733,7 +6808,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/options/central_balls_enabled/central_balls/staggered_matrix/true",
+      "point": "packages/chip_array/options/central_balls/central_balls/staggered_matrix/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7441,7 +7516,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/options/depopulation_ready/solder_ball_depopulation/depopulated_center/false",
+      "point": "packages/chip_array/options/depopulated_center/solder_ball_depopulation/depopulated_center/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7450,11 +7525,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "UNCHECKED"
+      },
+      "des_changes": {
+        "depop_center": "UNCHECKED"
       }
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/options/depopulation_ready/solder_ball_depopulation/depopulated_center/true",
+      "point": "packages/chip_array/options/depopulated_center/solder_ball_depopulation/depopulated_center/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7463,11 +7541,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/options/explicit_bond_wire_count/bond_wires/number_bond_wires_equals_solder_balls/no",
+      "point": "packages/chip_array/options/explicit_wire_count/bond_wires/number_bond_wires_equals_solder_balls/no",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7476,11 +7555,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "radio_default_bwNumber": "2"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/options/explicit_bond_wire_count/bond_wires/number_bond_wires_equals_solder_balls/yes",
+      "point": "packages/chip_array/options/explicit_wire_count/bond_wires/number_bond_wires_equals_solder_balls/yes",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7488,6 +7568,9 @@
       "des_parameter_count": 54,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
+        "radio_default_bwNumber": "1"
+      },
+      "des_changes": {
         "radio_default_bwNumber": "1"
       }
     },
@@ -7545,7 +7628,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/1",
+      "point": "packages/chip_array/parameters/central_balls/central_balls/number_central_rows_mdp/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7558,7 +7641,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/3",
+      "point": "packages/chip_array/parameters/central_balls/central_balls/number_central_rows_mdp/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7571,7 +7654,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/4",
+      "point": "packages/chip_array/parameters/central_balls/central_balls/number_central_rows_mdp/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7584,7 +7667,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/parameters/central_balls_enabled/central_balls/number_central_rows_mep/1",
+      "point": "packages/chip_array/parameters/central_balls/central_balls/number_central_rows_mep/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7597,7 +7680,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/parameters/central_balls_enabled/central_balls/number_central_rows_mep/3",
+      "point": "packages/chip_array/parameters/central_balls/central_balls/number_central_rows_mep/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -7610,7 +7693,7 @@
     },
     {
       "template": "chip_array",
-      "point": "packages/chip_array/parameters/central_balls_enabled/central_balls/number_central_rows_mep/4",
+      "point": "packages/chip_array/parameters/central_balls/central_balls/number_central_rows_mep/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -9371,27 +9454,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/baselines/bump_layout",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
       "point": "packages/pbga_fc/baselines/central_balls",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/baselines/central_balls_enabled",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -9441,42 +9504,22 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/baselines/depopulation_ready",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
       "point": "packages/pbga_fc/baselines/encapsulant",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/baselines/encapsulant_creation",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/baselines/encapsulant_dimensions",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
       "des_parameter_count": 69,
+      "validation_scope": "native export, XSD and DES readback"
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/baselines/encapsulant_with_bonded_slug",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
       "validation_scope": "native export, XSD and DES readback"
     },
     {
@@ -9487,31 +9530,15 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/baselines/encapsulant_with_slug_with_adhesive",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "k_sl": "Copper (Pure)",
+        "slug": "CHECKED"
+      }
     },
     {
       "template": "pbga_fc",
       "point": "packages/pbga_fc/baselines/lid",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/baselines/lid_dimensions",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -9617,7 +9644,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "NVx": "3",
+        "NVy": "4",
+        "radio_Via_modeling": "3",
+        "k_substr": "Substrate PBGAFC (Typical)"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9627,7 +9660,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "NVx": "3",
+        "NVy": "4",
+        "radio_Via_modeling": "3",
+        "k_substr": "BT"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9637,7 +9676,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "NVx": "3",
+        "NVy": "4",
+        "radio_Via_modeling": "4",
+        "k_substr": "Substrate PBGAFC (Typical)"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9647,7 +9692,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "NVx": "3",
+        "NVy": "4",
+        "radio_Via_modeling": "4",
+        "k_substr": "BT"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9657,7 +9708,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "csvBGA": "CHECKED",
+        "central_balls": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9667,7 +9723,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "csvBGA": "CHECKED",
+        "central_balls": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9677,7 +9738,12 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 69,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "4",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9687,7 +9753,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "5",
+        "depop_center": "UNCHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9697,7 +9769,13 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "MD": "5",
+        "ME": "5",
+        "depop_center": "CHECKED",
+        "staggered_matrix": "CHECKED"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9717,7 +9795,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "NVx": "3",
+        "NVy": "4"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9727,7 +9809,16 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "z1": "0.1",
+        "tz1": "0.018",
+        "coverage1": "30",
+        "z2": "0.4",
+        "tz2": "0.025",
+        "coverage2": "65"
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_fc",
@@ -9737,7 +9828,18 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "z1": "0.1",
+        "tz1": "0.018",
+        "coverage1": "40",
+        "z2": "0.4",
+        "tz2": "0.025",
+        "coverage2": "65"
+      },
+      "des_changes": {
+        "coverage1": "40"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9747,7 +9849,18 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "z1": "0.2",
+        "tz1": "0.018",
+        "coverage1": "30",
+        "z2": "0.4",
+        "tz2": "0.025",
+        "coverage2": "65"
+      },
+      "des_changes": {
+        "z1": "0.2"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9757,7 +9870,18 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "z1": "0.1",
+        "tz1": "0.02",
+        "coverage1": "30",
+        "z2": "0.4",
+        "tz2": "0.025",
+        "coverage2": "65"
+      },
+      "des_changes": {
+        "tz1": "0.02"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9767,7 +9891,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "NVx": "0",
+        "NVy": "0"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9777,7 +9905,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 72,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "kb2": "BT",
+        "Nb2": "49"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9787,7 +9919,10 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 70,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "kb2": "BT"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9797,7 +9932,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 72,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "kb2": "BT",
+        "Nb2": "0"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9807,7 +9946,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 72,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "kb1": "BT",
+        "Nb1": "49"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9817,7 +9960,10 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 70,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "kb1": "BT"
+      }
     },
     {
       "template": "pbga_fc",
@@ -9827,32 +9973,38 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 72,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/bump_layout/flip_chip_bumps/array_type/non_regular_array",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
       "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_bump_type": "2"
+      "des_assertions": {
+        "kb1": "BT",
+        "Nb1": "0"
       }
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/bump_layout/flip_chip_bumps/array_type/regular_array",
+      "point": "packages/pbga_fc/cases/slug_after_creation",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 71,
+      "des_parameter_count": 77,
       "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_bump_type": "1"
+      "des_assertions": {
+        "slug": "CHECKED",
+        "k_sl": ""
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/cases/slug_unassigned_adhesive",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "slug_adh": "CHECKED",
+        "k_slad": ""
       }
     },
     {
@@ -9865,6 +10017,9 @@
       "des_parameter_count": 71,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
+        "central_balls": "UNCHECKED"
+      },
+      "des_changes": {
         "central_balls": "UNCHECKED"
       }
     },
@@ -9879,11 +10034,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "central_balls": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/central_balls_enabled/central_balls/staggered_matrix/false",
+      "point": "packages/pbga_fc/options/central_balls/central_balls/staggered_matrix/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -9896,7 +10052,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/central_balls_enabled/central_balls/staggered_matrix/true",
+      "point": "packages/pbga_fc/options/central_balls/central_balls/staggered_matrix/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10537,7 +10693,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/depopulation_ready/solder_ball_depopulation/depopulated_center/false",
+      "point": "packages/pbga_fc/options/depopulated_center/solder_ball_depopulation/depopulated_center/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10546,11 +10702,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "UNCHECKED"
+      },
+      "des_changes": {
+        "depop_center": "UNCHECKED"
       }
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/depopulation_ready/solder_ball_depopulation/depopulated_center/true",
+      "point": "packages/pbga_fc/options/depopulated_center/solder_ball_depopulation/depopulated_center/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10559,115 +10718,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant/drop_in_slug/include_slug/false",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "UNCHECKED"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant/drop_in_slug/include_slug/true",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "CHECKED"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/bt",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "BT"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/copper_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "Copper (Pure)"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/silicon_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "Silicon (Pure)"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/substrate_pbgafc_typical",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_encap": "Substrate PBGAFC (Typical)"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_creation/creation/include_slug/false",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "UNCHECKED"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_creation/creation/include_slug/true",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug": "CHECKED"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_dimensions/top_cover/enable_die_flush/false",
+      "point": "packages/pbga_fc/options/encapsulant/top_cover/enable_die_flush/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10680,7 +10736,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_dimensions/top_cover/enable_die_flush/true",
+      "point": "packages/pbga_fc/options/encapsulant/top_cover/enable_die_flush/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10693,7 +10749,59 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_with_slug/drop_in_slug/adhesive_present_under_slug_foot/false",
+      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/bt",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 69,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "BT"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/copper_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 69,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "Copper (Pure)"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/silicon_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 69,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "Silicon (Pure)"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant/top_cover/encapsulant_material/substrate_pbgafc_typical",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 69,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_encap": "Substrate PBGAFC (Typical)"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/adhesive_present_under_slug_foot/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10702,11 +10810,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "slug_adh": "UNCHECKED"
+      },
+      "des_changes": {
+        "slug_adh": "UNCHECKED"
       }
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_with_slug/drop_in_slug/adhesive_present_under_slug_foot/true",
+      "point": "packages/pbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/adhesive_present_under_slug_foot/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10715,7 +10826,121 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "slug_adh": "CHECKED"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/bt",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "BT"
       }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/copper_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "Copper (Pure)"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/silicon_pure",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "Silicon (Pure)"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_bonded_slug/drop_in_slug/slug_adhesive_material/substrate_pbgafc_typical",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "k_slad": "Substrate PBGAFC (Typical)"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_slug/creation/include_slug/false",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "UNCHECKED"
+      },
+      "des_changes": {
+        "k_sl": "",
+        "slug": "UNCHECKED"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_slug/creation/include_slug/true",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "CHECKED"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_slug/drop_in_slug/include_slug/false",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "UNCHECKED"
+      },
+      "des_changes": {
+        "slug": "UNCHECKED"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/encapsulant_with_slug/drop_in_slug/include_slug/true",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug": "CHECKED"
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_fc",
@@ -10771,64 +10996,12 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/bt",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "BT"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/copper_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "Copper (Pure)"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/silicon_pure",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "Silicon (Pure)"
-      }
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/encapsulant_with_slug_with_adhesive/drop_in_slug/slug_adhesive_material/substrate_pbgafc_typical",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "k_slad": "Substrate PBGAFC (Typical)"
-      }
-    },
-    {
-      "template": "pbga_fc",
       "point": "packages/pbga_fc/options/lid/top_cover/die_attach_material/bt",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "BT"
@@ -10841,7 +11014,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "Copper (Pure)"
@@ -10854,7 +11027,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "Silicon (Pure)"
@@ -10867,7 +11040,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "kda": "Substrate PBGAFC (Typical)"
@@ -10880,7 +11053,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "BT"
@@ -10893,7 +11066,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "Copper (Pure)"
@@ -10906,7 +11079,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "Silicon (Pure)"
@@ -10919,7 +11092,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cadh": "Substrate PBGAFC (Typical)"
@@ -10932,7 +11105,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "BT"
@@ -10945,7 +11118,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "Copper (Pure)"
@@ -10958,7 +11131,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "Silicon (Pure)"
@@ -10971,7 +11144,7 @@
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
-      "des_parameter_count": 74,
+      "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_cap": "Substrate PBGAFC (Typical)"
@@ -10979,7 +11152,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/lid/top_cover/stiffener/no",
+      "point": "packages/pbga_fc/options/lid_with_stiffener/top_cover/stiffener/no",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -10988,11 +11161,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "radio_stiffener": "2"
+      },
+      "des_changes": {
+        "radio_stiffener": "2"
       }
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/lid/top_cover/stiffener/yes",
+      "point": "packages/pbga_fc/options/lid_with_stiffener/top_cover/stiffener/yes",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11001,7 +11177,8 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "radio_stiffener": "1"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_fc",
@@ -11239,30 +11416,6 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/plate/top_cover/plate_adhesive/false",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 69,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {}
-    },
-    {
-      "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/plate/top_cover/plate_adhesive/true",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 69,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "p_adhessive": "CHECKED"
-      }
-    },
-    {
-      "template": "pbga_fc",
       "point": "packages/pbga_fc/options/plate/top_cover/plate_material/bt",
       "status": "passed",
       "script_xsd": "passed",
@@ -11315,7 +11468,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/plate/top_cover/underfill_mold/no",
+      "point": "packages/pbga_fc/options/plate_with_adhesive/top_cover/plate_adhesive/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11323,12 +11476,15 @@
       "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
-        "radio_mold": "2"
+        "p_adhessive": "UNCHECKED"
+      },
+      "des_changes": {
+        "p_adhessive": "UNCHECKED"
       }
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/options/plate/top_cover/underfill_mold/yes",
+      "point": "packages/pbga_fc/options/plate_with_adhesive/top_cover/plate_adhesive/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11336,8 +11492,9 @@
       "des_parameter_count": 69,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
-        "radio_mold": "1"
-      }
+        "p_adhessive": "CHECKED"
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_fc",
@@ -11445,6 +11602,66 @@
     },
     {
       "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/plate_with_mold/top_cover/underfill_mold/no",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 69,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_mold": "2"
+      },
+      "des_changes": {
+        "radio_mold": "2"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/plate_with_mold/top_cover/underfill_mold/yes",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 69,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_mold": "1"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/regular_bumps/flip_chip_bumps/array_type/non_regular_array",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_bump_type": "2"
+      },
+      "des_changes": {
+        "radio_bump_type": "2"
+      }
+    },
+    {
+      "template": "pbga_fc",
+      "point": "packages/pbga_fc/options/regular_bumps/flip_chip_bumps/array_type/regular_array",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 71,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_bump_type": "1"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "pbga_fc",
       "point": "packages/pbga_fc/options/upper_built_up_vias/upper_built_up_region/dielectric_material/bt",
       "status": "passed",
       "script_xsd": "passed",
@@ -11523,7 +11740,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/1",
+      "point": "packages/pbga_fc/parameters/central_balls/central_balls/number_central_rows_mdp/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11536,7 +11753,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/3",
+      "point": "packages/pbga_fc/parameters/central_balls/central_balls/number_central_rows_mdp/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11549,7 +11766,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/4",
+      "point": "packages/pbga_fc/parameters/central_balls/central_balls/number_central_rows_mdp/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11562,7 +11779,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mep/1",
+      "point": "packages/pbga_fc/parameters/central_balls/central_balls/number_central_rows_mep/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11575,7 +11792,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mep/3",
+      "point": "packages/pbga_fc/parameters/central_balls/central_balls/number_central_rows_mep/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -11588,7 +11805,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/central_balls_enabled/central_balls/number_central_rows_mep/4",
+      "point": "packages/pbga_fc/parameters/central_balls/central_balls/number_central_rows_mep/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12576,7 +12793,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/length_le/3.6",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/length_le/3.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12589,7 +12806,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/length_le/4.2",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/length_le/4.2",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12602,7 +12819,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/length_le/4.4",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/length_le/4.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12615,7 +12832,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/thickness_te/1.08",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/thickness_te/1.08",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12628,7 +12845,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/thickness_te/1.26",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/thickness_te/1.26",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12641,7 +12858,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/thickness_te/1.32",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/thickness_te/1.32",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12654,7 +12871,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/width_we/3.6",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/width_we/3.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12667,7 +12884,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/width_we/4.2",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/width_we/4.2",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -12680,7 +12897,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/encapsulant_dimensions/top_cover/width_we/4.4",
+      "point": "packages/pbga_fc/parameters/encapsulant/top_cover/width_we/4.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13005,7 +13222,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/die_attach_thickness_tda/0.045",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/die_attach_thickness_tda/0.045",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13018,7 +13235,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/die_attach_thickness_tda/0.0525",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/die_attach_thickness_tda/0.0525",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13031,7 +13248,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/die_attach_thickness_tda/0.055",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/die_attach_thickness_tda/0.055",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13044,7 +13261,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_adhesive_thickness/0.18",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_adhesive_thickness/0.18",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13057,7 +13274,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_adhesive_thickness/0.21",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_adhesive_thickness/0.21",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13070,7 +13287,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_adhesive_thickness/0.22",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_adhesive_thickness/0.22",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13083,7 +13300,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_base_thickness_tcb/2.25",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_base_thickness_tcb/2.25",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13096,7 +13313,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_base_thickness_tcb/2.625",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_base_thickness_tcb/2.625",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13109,7 +13326,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_base_thickness_tcb/2.75",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_base_thickness_tcb/2.75",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13122,7 +13339,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_length_lc/5.4",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_length_lc/5.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13135,7 +13352,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_length_lc/6.3",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_length_lc/6.3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13148,7 +13365,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_length_lc/6.6",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_length_lc/6.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13161,7 +13378,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_thickness_tc/0.9",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_thickness_tc/0.9",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13174,7 +13391,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_thickness_tc/1.05",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_thickness_tc/1.05",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13187,7 +13404,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_thickness_tc/1.1",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_thickness_tc/1.1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13200,7 +13417,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_width_wc/5.4",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_width_wc/5.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13213,7 +13430,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_width_wc/6.3",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_width_wc/6.3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -13226,7 +13443,7 @@
     },
     {
       "template": "pbga_fc",
-      "point": "packages/pbga_fc/parameters/lid_dimensions/top_cover/lid_width_wc/6.6",
+      "point": "packages/pbga_fc/parameters/lid/top_cover/lid_width_wc/6.6",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14401,37 +14618,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/baselines/backside_spreader_materials",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_wb",
-      "point": "packages/pbga_wb/baselines/backside_spreader_spreader_length_lspr",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 74,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_wb",
       "point": "packages/pbga_wb/baselines/central_balls",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_wb",
-      "point": "packages/pbga_wb/baselines/central_balls_enabled",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14452,16 +14639,6 @@
     {
       "template": "pbga_wb",
       "point": "packages/pbga_wb/baselines/depopulated_center",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 71,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pbga_wb",
-      "point": "packages/pbga_wb/baselines/depopulation_ready",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14501,13 +14678,31 @@
     },
     {
       "template": "pbga_wb",
+      "point": "packages/pbga_wb/cases/backside_spreader_unassigned",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 74,
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "backside_spreader": "CHECKED",
+        "k_spr": ""
+      }
+    },
+    {
+      "template": "pbga_wb",
       "point": "packages/pbga_wb/cases/four_layer",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.018",
+        "tz2": "0.036"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14517,7 +14712,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.018",
+        "tz2": "0.036",
+        "z2": "0.2",
+        "via_con2": "CHECKED",
+        "via_con3": "UNCHECKED"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14527,7 +14729,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.01",
+        "tz2": "0.02",
+        "z2": "0.2",
+        "via_con2": "CHECKED",
+        "via_con3": "UNCHECKED"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14537,7 +14746,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.01",
+        "tz2": "0.036",
+        "z2": "0.2",
+        "via_con2": "CHECKED",
+        "via_con3": "UNCHECKED"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14547,7 +14763,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.01",
+        "tz2": "0.036",
+        "z2": "0.25",
+        "via_con2": "CHECKED",
+        "via_con3": "UNCHECKED"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14557,7 +14780,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.01",
+        "tz2": "0.06",
+        "z2": "0.2",
+        "via_con2": "CHECKED",
+        "via_con3": "UNCHECKED"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14567,7 +14797,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.03",
+        "tz2": "0.036",
+        "z2": "0.2",
+        "via_con2": "CHECKED",
+        "via_con3": "UNCHECKED"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14577,7 +14814,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 69,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.01",
+        "tz6": "0.04"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14587,7 +14828,11 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 75,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "tz1": "0.01",
+        "tz6": "0.04"
+      }
     },
     {
       "template": "pbga_wb",
@@ -14599,6 +14844,9 @@
       "des_parameter_count": 74,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
+        "backside_spreader": "UNCHECKED"
+      },
+      "des_changes": {
         "backside_spreader": "UNCHECKED"
       }
     },
@@ -14613,11 +14861,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "backside_spreader": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/backside_spreader_materials/backside_spreader/spreader_material/bt",
+      "point": "packages/pbga_wb/options/backside_spreader/backside_spreader/spreader_material/bt",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14630,7 +14879,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/backside_spreader_materials/backside_spreader/spreader_material/copper_pure",
+      "point": "packages/pbga_wb/options/backside_spreader/backside_spreader/spreader_material/copper_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14643,7 +14892,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/backside_spreader_materials/backside_spreader/spreader_material/silicon_pure",
+      "point": "packages/pbga_wb/options/backside_spreader/backside_spreader/spreader_material/silicon_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14656,7 +14905,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/backside_spreader_materials/backside_spreader/spreader_material/substrate_pbgafc_typical",
+      "point": "packages/pbga_wb/options/backside_spreader/backside_spreader/spreader_material/substrate_pbgafc_typical",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14678,6 +14927,9 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "central_balls": "UNCHECKED"
+      },
+      "des_changes": {
+        "central_balls": "UNCHECKED"
       }
     },
     {
@@ -14691,11 +14943,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "central_balls": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/central_balls_enabled/central_balls/staggered_matrix/false",
+      "point": "packages/pbga_wb/options/central_balls/central_balls/staggered_matrix/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -14708,7 +14961,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/central_balls_enabled/central_balls/staggered_matrix/true",
+      "point": "packages/pbga_wb/options/central_balls/central_balls/staggered_matrix/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15447,7 +15700,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/depopulation_ready/solder_ball_depopulation/depopulated_center/false",
+      "point": "packages/pbga_wb/options/depopulated_center/solder_ball_depopulation/depopulated_center/false",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15456,11 +15709,14 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "UNCHECKED"
+      },
+      "des_changes": {
+        "depop_center": "UNCHECKED"
       }
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/depopulation_ready/solder_ball_depopulation/depopulated_center/true",
+      "point": "packages/pbga_wb/options/depopulated_center/solder_ball_depopulation/depopulated_center/true",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15469,33 +15725,8 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "depop_center": "CHECKED"
-      }
-    },
-    {
-      "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/drop_in_slug/drop_in_slug/adhesive_present_under_slug_foot/false",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug_adh": "UNCHECKED"
-      }
-    },
-    {
-      "template": "pbga_wb",
-      "point": "packages/pbga_wb/options/drop_in_slug/drop_in_slug/adhesive_present_under_slug_foot/true",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 77,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "slug_adh": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "pbga_wb",
@@ -15577,6 +15808,36 @@
     },
     {
       "template": "pbga_wb",
+      "point": "packages/pbga_wb/options/drop_in_slug_with_adhesive/drop_in_slug/adhesive_present_under_slug_foot/false",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug_adh": "UNCHECKED"
+      },
+      "des_changes": {
+        "slug_adh": "UNCHECKED"
+      }
+    },
+    {
+      "template": "pbga_wb",
+      "point": "packages/pbga_wb/options/drop_in_slug_with_adhesive/drop_in_slug/adhesive_present_under_slug_foot/true",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 77,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "slug_adh": "CHECKED"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "pbga_wb",
       "point": "packages/pbga_wb/options/drop_in_slug_with_adhesive/drop_in_slug/slug_adhesive_material/bt",
       "status": "passed",
       "script_xsd": "passed",
@@ -15629,7 +15890,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/bottom_trace_hole_length_lbt/4.5",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/bottom_trace_hole_length_lbt/4.5",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15642,7 +15903,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/bottom_trace_hole_length_lbt/5.25",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/bottom_trace_hole_length_lbt/5.25",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15655,7 +15916,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/bottom_trace_hole_length_lbt/5.5",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/bottom_trace_hole_length_lbt/5.5",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15668,7 +15929,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/bottom_trace_hole_width_wbt/4.5",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/bottom_trace_hole_width_wbt/4.5",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15681,7 +15942,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/bottom_trace_hole_width_wbt/5.25",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/bottom_trace_hole_width_wbt/5.25",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15694,7 +15955,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/bottom_trace_hole_width_wbt/5.5",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/bottom_trace_hole_width_wbt/5.5",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15707,7 +15968,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_length_lspr/7.2",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_length_lspr/7.2",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15720,7 +15981,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_length_lspr/8.4",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_length_lspr/8.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15733,7 +15994,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_length_lspr/8.8",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_length_lspr/8.8",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15746,7 +16007,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_thickness_tspr/0.45",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_thickness_tspr/0.45",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15759,7 +16020,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_thickness_tspr/0.525",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_thickness_tspr/0.525",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15772,7 +16033,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_thickness_tspr/0.55",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_thickness_tspr/0.55",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15785,7 +16046,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_width_wspr/7.2",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_width_wspr/7.2",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15798,7 +16059,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_width_wspr/8.4",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_width_wspr/8.4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15811,7 +16072,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/backside_spreader_spreader_length_lspr/backside_spreader/spreader_width_wspr/8.8",
+      "point": "packages/pbga_wb/parameters/backside_spreader/backside_spreader/spreader_width_wspr/8.8",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15824,7 +16085,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/1",
+      "point": "packages/pbga_wb/parameters/central_balls/central_balls/number_central_rows_mdp/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15837,7 +16098,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/3",
+      "point": "packages/pbga_wb/parameters/central_balls/central_balls/number_central_rows_mdp/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15850,7 +16111,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/central_balls_enabled/central_balls/number_central_rows_mdp/4",
+      "point": "packages/pbga_wb/parameters/central_balls/central_balls/number_central_rows_mdp/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15863,7 +16124,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/central_balls_enabled/central_balls/number_central_rows_mep/1",
+      "point": "packages/pbga_wb/parameters/central_balls/central_balls/number_central_rows_mep/1",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15876,7 +16137,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/central_balls_enabled/central_balls/number_central_rows_mep/3",
+      "point": "packages/pbga_wb/parameters/central_balls/central_balls/number_central_rows_mep/3",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -15889,7 +16150,7 @@
     },
     {
       "template": "pbga_wb",
-      "point": "packages/pbga_wb/parameters/central_balls_enabled/central_balls/number_central_rows_mep/4",
+      "point": "packages/pbga_wb/parameters/central_balls/central_balls/number_central_rows_mep/4",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18098,32 +18359,22 @@
     },
     {
       "template": "pqfp",
+      "point": "packages/pqfp/baselines/custom_leadframe_coverage",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback"
+    },
+    {
+      "template": "pqfp",
       "point": "packages/pqfp/baselines/default",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 48,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pqfp",
-      "point": "packages/pqfp/baselines/leadframe_coverage",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "pqfp",
-      "point": "packages/pqfp/baselines/leadframe_coverage_leadframe_coverage_percentage",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
       "validation_scope": "native export, XSD and DES readback"
     },
     {
@@ -18138,23 +18389,48 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/baselines/thermal_land_land_thickness",
+      "point": "packages/pqfp/cases/thermal_land_unassigned",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "landsolder": "CHECKED",
+        "k_land": "",
+        "k_sd": ""
+      }
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/baselines/thermal_land_materials",
+      "point": "packages/pqfp/options/custom_leadframe_coverage/lead_frame/user_defined_leadframe_coverage/no_default_is_be",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_defined_coverage": "2"
+      },
+      "des_changes": {
+        "radio_defined_coverage": "2"
+      }
+    },
+    {
+      "template": "pqfp",
+      "point": "packages/pqfp/options/custom_leadframe_coverage/lead_frame/user_defined_leadframe_coverage/yes",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_defined_coverage": "1"
+      },
+      "des_changes": {}
     },
     {
       "template": "pqfp",
@@ -18665,32 +18941,6 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/leadframe_coverage/lead_frame/user_defined_leadframe_coverage/no_default_is_be",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_defined_coverage": "2"
-      }
-    },
-    {
-      "template": "pqfp",
-      "point": "packages/pqfp/options/leadframe_coverage/lead_frame/user_defined_leadframe_coverage/yes",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_defined_coverage": "1"
-      }
-    },
-    {
-      "template": "pqfp",
       "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/include_thermal_land_and_solder/false",
       "status": "passed",
       "script_xsd": "passed",
@@ -18699,6 +18949,9 @@
       "des_parameter_count": 49,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
+        "landsolder": "UNCHECKED"
+      },
+      "des_changes": {
         "landsolder": "UNCHECKED"
       }
     },
@@ -18713,11 +18966,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "landsolder": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/land_material/bt",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/land_material/bt",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18730,7 +18984,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/land_material/copper_pure",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/land_material/copper_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18743,7 +18997,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/land_material/silicon_pure",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/land_material/silicon_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18756,7 +19010,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/land_material/substrate_pbgafc_typical",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/land_material/substrate_pbgafc_typical",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18769,7 +19023,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/solder_material/bt",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/solder_material/bt",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18782,7 +19036,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/solder_material/copper_pure",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/solder_material/copper_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18795,7 +19049,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/solder_material/silicon_pure",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/solder_material/silicon_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18808,7 +19062,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/options/thermal_land_materials/thermal_land_and_solder/solder_material/substrate_pbgafc_typical",
+      "point": "packages/pqfp/options/thermal_land/thermal_land_and_solder/solder_material/substrate_pbgafc_typical",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -18817,6 +19071,45 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_sd": "Substrate PBGAFC (Typical)"
+      }
+    },
+    {
+      "template": "pqfp",
+      "point": "packages/pqfp/parameters/custom_leadframe_coverage/lead_frame/leadframe_coverage_percentage/36",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "cl": "36"
+      }
+    },
+    {
+      "template": "pqfp",
+      "point": "packages/pqfp/parameters/custom_leadframe_coverage/lead_frame/leadframe_coverage_percentage/42",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "cl": "42"
+      }
+    },
+    {
+      "template": "pqfp",
+      "point": "packages/pqfp/parameters/custom_leadframe_coverage/lead_frame/leadframe_coverage_percentage/44",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "cl": "44"
       }
     },
     {
@@ -20069,46 +20362,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/parameters/leadframe_coverage_leadframe_coverage_percentage/lead_frame/leadframe_coverage_percentage/36",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "cl": "36"
-      }
-    },
-    {
-      "template": "pqfp",
-      "point": "packages/pqfp/parameters/leadframe_coverage_leadframe_coverage_percentage/lead_frame/leadframe_coverage_percentage/42",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "cl": "42"
-      }
-    },
-    {
-      "template": "pqfp",
-      "point": "packages/pqfp/parameters/leadframe_coverage_leadframe_coverage_percentage/lead_frame/leadframe_coverage_percentage/44",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "cl": "44"
-      }
-    },
-    {
-      "template": "pqfp",
-      "point": "packages/pqfp/parameters/thermal_land_land_thickness/thermal_land_and_solder/land_thickness/0.045",
+      "point": "packages/pqfp/parameters/thermal_land/thermal_land_and_solder/land_thickness/0.045",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -20121,7 +20375,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/parameters/thermal_land_land_thickness/thermal_land_and_solder/land_thickness/0.0525",
+      "point": "packages/pqfp/parameters/thermal_land/thermal_land_and_solder/land_thickness/0.0525",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -20134,7 +20388,7 @@
     },
     {
       "template": "pqfp",
-      "point": "packages/pqfp/parameters/thermal_land_land_thickness/thermal_land_and_solder/land_thickness/0.055",
+      "point": "packages/pqfp/parameters/thermal_land/thermal_land_and_solder/land_thickness/0.055",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -20777,6 +21031,16 @@
     },
     {
       "template": "qfn",
+      "point": "packages/qfn/baselines/discrete_vias",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback"
+    },
+    {
+      "template": "qfn",
       "point": "packages/qfn/baselines/thermal_land",
       "status": "passed",
       "script_xsd": "passed",
@@ -20787,33 +21051,18 @@
     },
     {
       "template": "qfn",
-      "point": "packages/qfn/baselines/vias",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/baselines/vias_vias_length_lv",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "qfn",
       "point": "packages/qfn/cases/field_land_thickness_0_05",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 44,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "ts": "0.05",
+        "isLand": "CHECKED"
+      },
+      "des_changes": {}
     },
     {
       "template": "qfn",
@@ -20823,7 +21072,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 44,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "ts": "0.08",
+        "isLand": "CHECKED"
+      },
+      "des_changes": {
+        "ts": "0.08"
+      }
     },
     {
       "template": "qfn",
@@ -20833,7 +21089,14 @@
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 44,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "ts": "0.12",
+        "isLand": "CHECKED"
+      },
+      "des_changes": {
+        "ts": "0.12"
+      }
     },
     {
       "template": "qfn",
@@ -21286,6 +21549,52 @@
     },
     {
       "template": "qfn",
+      "point": "packages/qfn/options/discrete_vias/vias/model_vias_as/discrete",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_via_modeling": "1"
+      },
+      "des_changes": {}
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/options/discrete_vias/vias/model_vias_as/ignored",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_via_modeling": "3"
+      },
+      "des_changes": {
+        "radio_via_modeling": "3"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/options/discrete_vias/vias/model_vias_as/lumped",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_via_modeling": "2"
+      },
+      "des_changes": {
+        "radio_via_modeling": "2"
+      }
+    },
+    {
+      "template": "qfn",
       "point": "packages/qfn/options/thermal_land/thermal_land/include_land/false",
       "status": "passed",
       "script_xsd": "passed",
@@ -21360,45 +21669,6 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_land": "Substrate PBGAFC (Typical)"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/options/vias/vias/model_vias_as/discrete",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_via_modeling": "1"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/options/vias/vias/model_vias_as/ignored",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_via_modeling": "3"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/options/vias/vias/model_vias_as/lumped",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_via_modeling": "2"
       }
     },
     {
@@ -22534,6 +22804,240 @@
     },
     {
       "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/number_of_vias_in_xvd/4",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "VD": "4"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/number_of_vias_in_xvd/6",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "VD": "6"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/number_of_vias_in_xvd/7",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "VD": "7"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/number_of_vias_in_yve/4",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "VE": "4"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/number_of_vias_in_yve/6",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "VE": "6"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/number_of_vias_in_yve/7",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "VE": "7"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/plating_thickness_tpl/0.018",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "tpl": "0.018"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/plating_thickness_tpl/0.021",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "tpl": "0.021"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/plating_thickness_tpl/0.022",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "tpl": "0.022"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_diameter_dv/0.18",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "dv": "0.18"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_diameter_dv/0.21",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "dv": "0.21"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_diameter_dv/0.22",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "dv": "0.22"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_length_lv/0.765",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "lv": "0.765"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_length_lv/0.8925",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "lv": "0.8925"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_length_lv/0.935",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "lv": "0.935"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_pitch_ev/0.45",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "ev": "0.45"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_pitch_ev/0.525",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "ev": "0.525"
+      }
+    },
+    {
+      "template": "qfn",
+      "point": "packages/qfn/parameters/discrete_vias/vias/vias_pitch_ev/0.55",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 49,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "ev": "0.55"
+      }
+    },
+    {
+      "template": "qfn",
       "point": "packages/qfn/parameters/thermal_land/thermal_land/land_thickness/0.04",
       "status": "passed",
       "script_xsd": "passed",
@@ -22569,240 +23073,6 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "ts": "0.12"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/number_of_vias_in_xvd/4",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "VD": "4"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/number_of_vias_in_xvd/6",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "VD": "6"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/number_of_vias_in_xvd/7",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "VD": "7"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/number_of_vias_in_yve/4",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "VE": "4"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/number_of_vias_in_yve/6",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "VE": "6"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/number_of_vias_in_yve/7",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "VE": "7"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/plating_thickness_tpl/0.018",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "tpl": "0.018"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/plating_thickness_tpl/0.021",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "tpl": "0.021"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/plating_thickness_tpl/0.022",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "tpl": "0.022"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_diameter_dv/0.18",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "dv": "0.18"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_diameter_dv/0.21",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "dv": "0.21"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_diameter_dv/0.22",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "dv": "0.22"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_length_lv/0.765",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "lv": "0.765"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_length_lv/0.8925",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "lv": "0.8925"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_length_lv/0.935",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "lv": "0.935"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_pitch_ev/0.45",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "ev": "0.45"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_pitch_ev/0.525",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "ev": "0.525"
-      }
-    },
-    {
-      "template": "qfn",
-      "point": "packages/qfn/parameters/vias_vias_length_lv/vias/vias_pitch_ev/0.55",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 49,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "ev": "0.55"
       }
     },
     {
@@ -23267,32 +23537,22 @@
     },
     {
       "template": "sop",
+      "point": "packages/sop/baselines/custom_leadframe_coverage",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 46,
+      "validation_scope": "native export, XSD and DES readback"
+    },
+    {
+      "template": "sop",
       "point": "packages/sop/baselines/default",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 45,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "sop",
-      "point": "packages/sop/baselines/leadframe_coverage",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback"
-    },
-    {
-      "template": "sop",
-      "point": "packages/sop/baselines/leadframe_coverage_leadframe_coverage_percentage",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 46,
       "validation_scope": "native export, XSD and DES readback"
     },
     {
@@ -23307,23 +23567,48 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/baselines/thermal_land_land_thickness",
+      "point": "packages/sop/cases/thermal_land_unassigned",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "des_assertions": {
+        "landsolder": "CHECKED",
+        "k_land": "",
+        "k_sd": ""
+      }
     },
     {
       "template": "sop",
-      "point": "packages/sop/baselines/thermal_land_materials",
+      "point": "packages/sop/options/custom_leadframe_coverage/lead_frame/user_defined_leadframe_coverage/no_default_is_be",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
       "provenance": "passed",
       "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback"
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_defined_coverage": "2"
+      },
+      "des_changes": {
+        "radio_defined_coverage": "2"
+      }
+    },
+    {
+      "template": "sop",
+      "point": "packages/sop/options/custom_leadframe_coverage/lead_frame/user_defined_leadframe_coverage/yes",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 46,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "radio_defined_coverage": "1"
+      },
+      "des_changes": {}
     },
     {
       "template": "sop",
@@ -23881,32 +24166,6 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/leadframe_coverage/lead_frame/user_defined_leadframe_coverage/no_default_is_be",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_defined_coverage": "2"
-      }
-    },
-    {
-      "template": "sop",
-      "point": "packages/sop/options/leadframe_coverage/lead_frame/user_defined_leadframe_coverage/yes",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "radio_defined_coverage": "1"
-      }
-    },
-    {
-      "template": "sop",
       "point": "packages/sop/options/thermal_land/thermal_land_and_solder/include_thermal_land_and_solder/false",
       "status": "passed",
       "script_xsd": "passed",
@@ -23915,6 +24174,9 @@
       "des_parameter_count": 46,
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
+        "landsolder": "UNCHECKED"
+      },
+      "des_changes": {
         "landsolder": "UNCHECKED"
       }
     },
@@ -23929,11 +24191,12 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "landsolder": "CHECKED"
-      }
+      },
+      "des_changes": {}
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/land_material/bt",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/land_material/bt",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -23946,7 +24209,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/land_material/copper_pure",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/land_material/copper_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -23959,7 +24222,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/land_material/silicon_pure",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/land_material/silicon_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -23972,7 +24235,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/land_material/substrate_pbgafc_typical",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/land_material/substrate_pbgafc_typical",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -23985,7 +24248,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/solder_material/bt",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/solder_material/bt",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -23998,7 +24261,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/solder_material/copper_pure",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/solder_material/copper_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -24011,7 +24274,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/solder_material/silicon_pure",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/solder_material/silicon_pure",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -24024,7 +24287,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/options/thermal_land_materials/thermal_land_and_solder/solder_material/substrate_pbgafc_typical",
+      "point": "packages/sop/options/thermal_land/thermal_land_and_solder/solder_material/substrate_pbgafc_typical",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -24033,6 +24296,45 @@
       "validation_scope": "native export, XSD and DES readback",
       "target_readback": {
         "k_sd": "Substrate PBGAFC (Typical)"
+      }
+    },
+    {
+      "template": "sop",
+      "point": "packages/sop/parameters/custom_leadframe_coverage/lead_frame/leadframe_coverage_percentage/36",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 46,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "cl": "36"
+      }
+    },
+    {
+      "template": "sop",
+      "point": "packages/sop/parameters/custom_leadframe_coverage/lead_frame/leadframe_coverage_percentage/42",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 46,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "cl": "42"
+      }
+    },
+    {
+      "template": "sop",
+      "point": "packages/sop/parameters/custom_leadframe_coverage/lead_frame/leadframe_coverage_percentage/44",
+      "status": "passed",
+      "script_xsd": "passed",
+      "floxml_xsd": "passed",
+      "provenance": "passed",
+      "des_parameter_count": 46,
+      "validation_scope": "native export, XSD and DES readback",
+      "target_readback": {
+        "cl": "44"
       }
     },
     {
@@ -25168,46 +25470,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/parameters/leadframe_coverage_leadframe_coverage_percentage/lead_frame/leadframe_coverage_percentage/36",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "cl": "36"
-      }
-    },
-    {
-      "template": "sop",
-      "point": "packages/sop/parameters/leadframe_coverage_leadframe_coverage_percentage/lead_frame/leadframe_coverage_percentage/42",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "cl": "42"
-      }
-    },
-    {
-      "template": "sop",
-      "point": "packages/sop/parameters/leadframe_coverage_leadframe_coverage_percentage/lead_frame/leadframe_coverage_percentage/44",
-      "status": "passed",
-      "script_xsd": "passed",
-      "floxml_xsd": "passed",
-      "provenance": "passed",
-      "des_parameter_count": 46,
-      "validation_scope": "native export, XSD and DES readback",
-      "target_readback": {
-        "cl": "44"
-      }
-    },
-    {
-      "template": "sop",
-      "point": "packages/sop/parameters/thermal_land_land_thickness/thermal_land_and_solder/land_thickness/0.045",
+      "point": "packages/sop/parameters/thermal_land/thermal_land_and_solder/land_thickness/0.045",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -25220,7 +25483,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/parameters/thermal_land_land_thickness/thermal_land_and_solder/land_thickness/0.0525",
+      "point": "packages/sop/parameters/thermal_land/thermal_land_and_solder/land_thickness/0.0525",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",
@@ -25233,7 +25496,7 @@
     },
     {
       "template": "sop",
-      "point": "packages/sop/parameters/thermal_land_land_thickness/thermal_land_and_solder/land_thickness/0.055",
+      "point": "packages/sop/parameters/thermal_land/thermal_land_and_solder/land_thickness/0.055",
       "status": "passed",
       "script_xsd": "passed",
       "floxml_xsd": "passed",

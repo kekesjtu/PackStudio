@@ -10,10 +10,15 @@
     "<modify_component name=\"coreVias\" new_value=\"0.5\" property_name=\"viaPitchEv\" />",
     "<modify_component name=\"coreVias\" new_value=\"0.025\" property_name=\"platingThicknessTpl\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "field_correspondence",
-    "validation_scope": "native property assignment, DES readback and FloXML; no public-model claim",
-    "activation_scenario": "core-defined"
+    "activation_scenario": "core-defined",
+    "purpose": "核对芯层通孔计数对结构激活的影响。",
+    "key_inputs": "X、Y 计数为 3、4，直径 0.2 mm，节距 0.5 mm，镀层厚度 0.025 mm。",
+    "observation": "生成 12 个独立芯层通孔块。",
+    "expected_des": {
+      "NVx": "3",
+      "NVy": "4"
+    }
   }
 }

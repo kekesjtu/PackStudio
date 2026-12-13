@@ -6,7 +6,6 @@
     "<new_package package_type=\"cbga_fc\">\n        <new_value new_value=\"Flip Chip CBGA\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"CBGAFC_49_6X6mm\" property_name=\"jedecFootprint\" />\n        <new_value new_value=\"bareDie\" property_name=\"topCover\" />\n    </new_package>",
     "<modify_component name=\"modelingOptions\" new_value=\"collapsedCuboid\" property_name=\"modelFlipChipBumpsAs\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -17,6 +16,9 @@
       "value": "collapsedCuboid"
     },
     "comparison_baseline": "packages/cbga_fc/baselines/default",
-    "expected_outcome": "semantic_change"
+    "expected_outcome": "semantic_change",
+    "readback_keys": [
+      "radio_C4_modeling"
+    ]
   }
 }

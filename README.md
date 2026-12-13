@@ -47,7 +47,7 @@ dotnet publish src/PackStudio.Desktop -c Release -r win-x64 --self-contained -o 
 | `tests/PackStudio.Desktop.Tests/` | 桌面创建、参数编辑、问题定位与模型展示回归 |
 | `tests/research/` | 原生研究工具测试 |
 | `tools/` | 原生研究、参考数据维护和 Windows 安装包构建工具 |
-| `flotherm_pack_data/` | 原生扫参、导出、可选截图和验证结果 |
+| [flotherm_pack_data/](flotherm_pack_data/coverage.md) | 按封装、组件和字段浏览原生扫参、导出和验证证据 |
 
 ## 文档
 

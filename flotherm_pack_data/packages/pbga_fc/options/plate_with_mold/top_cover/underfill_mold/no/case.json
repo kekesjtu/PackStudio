@@ -1,0 +1,27 @@
+{
+  "template": "pbga_fc",
+  "id": "packages/pbga_fc/options/plate_with_mold/top_cover/underfill_mold/no",
+  "origin": "resweep",
+  "commands": [
+    "<load_des filename=\"input.des\" />"
+  ],
+  "metadata": {
+    "kind": "enum_option",
+    "comparison_baseline": "packages/pbga_fc/baselines/plate_with_mold",
+    "des_key": "radio_mold",
+    "des_value": "2",
+    "target": {
+      "component": "topCover",
+      "property": "underfillMold",
+      "baseline": "yes",
+      "value": "no"
+    },
+    "expected_des": {
+      "radio_mold": "2"
+    },
+    "expected_des_changes": {
+      "radio_mold": "2"
+    },
+    "expected_outcome": "semantic_change"
+  }
+}

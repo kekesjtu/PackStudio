@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 from tools.floscript.environment import INSTALLATION
 from tools.floscript.script import validate as validate_xml
 from tools.floscript.script import write_xml
+from tools.pack_sweep.coverage import write_coverage
 
 
 def dump(path, payload):
@@ -109,3 +110,10 @@ def write_indexes(root, samples):
                 "points": members,
             },
         )
+    write_coverage(root, samples)
+
+
+def write_verification(root, report):
+    for point in report["points"]:
+        dump(root / point["point"] / "verification.json", point)
+    dump(root / "verification.json", report)

@@ -1,0 +1,26 @@
+{
+  "template": "sop",
+  "id": "packages/sop/options/custom_leadframe_coverage/lead_frame/user_defined_leadframe_coverage/yes",
+  "origin": "resweep",
+  "commands": [
+    "<new_package package_type=\"tsop_conv\">\n        <new_value new_value=\"SOP\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"actualDie\" property_name=\"dieType\" />\n        <new_value new_value=\"false\" property_name=\"exposedPad\" />\n        <new_value new_value=\"soic/sop/so\" property_name=\"sopPackageType\" />\n        <new_value new_value=\"SOP_8_3_81x4_93\" property_name=\"sopJedecFootprint\" />\n    </new_package>",
+    "<modify_component name=\"leadFrame\" new_value=\"yes\" property_name=\"userDefinedLeadframeCoverage\" />",
+    "<modify_component name=\"leadFrame\" new_value=\"40\" property_name=\"leadframeCoveragePercentage\" />"
+  ],
+  "metadata": {
+    "kind": "enum_option",
+    "target": {
+      "component": "leadFrame",
+      "property": "userDefinedLeadframeCoverage",
+      "label": "User Defined Leadframe Coverage",
+      "baseline": "yes",
+      "value": "yes"
+    },
+    "comparison_baseline": "packages/sop/baselines/custom_leadframe_coverage",
+    "des_key": "radio_defined_coverage",
+    "expected_des": {
+      "radio_defined_coverage": "1"
+    },
+    "expected_des_changes": {}
+  }
+}

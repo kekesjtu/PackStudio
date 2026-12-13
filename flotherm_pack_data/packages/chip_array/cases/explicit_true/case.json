@@ -5,8 +5,16 @@
   "commands": [
     "<load_des filename=\"input.des\" />"
   ],
-  "request": null,
   "metadata": {
-    "kind": "case"
+    "kind": "case",
+    "purpose": "核对显式矩阵与中心去球开关的联动。",
+    "key_inputs": "5 × 5 交错阵列，balls 列出除 0x0 外的 24 个位置，开启中心去球。",
+    "observation": "导出 24 个焊球块，切换中心去球开关未改变数量。",
+    "expected_des": {
+      "MD": "5",
+      "ME": "5",
+      "depop_center": "CHECKED",
+      "staggered_matrix": "CHECKED"
+    }
   }
 }

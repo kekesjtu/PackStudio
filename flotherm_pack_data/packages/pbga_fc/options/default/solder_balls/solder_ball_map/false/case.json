@@ -6,7 +6,6 @@
     "<new_package package_type=\"pbga_fc\">\n        <new_value new_value=\"Flip Chip PBGA\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"PBGAFC_49_6X6mm\" property_name=\"jedecFootprint\" />\n        <new_value new_value=\"bareDie\" property_name=\"topCover\" />\n    </new_package>",
     "<modify_component name=\"solderBalls\" new_value=\"false\" property_name=\"solderBallMap\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "boolean_option",
     "target": {
@@ -16,6 +15,9 @@
       "baseline": false,
       "value": false
     },
-    "comparison_baseline": "packages/pbga_fc/baselines/default"
+    "comparison_baseline": "packages/pbga_fc/baselines/default",
+    "readback_keys": [
+      "csvBGA"
+    ]
   }
 }

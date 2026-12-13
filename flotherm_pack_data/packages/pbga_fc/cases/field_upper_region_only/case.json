@@ -8,10 +8,14 @@
     "<modify_component name=\"upperBuiltUpRegion\" new_value=\"BT\" property_name=\"dielectricMaterial\" />",
     "<modify_component name=\"upperBuiltUpRegion\" new_value=\"yes\" property_name=\"filledVias\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "field_correspondence",
-    "validation_scope": "native property assignment, DES readback and FloXML; no public-model claim",
-    "activation_scenario": "upper-region-only"
+    "activation_scenario": "upper-region-only",
+    "purpose": "核对上增层与微孔的独立激活条件。",
+    "key_inputs": "上增层厚度 0.1 mm，介质为 BT，不设微孔计数和直径。",
+    "observation": "生成上增层块，未生成微孔块。",
+    "expected_des": {
+      "kb1": "BT"
+    }
   }
 }

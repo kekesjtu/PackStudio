@@ -8,8 +8,10 @@
         <new_value new_value="soic/sop/so" property_name="sopPackageType" />
         <new_value new_value="SOP_8_3_81x4_93" property_name="sopJedecFootprint" />
     </new_package>
-    <modify_component name="thermalLandAndSolder" new_value="0.05" property_name="landThickness" />
     <modify_component name="thermalLandAndSolder" new_value="false" property_name="includeThermalLandAndSolder" />
+    <modify_component name="thermalLandAndSolder" new_value="0.05" property_name="landThickness" />
+    <modify_component name="thermalLandAndSolder" new_value="Copper (Pure)" property_name="landMaterial" />
+    <modify_component name="thermalLandAndSolder" new_value="Solder (Sn63/Pb37)" property_name="solderMaterial" />
     <save_des filename="model.des" />
     <export_floxml filename="model.xml" />
     <quit />

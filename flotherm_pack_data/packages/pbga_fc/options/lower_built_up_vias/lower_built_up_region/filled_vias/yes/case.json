@@ -10,7 +10,6 @@
     "<modify_component name=\"lowerBuiltUpRegion\" new_value=\"0.1\" property_name=\"viaDiameterDvb2\" />",
     "<modify_component name=\"lowerBuiltUpRegion\" new_value=\"yes\" property_name=\"filledVias\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -19,6 +18,9 @@
       "baseline": "yes",
       "value": "yes"
     },
-    "comparison_baseline": "packages/pbga_fc/baselines/lower_built_up_vias"
+    "comparison_baseline": "packages/pbga_fc/baselines/lower_built_up_vias",
+    "readback_keys": [
+      "radio_low_filled_vias"
+    ]
   }
 }

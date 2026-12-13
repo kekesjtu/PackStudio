@@ -11,7 +11,6 @@
     "<modify_component name=\"coreVias\" new_value=\"0.025\" property_name=\"platingThicknessTpl\" />",
     "<modify_component name=\"modelingOptions\" new_value=\"discreteCuboids\" property_name=\"modelCoreViasAs\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -21,6 +20,9 @@
       "baseline": "discreteCuboids",
       "value": "discreteCuboids"
     },
-    "comparison_baseline": "packages/pbga_fc/baselines/core_vias"
+    "comparison_baseline": "packages/pbga_fc/baselines/core_vias",
+    "readback_keys": [
+      "radio_Via_modeling"
+    ]
   }
 }

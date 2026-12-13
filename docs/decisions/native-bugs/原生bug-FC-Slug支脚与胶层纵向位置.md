@@ -6,4 +6,4 @@ FC CBGA/PBGA 的塑封顶部启用 Slug 时，支脚以基板顶面为基准。�
 
 固定塑封厚度时，Slug 顶部随塑封顶面定位。塑封体与芯片齐平时，塑封顶面等于基板顶面加凸点高度和芯片厚度，Slug 顶部及竖壁顶端随之移动。两种情况下支脚与胶层均以基板顶面定位。Wirebond PBGA 以阻焊层顶面定位支脚与胶层。
 
-原生样本见 [FC CBGA](../../../flotherm_pack_data/packages/cbga_fc/options/encapsulant_with_slug/drop_in_slug/adhesive_present_under_slug_foot/true/model.xml)与 [FC PBGA](../../../flotherm_pack_data/packages/pbga_fc/options/encapsulant_with_slug/drop_in_slug/adhesive_present_under_slug_foot/true/model.xml)。
+启用支脚胶层的原生样本见 [FC CBGA](../../../flotherm_pack_data/packages/cbga_fc/baselines/encapsulant_with_bonded_slug/model.xml) 和 [FC PBGA](../../../flotherm_pack_data/packages/pbga_fc/baselines/encapsulant_with_bonded_slug/model.xml)。空选材时的胶层几何见 [FC CBGA 专项](../../../flotherm_pack_data/packages/cbga_fc/cases/slug_unassigned_adhesive/model.xml) 和 [FC PBGA 专项](../../../flotherm_pack_data/packages/pbga_fc/cases/slug_unassigned_adhesive/model.xml)。

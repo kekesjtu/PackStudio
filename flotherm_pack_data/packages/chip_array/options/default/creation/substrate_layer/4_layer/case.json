@@ -5,7 +5,6 @@
   "commands": [
     "<new_package package_type=\"chip_array\">\n        <new_value new_value=\"Chip Array\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"ChipArray_24_4X4mm_0_8\" property_name=\"jedecFootprint\" />\n        <new_value new_value=\"actualDie\" property_name=\"dieType\" />\n        <new_value new_value=\"4-Layer\" property_name=\"substrateLayer\" />\n        <new_value new_value=\"0.018\" property_name=\"topSignalLayerThickness\" />\n        <new_value new_value=\"0.018\" property_name=\"bottomSignalLayerThickness\" />\n    </new_package>"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -16,6 +15,24 @@
       "value": "4-Layer"
     },
     "comparison_baseline": "packages/chip_array/baselines/default",
-    "expected_outcome": "semantic_change"
+    "expected_outcome": "semantic_change",
+    "readback_keys": [
+      "A2",
+      "tza2",
+      "coverage1",
+      "coveragea2",
+      "z3",
+      "coverage3",
+      "coveragea1",
+      "num_metal_layers",
+      "tz4",
+      "z2",
+      "coverage2",
+      "tz3",
+      "tz1",
+      "tz2",
+      "tza1",
+      "coverage4"
+    ]
   }
 }

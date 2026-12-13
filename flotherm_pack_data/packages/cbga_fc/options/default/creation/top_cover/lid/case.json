@@ -5,7 +5,6 @@
   "commands": [
     "<new_package package_type=\"cbga_fc\">\n        <new_value new_value=\"Flip Chip CBGA\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"CBGAFC_49_6X6mm\" property_name=\"jedecFootprint\" />\n        <new_value new_value=\"lid\" property_name=\"topCover\" />\n    </new_package>"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -16,6 +15,9 @@
       "value": "lid"
     },
     "comparison_baseline": "packages/cbga_fc/baselines/default",
-    "expected_outcome": "semantic_change"
+    "expected_outcome": "semantic_change",
+    "readback_keys": [
+      "radio_EnCaPl"
+    ]
   }
 }

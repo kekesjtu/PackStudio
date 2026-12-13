@@ -6,7 +6,6 @@
     "<new_package package_type=\"QFN\">\n        <new_value new_value=\"QFN\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"QFN_12X12_100\" property_name=\"jedecFootprint\" />\n    </new_package>",
     "<modify_component name=\"modelingOptions\" new_value=\"fine\" property_name=\"gridDensity\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -16,6 +15,9 @@
       "baseline": "fine",
       "value": "fine"
     },
-    "comparison_baseline": "packages/qfn/baselines/default"
+    "comparison_baseline": "packages/qfn/baselines/default",
+    "readback_keys": [
+      "radio_lgc"
+    ]
   }
 }

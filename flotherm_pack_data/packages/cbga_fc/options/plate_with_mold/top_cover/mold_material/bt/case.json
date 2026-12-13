@@ -5,11 +5,10 @@
   "commands": [
     "<load_des filename=\"input.des\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "material_option",
     "des_key": "k_mold",
-    "comparison_baseline": "packages/cbga_fc/baselines/plate_with_mold",
+    "comparison_baseline": "packages/cbga_fc/cases/plate_with_mold",
     "target": {
       "component": "topCover",
       "property": "moldMaterial",
@@ -18,6 +17,10 @@
     },
     "expected_des": {
       "k_mold": "BT"
-    }
+    },
+    "absent_cuboids": [
+      "mold"
+    ],
+    "expected_outcome": "accepted_no_floxml_effect"
   }
 }

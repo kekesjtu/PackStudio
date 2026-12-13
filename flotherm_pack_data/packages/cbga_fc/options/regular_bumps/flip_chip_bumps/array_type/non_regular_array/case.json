@@ -1,0 +1,30 @@
+{
+  "template": "cbga_fc",
+  "id": "packages/cbga_fc/options/regular_bumps/flip_chip_bumps/array_type/non_regular_array",
+  "origin": "resweep",
+  "commands": [
+    "<new_package package_type=\"cbga_fc\">\n        <new_value new_value=\"Flip Chip CBGA\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"CBGAFC_49_6X6mm\" property_name=\"jedecFootprint\" />\n        <new_value new_value=\"bareDie\" property_name=\"topCover\" />\n    </new_package>",
+    "<modify_component name=\"flipChipBumps\" new_value=\"nonRegularArray\" property_name=\"arrayType\" />",
+    "<modify_component name=\"flipChipBumps\" new_value=\"6\" property_name=\"numberOfBumpsInYMEC4\" />",
+    "<modify_component name=\"flipChipBumps\" new_value=\"6\" property_name=\"numberOfBumpsInXMDC4\" />"
+  ],
+  "metadata": {
+    "kind": "enum_option",
+    "target": {
+      "component": "flipChipBumps",
+      "property": "arrayType",
+      "label": "Array Type",
+      "baseline": "regularArray",
+      "value": "nonRegularArray"
+    },
+    "comparison_baseline": "packages/cbga_fc/baselines/regular_bumps",
+    "des_key": "radio_bump_type",
+    "expected_des": {
+      "radio_bump_type": "2"
+    },
+    "expected_des_changes": {
+      "radio_bump_type": "2"
+    },
+    "expected_outcome": "semantic_change"
+  }
+}

@@ -3,9 +3,7 @@
   "id": "packages/pbga_fc/parameters/encapsulant_with_slug/drop_in_slug/slug_foot_clearance_gsf/0.11",
   "origin": "resweep",
   "commands": [
-    "<new_package package_type=\"pbga_fc\">\n        <new_value new_value=\"Flip Chip PBGA\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"PBGAFC_49_6X6mm\" property_name=\"jedecFootprint\" />\n        <new_value new_value=\"bareDie\" property_name=\"topCover\" />\n    </new_package>",
-    "<modify_component name=\"topCover\" new_value=\"encapsulant\" property_name=\"topCover\" />",
-    "<modify_component name=\"dropInSlug\" new_value=\"true\" property_name=\"includeSlug\" />",
+    "<new_package package_type=\"pbga_fc\">\n        <new_value new_value=\"Flip Chip PBGA\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"PBGAFC_49_6X6mm\" property_name=\"jedecFootprint\" />\n        <new_value new_value=\"encapsulant\" property_name=\"topCover\" />\n    <new_value property_name=\"includeSlug\" new_value=\"true\" /></new_package>",
     "<modify_component name=\"dropInSlug\" new_value=\"4\" property_name=\"slugLengthLsl\" />",
     "<modify_component name=\"dropInSlug\" new_value=\"4\" property_name=\"slugWidthWsl\" />",
     "<modify_component name=\"dropInSlug\" new_value=\"0.4\" property_name=\"slugThicknessTsl\" />",
@@ -15,7 +13,6 @@
     "<modify_component name=\"dropInSlug\" new_value=\"0.1\" property_name=\"slugOffsetGs\" />",
     "<modify_component name=\"dropInSlug\" new_value=\"0.11\" property_name=\"slugFootClearanceGsf\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "numeric_parameter",
     "target": {

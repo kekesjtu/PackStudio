@@ -5,10 +5,11 @@
   "commands": [
     "<new_package package_type=\"pbga_fc\"><new_value new_value=\"pbga_fc\" property_name=\"designName\" /><new_value new_value=\"standardOutline\" property_name=\"outlineType\" /><new_value new_value=\"PBGAFC_49_6X6mm\" property_name=\"jedecFootprint\" /><new_value new_value=\"bareDie\" property_name=\"topCover\" /></new_package>"
   ],
-  "request": null,
   "metadata": {
     "kind": "field_correspondence",
-    "validation_scope": "native property assignment, DES readback and FloXML; no public-model claim",
-    "activation_scenario": "unassigned"
+    "activation_scenario": "unassigned",
+    "purpose": "确定未配置芯层通孔和增层时的结构。",
+    "key_inputs": "以裸芯片顶面创建封装，不写通孔或增层属性。",
+    "observation": "未生成芯层通孔、上下增层和微孔块。"
   }
 }

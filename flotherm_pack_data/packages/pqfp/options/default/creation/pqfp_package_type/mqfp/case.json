@@ -5,7 +5,6 @@
   "commands": [
     "<new_package package_type=\"pqfp\">\n        <new_value new_value=\"PQFP\" property_name=\"designName\" />\n        <new_value new_value=\"standardOutline\" property_name=\"outlineType\" />\n        <new_value new_value=\"actualDie\" property_name=\"dieType\" />\n        <new_value new_value=\"false\" property_name=\"exposedPad\" />\n        <new_value new_value=\"mqfp\" property_name=\"pqfpPackageType\" />\n        <new_value new_value=\"MQFP_44_10X10mm\" property_name=\"mqfpJedecFootprint\" />\n    </new_package>"
   ],
-  "request": null,
   "metadata": {
     "kind": "enum_option",
     "target": {
@@ -16,6 +15,27 @@
       "value": "mqfp"
     },
     "comparison_baseline": "packages/pqfp/baselines/default",
-    "expected_outcome": "semantic_change"
+    "expected_outcome": "semantic_change",
+    "readback_keys": [
+      "A2",
+      "ddf",
+      "wl",
+      "td",
+      "g2",
+      "N",
+      "Wd",
+      "D1",
+      "ME",
+      "g1",
+      "Wf",
+      "Ld",
+      "D",
+      "hl",
+      "MD",
+      "E1",
+      "E",
+      "A1",
+      "Lf"
+    ]
   }
 }

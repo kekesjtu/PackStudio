@@ -3,6 +3,7 @@
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from tools.floscript.des import read_des
 from tools.floscript.environment import INSTALLATION
@@ -36,7 +37,18 @@ def validate_point(
     if expected := metadata.get("expected_des"):
         if any(parameters.get(k) != value for k, value in expected.items()):
             raise ValueError(f"DES readback differs from field assertions: {directory}")
-        result["des_assertions"] = expected
+        if "target" not in metadata:
+            result["des_assertions"] = expected
+    if "target" in metadata:
+        keys = metadata.get("readback_keys", expected or [])
+        if not keys and "des_key" in metadata:
+            keys = [metadata["des_key"]]
+        result["target_readback"] = {k: parameters.get(k) for k in keys}
+    if absent := metadata.get("absent_cuboids"):
+        names = {node.findtext("name") for node in ET.parse(directory / "model.xml").iter("cuboid")}
+        if unexpected := names.intersection(absent):
+            raise ValueError(f"unexpected native cuboids {sorted(unexpected)}: {directory}")
+        result["absent_cuboids"] = absent
     if reference_root is not None and "comparison_baseline" in metadata:
         package = reference_root / "packages" / case["template"]
         baseline = (reference_root / metadata["comparison_baseline"]).resolve()
@@ -62,12 +74,15 @@ def validate_tree(root: Path, installation: Path = INSTALLATION) -> dict:
     index = json.loads((root / "index.json").read_text(encoding="utf-8"))
     if index["schema"] != "packstudio.reference-tree/v1":
         raise ValueError("unsupported reference index")
-    if len(set(index["points"])) != len(index["points"]):
+    indexed = set(index["points"])
+    if len(indexed) != len(index["points"]):
         raise ValueError("duplicate point in reference index")
     results = []
     packages = set()
     categories = Counter()
     parameter_values = defaultdict(set)
+    option_values = defaultdict(set)
+    option_baselines = {}
     for relative in index["points"]:
         point = (root / relative).resolve()
         parts = relative.split("/")
@@ -88,14 +103,28 @@ def validate_tree(root: Path, installation: Path = INSTALLATION) -> dict:
                 raise ValueError(f"indexed sample identity differs: {relative}")
             packages.add(parts[1])
             categories[parts[2]] += 1
+        else:
+            raise ValueError(f"invalid indexed sample path: {relative}")
+        metadata = json.loads((point / "case.json").read_text(encoding="utf-8"))["metadata"]
+        baseline = metadata.get("comparison_baseline")
+        if baseline is not None and baseline not in indexed:
+            raise ValueError(f"unindexed comparison baseline: {relative}")
+        if parts[0] == "packages" and parts[2] in {"parameters", "options"}:
+            if len(parts) != 7 or baseline not in {
+                f"packages/{parts[1]}/baselines/{parts[3]}",
+                f"packages/{parts[1]}/cases/{parts[3]}",
+            }:
+                raise ValueError(f"sample context differs from comparison baseline: {relative}")
+            target = metadata["target"]
             if parts[2] == "parameters":
-                metadata = json.loads((point / "case.json").read_text(encoding="utf-8"))["metadata"]
-                target = metadata["target"]
                 group = parameter_values[point.parent]
                 if target["value"] != target["baseline"]:
                     group.add(target["value"])
-        else:
-            raise ValueError(f"invalid indexed sample path: {relative}")
+            elif metadata["kind"] in {"boolean_option", "enum_option"}:
+                previous = option_baselines.setdefault(point.parent, target["baseline"])
+                if previous != target["baseline"]:
+                    raise ValueError(f"inconsistent option baseline: {relative}")
+                option_values[point.parent].add(target["value"])
         results.append(report)
     if not results or packages != set(index["packages"]):
         raise ValueError("indexed packages differ from the packages with samples")
@@ -104,6 +133,11 @@ def validate_tree(root: Path, installation: Path = INSTALLATION) -> dict:
         for group, values in sorted(parameter_values.items())
         if len(values) < 3
     ]
+    for group, values in sorted(option_values.items()):
+        if option_baselines[group] not in values or len(values) < 2:
+            coverage_gaps.append({
+                "option": group.relative_to(root).as_posix(), "point_count": len(values)
+            })
     screenshots = json.loads((root / "screenshots.json").read_text(encoding="utf-8"))
     for record in screenshots:
         relative = Path(record["path"])

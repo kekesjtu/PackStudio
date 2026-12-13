@@ -11,10 +11,8 @@
     "<modify_component_table_row name=\"metalLayers\" property_name=\"metalLayersTable\" row=\"1\" column=\"1\" new_value=\"0.025\" />",
     "<modify_component_table_row name=\"metalLayers\" property_name=\"metalLayersTable\" row=\"1\" column=\"2\" new_value=\"65\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "field_correspondence",
-    "validation_scope": "native property assignment, DES readback and FloXML; no public-model claim",
     "comparison_baseline": "packages/pbga_fc/cases/field_core_metal_baseline",
     "expected_des": {
       "z1": "0.2",
@@ -26,6 +24,9 @@
     },
     "expected_des_changes": {
       "z1": "0.2"
-    }
+    },
+    "purpose": "核对芯层铜表首行的深度、厚度和覆盖率映射。",
+    "key_inputs": "两行铜表，首行深度 0.2 mm、厚度 0.018 mm、覆盖率 30%。",
+    "observation": "DES 的 z1、tz1、coverage1 分别为 0.2、0.018、30，trace_0 的局部底面 Z 为 1.332 mm。"
   }
 }

@@ -9,7 +9,7 @@ import pytest
 
 from tools.floscript.des import write_des
 from tools.pack_sweep.archive import archive_tree
-from tools.pack_sweep.artifacts import dump, point_payload, write_indexes
+from tools.pack_sweep.artifacts import dump, point_payload, write_indexes, write_verification
 from tools.pack_sweep.catalog import Point, initial_points
 from tools.pack_sweep.publish import publish
 from tools.pack_sweep.rebuild import execute_points, indexed_samples
@@ -161,7 +161,48 @@ def test_materials_library_samples_index_rebuild_and_validate(tmp_path, monkeypa
     assert report["status"] == "passed"
     assert report["point_count"] == 2
     assert report["categories"] == {"materials": 1, "baselines": 1}
-    assert report["points"][0]["des_assertions"] == {"k_substr": "BT"}
+    assert report["points"][0]["target_readback"] == {"k_substr": "BT"}
     write_des(root / material_id / "model.des", {"k_substr": "Copper (Pure)"})
     with pytest.raises(ValueError, match="DES readback differs"):
         validate_tree(root, tmp_path)
+
+
+def test_switch_uses_shared_context_and_retains_native_differences(tmp_path, monkeypatch):
+    monkeypatch.setattr("tools.pack_sweep.validate.validate_xml", lambda *a, **kw: None)
+    package = "packages/pqfp"
+    baseline = f"{package}/baselines/thermal_land"
+    field = f"{package}/options/thermal_land/thermal_land_and_solder/include_land"
+    enabled, disabled = f"{field}/true", f"{field}/false"
+    samples = [baseline, enabled, disabled]
+    index = {"schema": "packstudio.reference-tree/v1", "packages": ["pqfp"], "points": samples}
+    dump(tmp_path / "index.json", index)
+    dump(tmp_path / "screenshots.json", [])
+    for path in samples:
+        directory = tmp_path / path
+        directory.mkdir(parents=True)
+        state = "UNCHECKED" if path == disabled else "CHECKED"
+        metadata = {"kind": "baseline"}
+        if path != baseline:
+            metadata = {
+                "kind": "boolean_option",
+                "comparison_baseline": baseline,
+                "target": {"baseline": True, "value": path == enabled},
+                "readback_keys": ["landsolder"],
+                "expected_des_changes": {"landsolder": state} if path == disabled else {},
+            }
+        dump(directory / "case.json", {"template": "pqfp", "id": path, "metadata": metadata})
+        dump(
+            directory / "native_run.json",
+            {"status": "success", "checks": {"script_schema": True, "outputs": True}},
+        )
+        write_des(directory / "model.des", {"landsolder": state, "ts": "0.05"})
+    report = validate_tree(tmp_path)
+    assert report["status"] == "passed"
+    write_verification(tmp_path, report)
+    saved = json.loads((tmp_path / disabled / "verification.json").read_text(encoding="utf-8"))
+    assert saved["des_changes"] == saved["target_readback"] == {"landsolder": "UNCHECKED"}
+    dump(tmp_path / "index.json", {**index, "points": [baseline, disabled]})
+    assert validate_tree(tmp_path)["status"] == "incomplete"
+    dump(tmp_path / "index.json", {**index, "points": [enabled, disabled]})
+    with pytest.raises(ValueError, match="unindexed comparison baseline"):
+        validate_tree(tmp_path)

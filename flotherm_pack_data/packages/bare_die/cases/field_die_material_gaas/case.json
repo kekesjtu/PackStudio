@@ -6,12 +6,13 @@
     "<new_package package_type=\"Die\"><new_value new_value=\"bare_die\" property_name=\"designName\" /></new_package>",
     "<modify_component name=\"die\" new_value=\"GaAs\" property_name=\"dieMaterial\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "field_correspondence",
-    "validation_scope": "native property assignment, DES readback and FloXML; no public-model claim",
     "expected_des": {
       "radio_die": "2"
-    }
+    },
+    "purpose": "核对 GaAs 的属性编码及材料引用。",
+    "key_inputs": "将 die.dieMaterial 设为 GaAs。",
+    "observation": "radio_die 回读为 2，die 引用 Gallium Arsenide。"
   }
 }

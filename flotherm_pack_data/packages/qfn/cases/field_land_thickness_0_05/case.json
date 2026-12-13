@@ -8,15 +8,16 @@
     "<modify_component name=\"thermalLand\" new_value=\"Copper (Pure)\" property_name=\"material\" />",
     "<modify_component name=\"thermalLand\" new_value=\"0.05\" property_name=\"landThickness\" />"
   ],
-  "request": null,
   "metadata": {
     "kind": "field_correspondence",
-    "validation_scope": "native property assignment, DES readback and FloXML; no public-model claim",
     "expected_des": {
       "ts": "0.05",
       "isLand": "CHECKED"
     },
     "comparison_baseline": "packages/qfn/cases/field_land_thickness_0_05",
-    "expected_des_changes": {}
+    "expected_des_changes": {},
+    "purpose": "核对板侧热焊盘厚度的单位及实际几何。",
+    "key_inputs": "启用铜焊盘，厚度 0.05 mm。",
+    "observation": "ts 回读为 0.05，land 块厚度为 0.05 mm。"
   }
 }

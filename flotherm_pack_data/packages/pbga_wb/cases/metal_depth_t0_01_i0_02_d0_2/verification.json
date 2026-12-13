@@ -6,5 +6,12 @@
   "floxml_xsd": "passed",
   "provenance": "passed",
   "des_parameter_count": 75,
-  "validation_scope": "native export, XSD and DES readback"
+  "validation_scope": "native export, XSD and DES readback",
+  "des_assertions": {
+    "tz1": "0.01",
+    "tz2": "0.02",
+    "z2": "0.2",
+    "via_con2": "CHECKED",
+    "via_con3": "UNCHECKED"
+  }
 }

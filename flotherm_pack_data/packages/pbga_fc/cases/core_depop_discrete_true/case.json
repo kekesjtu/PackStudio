@@ -5,8 +5,16 @@
   "commands": [
     "<load_des filename=\"input.des\" />"
   ],
-  "request": null,
   "metadata": {
-    "kind": "case"
+    "kind": "case",
+    "purpose": "核对芯层通孔名单在不同基材和建模模式下的导出。",
+    "key_inputs": "3 × 4 通孔，.var3 仅含 0x0，基材为 BT，使用离散模式。",
+    "observation": "仅生成一个离散通孔 core_vias_1_4。",
+    "expected_des": {
+      "NVx": "3",
+      "NVy": "4",
+      "radio_Via_modeling": "3",
+      "k_substr": "BT"
+    }
   }
 }
