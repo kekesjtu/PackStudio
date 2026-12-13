@@ -12,8 +12,8 @@ public sealed class PackageSchematic : FrameworkElement
     DrawingGroup? packageScene;
     SchematicDrawing.CoverState sceneCover;
     string sceneTemplate = "";
-    Palette scenePalette = Palettes.Classic;
-    public Palette Palette { get; set; } = Palettes.Classic;
+    Palette? scenePalette;
+    public Palette Palette { get; set; } = Palettes.Default;
     public string TemplateId { get; private set; } = "";
     public string StepKey { get; private set; } = "";
     public string DiagramKey { get; private set; } = "";

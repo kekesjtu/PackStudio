@@ -2,10 +2,12 @@ using System.Windows.Media;
 
 namespace PackStudio.Desktop;
 
-/// <summary>可选配色方案。默认使用经典配色，保持原有示意图与三维视图的观感。</summary>
+/// <summary>示意图与三维视图共用的组件配色。</summary>
 public static class Palettes
 {
-    public static Palette Classic { get; } = new("classic", "经典",
+    public static Palette Default => Soft;
+
+    public static Palette Saturated { get; } = new("saturated", "饱和",
         Die: Rgb(0xFF1744), Substrate: Rgb(0x00C83F), Ceramic: Rgb(0x00A043), SolderMask: Rgb(0x006B32),
         Metal: Rgb(0xFFA000), Mold: Rgb(0x3996FF), Solder: Rgb(0x653FFF), Attach: Rgb(0x7A2400),
         Bump: Rgb(0x9477FF), Wire: Rgb(0xD600C7), Cover: Rgb(0x00B8D9), Accent: Rgb(0x0057D9));
@@ -30,7 +32,7 @@ public static class Palettes
         Metal: Rgb(0xE4B55F), Mold: Rgb(0xB9DCF0), Solder: Rgb(0x8451B4), Attach: Rgb(0x4B3B51),
         Bump: Rgb(0xB48DDD), Wire: Rgb(0xC23979), Cover: Rgb(0x5494AD), Accent: Rgb(0x173C74));
 
-    public static IReadOnlyList<Palette> All { get; } = [Classic, Soft, Morandi, Warm, Cool];
+    public static IReadOnlyList<Palette> All { get; } = [Soft, Saturated, Morandi, Warm, Cool];
 
     static Color Rgb(int value) => Color.FromRgb((byte)(value >> 16), (byte)(value >> 8), (byte)value);
 }

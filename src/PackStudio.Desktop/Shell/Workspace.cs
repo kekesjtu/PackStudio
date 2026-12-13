@@ -16,7 +16,7 @@ public sealed partial class Workspace : ObservableObject
     [ObservableProperty]
     bool isCurrent;
     [ObservableProperty]
-    Palette palette = Palettes.Classic;
+    Palette palette = Palettes.Default;
     [ObservableProperty]
     bool materialColors;
     public GenerationResult? Result { get; private set; }

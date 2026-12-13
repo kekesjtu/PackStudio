@@ -19,6 +19,10 @@ static class SchematicChecks
         DesLabelChecks.Run();
         var steps = (ListBox)window.FindName("StepList");
         var schematic = (PackageSchematic)window.FindName("Schematic");
+        var choices = ((Fluent.DropDownButton)window.FindName("PaletteButton")).Items.Cast<Fluent.MenuItem>();
+        Require(!workspace.MaterialColors && workspace.Palette == Palettes.Soft && schematic.Palette == Palettes.Soft &&
+            ReferenceEquals(choices.Single(item => item.IsChecked == true).Tag, Palettes.Soft),
+            "启动时配色菜单、示意图和三维模型应统一使用柔和配色");
         var modelTab = (LayoutDocument)window.FindName("ModelDocument");
         var diagramTab = (LayoutDocument)window.FindName("SchematicDocument");
         Require(ReferenceEquals(modelTab.Parent, diagramTab.Parent), "示意图与三维模型必须是同级标签页");
