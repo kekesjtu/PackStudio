@@ -483,6 +483,7 @@
     },
     {
       "key": "plate.die_attach",
+      "after_material": "group-plate",
       "unit": "mm",
       "type": "number",
       "step": "top_cover",
@@ -497,6 +498,52 @@
         "all": [
           {
             "cover.type": "plate"
+          }
+        ]
+      }
+    },
+    {
+      "key": "plate.underfill_mold",
+      "type": "combobox",
+      "options": [
+        {
+          "value": "no",
+          "label": "No"
+        },
+        {
+          "value": "yes",
+          "label": "Yes"
+        }
+      ],
+      "label": "模塑填充",
+      "step": "top_cover",
+      "after_material": "group-plate-die-attach",
+      "visible_when": {
+        "cover.type": "plate"
+      },
+      "active_when": {
+        "all": [
+          {
+            "cover.type": "plate"
+          }
+        ]
+      }
+    },
+    {
+      "key": "plate.adhesive_enabled",
+      "type": "checkbox",
+      "label": "散热板粘接层",
+      "step": "top_cover",
+      "after_material": "group-plate-mold",
+      "visible_when": {
+        "cover.type": "plate",
+        "plate.underfill_mold": "yes"
+      },
+      "active_when": {
+        "all": [
+          {
+            "cover.type": "plate",
+            "plate.underfill_mold": "yes"
           }
         ]
       }
@@ -1661,6 +1708,25 @@
         "cover.type": "plate"
       },
       "key": "group-plate-die-attach"
+    },
+    {
+      "step": "top_cover",
+      "label": "模塑填充材料",
+      "visible_when": {
+        "cover.type": "plate",
+        "plate.underfill_mold": "yes"
+      },
+      "key": "group-plate-mold"
+    },
+    {
+      "step": "top_cover",
+      "label": "散热板粘接材料",
+      "visible_when": {
+        "cover.type": "plate",
+        "plate.underfill_mold": "yes",
+        "plate.adhesive_enabled": true
+      },
+      "key": "group-plate-adhesive"
     },
     {
       "step": "flip_chip_bumps",

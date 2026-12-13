@@ -45,7 +45,7 @@ static class ParameterFormChecks
         if (workspace.Document.TemplateId is "cbga_fc" or "pbga_fc")
         {
             CheckSlugCoverSwitch(form);
-            CheckCoverOptions(steps, panel);
+            CheckCoverOptions(workspace.Document.TemplateId, steps, panel);
             if (workspace.Document.TemplateId == "pbga_fc")
                 foreach (string region in new[] { "upper", "lower" })
                 {
@@ -75,7 +75,7 @@ static class ParameterFormChecks
         toggle.BooleanValue = original;
     }
 
-    static void CheckCoverOptions(ListBox steps, StackPanel panel)
+    static void CheckCoverOptions(string family, ListBox steps, StackPanel panel)
     {
         steps.SelectedValue = "top_cover";
         ParameterField Field(string key) => panel.Children.OfType<FrameworkElement>()
@@ -94,6 +94,36 @@ static class ParameterFormChecks
             parent.BooleanValue = false;
             if (!Visible(child)) throw new Exception(child + " still hidden");
             parent.BooleanValue = initial;
+        }
+        cover.ChoiceValue = new JValue("plate");
+        const string mold = "$material:group-plate-mold", adhesive = "$material:group-plate-adhesive";
+        void CheckOrder(params string[] keys)
+        {
+            var rows = panel.Children.OfType<FrameworkElement>().Where(e => e.Visibility == Visibility.Visible)
+                .Select(e => e.DataContext).OfType<ParameterField>().Select(f => f.Key).Distinct().ToList();
+            if (!rows.TakeLast(keys.Length).SequenceEqual(keys))
+                throw new Exception(family + " plate fields out of order: " + string.Join(", ", rows));
+        }
+        if (family == "cbga_fc")
+        {
+            if (Visible("plate.underfill_mold") || Visible("plate.adhesive_enabled") || Visible(mold) || Visible(adhesive))
+                throw new Exception("FC CBGA exposes FC PBGA plate options");
+            CheckOrder("$material:group-plate", "plate.die_attach", "$material:group-plate-die-attach");
+        }
+        else
+        {
+            var fill = Field("plate.underfill_mold");
+            var glue = Field("plate.adhesive_enabled");
+            if (!fill.Visible || Visible(mold) || glue.Visible || Visible(adhesive)) throw new Exception("unexpected plate defaults");
+            fill.ChoiceValue = new JValue("yes");
+            if (!Visible(mold) || !glue.Visible || Visible(adhesive)) throw new Exception("incorrect plate mold options");
+            glue.BooleanValue = true;
+            if (!Visible(adhesive)) throw new Exception("missing plate adhesive material");
+            CheckOrder("$material:group-plate", "plate.die_attach", "$material:group-plate-die-attach",
+                "plate.underfill_mold", mold, "plate.adhesive_enabled", adhesive);
+            fill.ChoiceValue = new JValue("no");
+            if (Visible(mold) || glue.Visible || Visible(adhesive)) throw new Exception("plate children still visible");
+            glue.BooleanValue = false;
         }
         cover.ChoiceValue = original;
     }

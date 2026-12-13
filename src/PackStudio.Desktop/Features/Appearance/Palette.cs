@@ -11,12 +11,12 @@ public sealed record Palette(string Id, string Name, Color Die, Color Substrate,
     public Color ForGroup(string groupId, bool ceramicBoard) => groupId switch
     {
         "group-die" => Die,
-        "group-encapsulant" => Mold,
+        "group-encapsulant" or "group-plate-mold" => Mold,
         "group-substrate" or "group-upper" or "group-lower" =>
             ceramicBoard ? Ceramic : Substrate,
         "group-solder-mask" => SolderMask,
         "group-die-attach" or "group-lid-adhesive" or "group-stiffener-adhesive" or
-            "group-slug-adhesive" or "group-plate-die-attach" or "group-lid-die-attach" => Attach,
+            "group-slug-adhesive" or "group-plate-die-attach" or "group-plate-adhesive" or "group-lid-die-attach" => Attach,
         "group-solder-ball" or "group-thermal-solder" or "group-solder" => Solder,
         "group-flip-chip-bumps" => Bump,
         "group-bond-wires" => Wire,

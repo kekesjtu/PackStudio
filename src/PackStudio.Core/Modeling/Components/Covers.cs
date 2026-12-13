@@ -1,6 +1,8 @@
 namespace PackStudio.Core;
 public static class Covers
 {
+    internal const double PlateAdhesiveThickness = 0.05;
+
     internal static double EncapsulantHeight(bool flush, Func<string, double> number)
         => flush ? number("bumps.height") + number("die.thickness") : number("cover.thickness");
 
@@ -20,9 +22,19 @@ public static class Covers
                 c.Center("encapsulant", "encapsulant", c.N("cover.length"), c.N("cover.width"), EncapsulantHeight(c.B("cover.flush"), c.N), substrateTop, "epoxy-mold", "encapsulant");
                 break;
             case "plate":
-                double plateAttach = c.N("plate.die_attach");
-                c.Center("thermal-plate", "heat_slug", c.N("plate.length"), c.N("plate.width"), c.N("plate.thickness"), dieTop + plateAttach, "aluminum", "plate");
+                double length = c.N("plate.length"), width = c.N("plate.width");
+                double plateAttach = c.N("plate.die_attach"), plateBottom = dieTop + plateAttach;
+                c.Center("thermal-plate", "heat_slug", length, width, c.N("plate.thickness"), plateBottom, "aluminum", "plate");
                 c.Center("plate-die-attach", "thermal_interface", dl, dw, plateAttach, dieTop, "flip-cap-grease", "plate-die-attach");
+                if (c.TemplateId == "pbga_fc" && c.T("plate.underfill_mold") == "yes")
+                {
+                    // The solid adhesive meets the plate outside the chip attach footprint.
+                    bool adhesive = c.B("plate.adhesive_enabled");
+                    double moldTop = adhesive ? plateBottom - PlateAdhesiveThickness : dieTop;
+                    c.Ring("plate-mold", "encapsulant", length, width, dl, dw, substrateTop, moldTop - substrateTop, "epoxy-mold", "plate-mold");
+                    if (adhesive)
+                        c.Ring("plate-adhesive", "die_attach", length, width, dl, dw, moldTop, PlateAdhesiveThickness, "qmi-595", "plate-adhesive");
+                }
                 break;
             case "lid":
                 double l, w, il, iw;

@@ -2673,6 +2673,39 @@
           "property_name": "dieAttachThicknessTda"
         }
       },
+      "plate.underfill_mold": {
+        "DES": {
+          "keys": [
+            "radio_mold"
+          ],
+          "conditions": {
+            "visible_when": {
+              "cover.type": "plate"
+            }
+          }
+        },
+        "pack_script": {
+          "name": "topCover",
+          "property_name": "underfillMold"
+        }
+      },
+      "plate.adhesive_enabled": {
+        "DES": {
+          "keys": [
+            "p_adhessive"
+          ],
+          "conditions": {
+            "visible_when": {
+              "cover.type": "plate",
+              "plate.underfill_mold": "yes"
+            }
+          }
+        },
+        "pack_script": {
+          "name": "topCover",
+          "property_name": "plateAdhesive"
+        }
+      },
       "grid.enabled": {
         "DES": {
           "keys": [
@@ -3690,6 +3723,37 @@
         "pack_script": {
           "name": "topCover",
           "property_name": "dieAttachMaterial"
+        }
+      },
+      "group-plate-mold": {
+        "DES": {
+          "keys": [
+            "k_mold"
+          ],
+          "conditions": {
+            "cover.type": "plate",
+            "plate.underfill_mold": "yes"
+          }
+        },
+        "pack_script": {
+          "name": "topCover",
+          "property_name": "moldMaterial"
+        }
+      },
+      "group-plate-adhesive": {
+        "DES": {
+          "keys": [
+            "k_adhessive"
+          ],
+          "conditions": {
+            "cover.type": "plate",
+            "plate.underfill_mold": "yes",
+            "plate.adhesive_enabled": true
+          }
+        },
+        "pack_script": {
+          "name": "topCover",
+          "property_name": "plateAdhesiveMaterial"
         }
       },
       "group-bump-solder": {

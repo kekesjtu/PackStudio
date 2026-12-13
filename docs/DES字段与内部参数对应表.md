@@ -277,6 +277,8 @@
 | `plate.width` | `Wc` (mm) | `name="topCover"`; `property_name="plateWidthWc"` |
 | `plate.thickness` | `tc` (mm) | `name="topCover"`; `property_name="plateThicknessTc"` |
 | `plate.die_attach` | `tda` (mm) | `name="topCover"`; `property_name="dieAttachThicknessTda"` |
+| `plate.underfill_mold` | `radio_mold` | `name="topCover"`; `property_name="underfillMold"` |
+| `plate.adhesive_enabled` | `p_adhessive` | `name="topCover"`; `property_name="plateAdhesive"` |
 | `grid.enabled` | `localgrid` | `name="modelingOptions"`; `property_name="localizeGrid"` |
 | `grid.density` | `radio_lgc` | `name="modelingOptions"`; `property_name="gridDensity"` |
 | `bumps.array_type` | `radio_bump_type` | `name="flipChipBumps"`; `property_name="arrayType"` |
@@ -352,6 +354,8 @@
 | `group-lid-die-attach` | `kda` | `name="topCover"`; `property_name="dieAttachMaterial"` |
 | `group-plate` | `k_cap` | `name="topCover"`; `property_name="plateMaterial"` |
 | `group-plate-die-attach` | `kda` | `name="topCover"`; `property_name="dieAttachMaterial"` |
+| `group-plate-mold` | `k_mold` | `name="topCover"`; `property_name="moldMaterial"` |
+| `group-plate-adhesive` | `k_adhessive` | `name="topCover"`; `property_name="plateAdhesiveMaterial"` |
 | `group-bump-solder` | `k_C4` | `name="flipChipBumps"`; `property_name="c4SolderMaterial"` |
 | `group-underfill` | `k_underfill` | `name="flipChipBumps"`; `property_name="underfillMaterial"` |
 | `group-bga-solder` | `k_solder` | `name="solderBalls"`; `property_name="solderMaterial"` |

@@ -5,6 +5,46 @@ static class CoverChecks
 {
     public static void Run(TestSuite tests)
     {
+        tests.Case("cover", "FC PBGA plate mold and adhesive follow the plate and leave the chip stack clear", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("pbga_fc"));
+            var values = doc.Values;
+            values["cover.type"] = "plate";
+            values["plate.length"] = 5.1;
+            values["plate.width"] = 4.8;
+            values["plate.die_attach"] = 0.12;
+            values["plate.underfill_mold"] = "yes";
+            var plain = Generate(tests, doc);
+            var left = Part(plain, "plate-mold-left");
+            Near(left.Maximum.Z, Part(plain, "die").Maximum.Z, "plain mold top");
+            Near(left.Origin.X, -2.55, "mold length");
+            Near(left.Size.Y, 4.8, "mold width");
+            Assert(left.MaterialId == "epoxy-mold" && plain.Blocks.All(b => b.GroupId != "group-plate-adhesive"), "unexpected plate materials");
+
+            values["plate.adhesive_enabled"] = true;
+            doc.MaterialAssignments["group-plate-mold"] = "bt";
+            doc.MaterialAssignments["group-plate-adhesive"] = "stiffener-adhesive";
+            var model = Generate(tests, doc);
+            CheckCap(model, "thermal-plate", "plate-die-attach", 0.12);
+            var exported = tests.Export(model).Descendants("block").Select(b => (string)b.Attribute("id")!).ToHashSet();
+            foreach (string side in new[] { "left", "right", "upper", "lower" })
+            {
+                var mold = Part(model, "plate-mold-" + side);
+                var adhesive = Part(model, "plate-adhesive-" + side);
+                Near(mold.Origin.Z, Part(model, "substrate").Maximum.Z, "mold bottom");
+                Near(mold.Maximum.Z, adhesive.Origin.Z, "adhesive meets mold");
+                Near(adhesive.Size.Z, 0.05, "adhesive is independent of chip attach");
+                Near(adhesive.Maximum.Z, Part(model, "thermal-plate").Origin.Z, "adhesive meets plate");
+                Assert(mold.MaterialId == "bt" && adhesive.MaterialId == "stiffener-adhesive", "plate material assignments");
+                Assert(exported.Contains(mold.Id) && exported.Contains(adhesive.Id), "missing plate block in XML");
+            }
+            values["plate.width"] = values["die.width"];
+            Expect(tests, doc, "input.cavity", "plate.width", "die.width");
+            values["plate.underfill_mold"] = "no";
+            Assert(Generate(tests, doc).Blocks.All(b => b.GroupId is not ("group-plate-mold" or "group-plate-adhesive")),
+                "hidden adhesive was generated");
+        });
+
         foreach (string family in new[] { "pbga_fc", "cbga_fc" })
         {
             var definition = tests.Catalog.Load(family);

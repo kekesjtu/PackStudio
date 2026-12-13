@@ -8,6 +8,14 @@ internal static class PbgaFcInputRules
         c.Check(c.T("bga.representation") == "isotropic", "input.bga.representation", "当前封装不支持所选焊球建模方式。", "bga.representation");
         BumpInputRules.Validate(c);
         CoverInputRules.Validate(c);
+        if (c.T("cover.type") == "plate" && c.T("plate.underfill_mold") == "yes")
+        {
+            c.Ring("plate.length", "plate.width", "die.length", "die.width");
+            if (c.B("plate.adhesive_enabled"))
+                c.Check(c.N("bumps.height") + c.N("die.thickness") + c.N("plate.die_attach") <= Covers.PlateAdhesiveThickness,
+                    "input.plate.mold_height", "散热板粘接层下方必须保留正的模塑填充高度。",
+                    "bumps.height", "die.thickness", "plate.die_attach", "plate.adhesive_enabled");
+        }
         SlugInputRules.Validate(c, wirebond: false);
         ViaInputRules.Validate(c, board: "substrate");
         MetalLayerInputRules.Validate(c);

@@ -31,14 +31,20 @@ public sealed partial class ParameterPanel
         var fields = form.Fields.Where(f => f.Step == step && f.Type != "footprint").ToList();
         var materials = form.Materials.Where(f => f.Step == step).ToList();
         bool Footer(ParameterField f) => f.Definition["placement"].Text() == "footer";
-        foreach (var field in fields.Where(f => !Footer(f)))
+        var byMaterial = fields.Where(f => !Footer(f)).ToLookup(f => f.Definition["after_material"].Text());
+        foreach (var field in byMaterial[""])
         {
             if (field.Key == "bga.ball_map") continue;
             FieldsPanel.Children.Add(field.Key == "bga.ball_map_enabled"
                 ? FieldView.BallMapRow(field, fields.Single(f => f.Key == "bga.ball_map"))
                 : FieldView.Create(field));
         }
-        foreach (var material in materials) AddMaterial(material);
+        foreach (var material in materials)
+        {
+            AddMaterial(material);
+            foreach (var field in byMaterial[material.Key["$material:".Length..]])
+                FieldsPanel.Children.Add(FieldView.Create(field));
+        }
         foreach (var field in fields.Where(Footer)) FieldsPanel.Children.Add(FieldView.Create(field));
         var empty = new TextBlock { Text = "当前封装配置未启用此组件。", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SlateGray, Margin = new(0, 8, 0, 14) };
         var visibility = new MultiBinding { Converter = new EmptySectionVisibility() };
