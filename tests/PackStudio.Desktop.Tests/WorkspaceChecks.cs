@@ -54,9 +54,16 @@ static class WorkspaceChecks
         toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Require(!list.IsVisible, "overlap list did not collapse");
 
-        var form = new ParameterForm(workspace);
-        form.Fields.Single(f => f.Key == "pad.length").TextValue = "5";
-        form.Fields.Single(f => f.Key == "pad.exposed_length").TextValue = "5";
+        var steps = Find<ListBox>(window, "StepList");
+        var fields = Find<StackPanel>(window, "FieldsPanel");
+        void Edit(string key, string value)
+        {
+            steps.SelectedValue = workspace.Template.DisplayFields.Single(f => f["key"].Text() == key)["step"].Text();
+            fields.Children.OfType<Grid>().Select(r => r.DataContext).OfType<ParameterField>()
+                .Single(f => f.Key == key).TextValue = value;
+        }
+        Edit("pad.length", "5");
+        Edit("pad.exposed_length", "5");
         Require(!panel.IsVisible, "stale issues were not cleared");
         await workspace.GenerateAsync();
         Require(workspace.CanExport && AutomationProperties.GetName(toggle).StartsWith("警告 1，重叠 "), "warning and overlap counts");
@@ -64,8 +71,8 @@ static class WorkspaceChecks
         NewPackageChecks.Capture(window, "warnings-mixed.png");
         Require(list.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem { IsVisible: true },
             "fresh warnings were hidden below the previous scroll position");
-        form.Fields.Single(f => f.Key == "leads.thickness").TextValue = "0.1";
-        form.Fields.Single(f => f.Key == "encapsulant.thickness").TextValue = "0.25";
+        Edit("leads.thickness", "0.1");
+        Edit("encapsulant.thickness", "0.25");
         await workspace.GenerateAsync();
         Require(list.IsVisible && !workspace.CanExport && AutomationProperties.GetName(toggle) == "错误 2，警告 1", "error grouping and auto expand");
         list.SelectedIndex = 0;
@@ -77,6 +84,8 @@ static class WorkspaceChecks
         Require(surface.ActualWidth <= panel.ActualWidth + 1, "diagnostics wider than the model viewport");
         NewPackageChecks.Capture(window, "warnings-narrow.png");
         window.Width = width;
+        CheckLinkedParameters(window, workspace, list);
+        await CheckLinkedCellsAsync(window, workspace, list);
         workspace.Select("pbga_fc");
         workspace.Document.Values["upper.enabled"] = true;
         workspace.Document.Values["upper.thickness"] = 0.1;
@@ -88,7 +97,91 @@ static class WorkspaceChecks
             "material issue did not locate the build-up step");
         workspace.Select("qfn");
         await workspace.GenerateAsync();
-        Console.WriteLine("PASS diagnostics counts, overlay layout, selection and export");
+        Console.WriteLine("PASS diagnostics counts, overlay layout, linked parameter navigation and export");
+    }
+
+    internal static void ClickSelectedIssue(MainWindow window, ListBox list)
+    {
+        list.ScrollIntoView(list.SelectedItem);
+        window.UpdateLayout();
+        var row = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem);
+        Descendants(row).OfType<TextBlock>().First().RaiseEvent(
+            new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent });
+        window.UpdateLayout();
+    }
+
+    static void CheckLinkedParameters(MainWindow window, Workspace workspace, ListBox list)
+    {
+        var steps = Find<ListBox>(window, "StepList");
+        var fields = Find<StackPanel>(window, "FieldsPanel");
+        var highlight = window.FindResource("RelatedParameterBrush");
+        void CheckHighlights(string[] sections, params string[] keys)
+        {
+            var marked = steps.Items.Cast<WizardStep>().Where(s => s.IsIssueRelated).Select(s => s.Key);
+            var rows = fields.Children.OfType<Grid>().Where(r => r.Background == highlight);
+            Require(marked.ToHashSet().SetEquals(sections), "关联栏目标记与当前问题不符");
+            Require(rows.Select(r => ((ParameterField)r.DataContext).Key).ToHashSet().SetEquals(keys), "关联参数未同时高亮或残留其他问题的高亮");
+        }
+        TextBox CheckFocus(string key)
+        {
+            window.UpdateLayout();
+            var editor = Descendants(fields).OfType<TextBox>().Single(t => t.DataContext is ParameterField f && f.Key == key);
+            Require(FocusManager.GetFocusedElement(FocusManager.GetFocusScope(editor)) == editor, $"输入焦点没有移到 {key}");
+            Require(editor.Text.Length > 0 && editor.SelectedText == editor.Text, $"没有定位并全选 {key}");
+            editor.Select(0, 0);
+            return editor;
+        }
+
+        var leads = workspace.Issues.Single(i => i.Code == "input.qfn.lead_height");
+        var stack = workspace.Issues.Single(i => i.Code == "input.encapsulant.stack");
+        list.SelectedValue = leads;
+        CheckFocus("leads.exposed_thickness");
+        CheckHighlights(["lead_solder_interconnect"], "leads.exposed_thickness", "leads.thickness");
+        list.SelectedValue = stack;
+        CheckFocus("leads.thickness");
+        string[] sections = ["lead_solder_interconnect", "die", "overall_package"];
+        CheckHighlights(sections, "leads.thickness");
+        ClickSelectedIssue(window, list);
+        CheckHighlights(sections, "die.attach", "die.thickness");
+        NewPackageChecks.Capture(window, "linked-parameters.png");
+        CheckFocus("die.attach");
+        ClickSelectedIssue(window, list);
+        CheckFocus("die.thickness");
+        CheckHighlights(sections, "die.attach", "die.thickness");
+        ClickSelectedIssue(window, list);
+        CheckFocus("encapsulant.thickness");
+        CheckHighlights(sections, "encapsulant.thickness");
+        ClickSelectedIssue(window, list);
+        CheckFocus("leads.thickness");
+        list.SelectedValue = leads;
+        CheckFocus("leads.exposed_thickness");
+        list.SelectedValue = stack;
+        CheckFocus("leads.thickness").Text = "0.2";
+        CheckHighlights([]);
+    }
+
+    static async Task CheckLinkedCellsAsync(MainWindow window, Workspace workspace, ListBox list)
+    {
+        workspace.Select("pbga_wb");
+        var values = workspace.Document.Values;
+        values["metal.layers"]![0]!["thickness"] = values["substrate.thickness"]!.DeepClone();
+        await workspace.GenerateAsync();
+        list.SelectedValue = workspace.Issues.Single(i => i.Code == "input.layer.surfaces");
+        window.UpdateLayout();
+        var fields = Find<StackPanel>(window, "FieldsPanel");
+        var grid = Descendants(fields).OfType<DataGrid>().Single();
+        var highlight = window.FindResource("RelatedParameterBrush");
+        var cells = Descendants(grid).OfType<DataGridCell>().Where(c => c.Background == highlight);
+        Require(cells.Where(c => c.Column.SortMemberPath == "thickness").Select(c => c.DataContext).ToHashSet()
+            .SetEquals([grid.Items[0], grid.Items[^1]]), "表面金属层厚度单元格未同时高亮");
+        Require(grid.SelectedIndex == 0 && grid.CurrentColumn.SortMemberPath == "thickness", "未定位到首行厚度");
+        var bottom = grid.Items[^1];
+        grid.Items.SortDescriptions.Add(new("thickness", System.ComponentModel.ListSortDirection.Ascending));
+        ClickSelectedIssue(window, list);
+        Require(grid.CurrentCell.Item == bottom && grid.CurrentColumn.SortMemberPath == "thickness", "排序后未定位到底层厚度");
+        ClickSelectedIssue(window, list);
+        Require(Equals(Find<ListBox>(window, "StepList").SelectedValue, "package_substrate"), "未从层表跳转到基板栏目");
     }
 
     public static void Run(MainWindow window, Workspace workspace)

@@ -11,12 +11,15 @@ public sealed partial class ParameterPanel
     readonly Workspace workspace;
     readonly StackPanel FieldsPanel;
     ParameterForm form = null!;
+    public IReadOnlyList<WizardStep> Steps { get; private set; } = [];
+    string shownStep = "";
     public string? ActiveModelingKey { get; private set; }
     public event Action? Changed;
     public ParameterPanel(Workspace workspace, StackPanel panel)
     {
         this.workspace = workspace; FieldsPanel = panel;
         Grid.SetIsSharedSizeScope(panel, true);
+        workspace.IssuesChanged += () => SelectIssue(null);
     }
     void FormChanged() => Changed?.Invoke();
     public void Reset()
@@ -24,12 +27,20 @@ public sealed partial class ParameterPanel
         if (form != null) form.Changed -= FormChanged;
         form = new(workspace);
         form.Changed += FormChanged;
+        Steps = workspace.Template.Steps.Select(s => new WizardStep(s["key"].Text(), s["label"].Text())).ToArray();
     }
     public void Show(string step)
     {
+        shownStep = step;
         ActiveModelingKey = null;
         FieldsPanel.Children.Clear();
-        if (step == "summary") { AddSummary(); return; }
+        if (step == "summary") AddSummary();
+        else AddFields(step);
+        if (activeIssue != null) HighlightIssue();
+    }
+
+    void AddFields(string step)
+    {
         var fields = form.Fields.Where(f => f.Step == step && f.Type != "footprint").ToList();
         var materials = form.Materials.Where(f => f.Step == step).ToList();
         bool Footer(ParameterField f) => f.Definition["placement"].Text() == "footer";
@@ -68,55 +79,8 @@ public sealed partial class ParameterPanel
         Changed?.Invoke();
     }
 
-    ParameterField? Find(string path) => path.StartsWith("MaterialAssignments.")
-        ? form.Materials.FirstOrDefault(f => f.Key == "$material:" + path["MaterialAssignments.".Length..])
-        : form.Fields.FirstOrDefault(f => f.ContainsPath(path));
-    public string? StepFor(string path) => path == "Name" ? "summary" : Find(path)?.Step;
-
     public bool CommitTableEdits() => Descendants(FieldsPanel).OfType<DataGrid>().Where(table => table.IsVisible)
         .All(table => table.CommitEdit(DataGridEditingUnit.Cell, true) && table.CommitEdit(DataGridEditingUnit.Row, true));
-
-    public void Focus(string path)
-    {
-        static void FocusEditor(Control? editor)
-        {
-            editor?.Focus();
-            if (editor is TextBox text) text.SelectAll();
-        }
-
-        if (path == "Name")
-        {
-            FocusEditor(Descendants(FieldsPanel).OfType<TextBox>().FirstOrDefault());
-            return;
-        }
-        if (Find(path) is not { } field) return;
-        if (field.Key == "bga.ball_map" && field.Visible)
-        {
-            SolderBallMapDialog.Edit(Window.GetWindow(FieldsPanel), field, path);
-            return;
-        }
-        var views = FieldsPanel.Children.OfType<FrameworkElement>().Where(v => v.DataContext == field);
-        var view = path.StartsWith("MaterialAssignments.") ? views.LastOrDefault() : views.FirstOrDefault();
-        if (view == null) return;
-        view.BringIntoView();
-        var children = Descendants(view).ToList();
-        if (children.OfType<DataGrid>().FirstOrDefault() is { } table)
-        {
-            LocateCell(table, path[field.Key.Length..]);
-            table.Focus();
-        }
-        else FocusEditor(children.OfType<Control>().FirstOrDefault(c => c.Focusable));
-    }
-
-    internal static void LocateCell(DataGrid table, string suffix)
-    {
-        var parts = suffix.Split(['[', ']', '.'], StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0 || !int.TryParse(parts[0], out int index) || index < 0 || index >= table.Items.Count) return;
-        table.SelectedIndex = index;
-        var column = parts.Length > 1 ? table.Columns.FirstOrDefault(c => c.SortMemberPath == parts[1]) : table.Columns.FirstOrDefault();
-        table.ScrollIntoView(table.SelectedItem, column);
-        if (column != null) table.CurrentCell = new(table.SelectedItem, column);
-    }
 
     static IEnumerable<DependencyObject> Descendants(DependencyObject view)
     {

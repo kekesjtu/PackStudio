@@ -40,7 +40,7 @@ public sealed partial class Workspace : ObservableObject
     public event Action? DocumentChanged;
     public event Action? IssuesChanged;
     public event Action? AppearanceChanged;
-    public event Action<string>? ParameterRequested;
+    public event Action<ValidationIssue>? IssueLocated;
     public Workspace() => Select(Catalog.DefaultFamily.Id, null);
     public void Select(string id, string? presetId = null)
     {
@@ -129,7 +129,7 @@ public sealed partial class Workspace : ObservableObject
         InspectedGroup = null;
         RangeAnchor = null;
         ModelChanged?.Invoke();
-        if (issue.ParameterPaths.FirstOrDefault() is { } path) ParameterRequested?.Invoke(path);
+        IssueLocated?.Invoke(issue);
         Status = issue.Message;
     }
 

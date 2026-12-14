@@ -22,11 +22,14 @@ public partial class SolderBallMapDialog : Window
     List<PointRow> rows;
     JArray result = [];
 
-    internal static void Edit(Window owner, ParameterField map, string? path = null)
+    internal static void Edit(Window owner, ParameterField map, string? path = null, IReadOnlyList<string>? related = null)
     {
         var dialog = new SolderBallMapDialog(map.Value as JArray ?? []) { Owner = owner };
-        if (path != null)
-            dialog.Loaded += (_, _) => ParameterPanel.LocateCell(dialog.Points, path[map.Key.Length..]);
+        if (path != null) dialog.Loaded += (_, _) =>
+        {
+            ParameterPanel.HighlightCells(dialog.Points, map.Key, related ?? []);
+            ParameterPanel.LocateCell(dialog.Points, path[map.Key.Length..]);
+        };
         if (dialog.ShowDialog() == true) map.Set(dialog.result);
     }
 

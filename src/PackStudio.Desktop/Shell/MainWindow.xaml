@@ -60,6 +60,9 @@
           <Setter.Value><ControlTemplate TargetType="ListBoxItem">
             <Border x:Name="Selection" Background="Transparent" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
             <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding IsIssueRelated}" Value="True">
+                <Setter TargetName="Selection" Property="Background" Value="{StaticResource RelatedParameterBrush}"/>
+              </DataTrigger>
               <Trigger Property="IsSelected" Value="True"><Setter TargetName="Selection" Property="Background" Value="#CEE7EB"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Selection" Property="Background" Value="#E4F0F3"/></Trigger>
             </ControlTemplate.Triggers>
@@ -67,7 +70,19 @@
         </Setter>
       </Style>
     </ListBox.ItemContainerStyle>
-    <ListBox.ItemTemplate><DataTemplate><DockPanel><TextBlock Text="◆" Foreground="#1659AB" Margin="0,0,8,0"/><TextBlock Text="{Binding Label}" VerticalAlignment="Center"/></DockPanel></DataTemplate></ListBox.ItemTemplate>
+    <ListBox.ItemTemplate>
+      <DataTemplate>
+        <DockPanel>
+          <TextBlock x:Name="Marker" Text="◆" Foreground="#1659AB" Margin="0,0,8,0"/>
+          <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <DataTemplate.Triggers>
+          <DataTrigger Binding="{Binding IsIssueRelated}" Value="True">
+            <Setter TargetName="Marker" Property="Foreground" Value="#A16100"/>
+          </DataTrigger>
+        </DataTemplate.Triggers>
+      </DataTemplate>
+    </ListBox.ItemTemplate>
   </ListBox>
   <GridSplitter ShowsPreview="False" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="#E4E4E4"/>
   <DockPanel Grid.Row="3" Margin="5,6,3,0">

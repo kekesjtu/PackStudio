@@ -25,8 +25,9 @@ public partial class MainWindow : Window
         models = new(workspace, ModelTree, Viewport, Inspector);
         parameters = new(workspace, FieldsPanel);
         Diagnostics.Connect(workspace);
-        workspace.ParameterRequested += path =>
+        workspace.IssueLocated += issue =>
         {
+            if (parameters.SelectIssue(issue) is not { } path) return;
             if (path.StartsWith("CustomMaterials."))
             {
                 Materials_Click(this, new RoutedEventArgs());
@@ -35,6 +36,7 @@ public partial class MainWindow : Window
             }
             if (parameters.StepFor(path) is not { } step) return;
             StepList.SelectedValue = step;
+            StepList.ScrollIntoView(StepList.SelectedItem);
             parameters.Focus(path);
         };
         parameters.Changed += UpdateSchematic;
@@ -66,7 +68,7 @@ public partial class MainWindow : Window
             Profile = choice.Icon
         };
         Title = workspace.Document.Name + " — PackStudio";
-        StepList.ItemsSource = workspace.Template.Steps.Select(s => new WizardStep(s["key"].Text(), s["label"].Text())).ToList();
+        StepList.ItemsSource = parameters.Steps;
         StepList.SelectedIndex = 0;
         loading = false;
         RefreshFields();

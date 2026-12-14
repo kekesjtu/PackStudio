@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
-using System.Windows.Input;
 using System.Windows.Media;
 using Newtonsoft.Json.Linq;
 using PackStudio.Core;
@@ -266,19 +265,12 @@ static class ParameterFormChecks
         if (steps.SelectedValue?.ToString() != length.Step || length.TextValue != "-1")
             throw new Exception("issue navigation changed input or did not locate its parameter step");
         steps.SelectedValue = "summary";
-        issues.ScrollIntoView(issues.SelectedItem);
-        window.UpdateLayout();
-        var row = (ListBoxItem)issues.ItemContainerGenerator.ContainerFromItem(issues.SelectedItem);
-        var message = Descendants<TextBlock>(row).First();
-        void ClickIssue() => message.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
-            { RoutedEvent = Mouse.PreviewMouseDownEvent });
-        ClickIssue();
-        window.UpdateLayout();
+        WorkspaceChecks.ClickSelectedIssue(window, issues);
         if (!Equals(steps.SelectedValue, length.Step) || !Equals(issues.SelectedValue, issue))
             throw new Exception("重复点击相同错误后没有返回对应参数栏目");
         var editor = Descendants<TextBox>(fields).Single(box => box.DataContext == length);
         editor.Select(1, 0);
-        ClickIssue();
+        WorkspaceChecks.ClickSelectedIssue(window, issues);
         if (editor.SelectedText != "-1")
             throw new Exception($"重复点击相同错误后没有重新选中参数值，输入为「{editor.Text}」，选中「{editor.SelectedText}」");
         length.TextValue = original;
