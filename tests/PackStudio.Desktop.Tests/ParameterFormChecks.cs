@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using Newtonsoft.Json.Linq;
 using PackStudio.Core;
@@ -241,10 +242,14 @@ static class ParameterFormChecks
 
     public static async Task ValidationAsync(MainWindow window, Workspace workspace)
     {
-        var form = new ParameterForm(workspace);
-        var length = form.Fields.Single(f => f.Key == "die.length");
+        var steps = (ListBox)window.FindName("StepList");
+        var fields = (StackPanel)window.FindName("FieldsPanel");
+        steps.SelectedValue = "die";
+        var length = fields.Children.OfType<FrameworkElement>().Select(row => row.DataContext)
+            .OfType<ParameterField>().Single(f => f.Key == "die.length");
         string original = length.TextValue;
         length.TextValue = "-1";
+        steps.SelectedValue = "summary";
         if (length.HasError || workspace.CanExport) throw new Exception("editing validated input or allowed stale export");
         var openInPta = (Fluent.Button)window.FindName("PtaButton");
         if (!openInPta.IsEnabled || !ReferenceEquals(openInPta.Command, window.SendToPtaCommand))
@@ -258,9 +263,24 @@ static class ParameterFormChecks
         window.UpdateLayout();
         if (issues.Visibility != Visibility.Visible) throw new Exception("errors did not expand the issue list");
         issues.SelectedValue = issue;
-        var steps = (ListBox)window.FindName("StepList");
         if (steps.SelectedValue?.ToString() != length.Step || length.TextValue != "-1")
             throw new Exception("issue navigation changed input or did not locate its parameter step");
+        steps.SelectedValue = "summary";
+        issues.ScrollIntoView(issues.SelectedItem);
+        window.UpdateLayout();
+        var row = (ListBoxItem)issues.ItemContainerGenerator.ContainerFromItem(issues.SelectedItem);
+        var message = Descendants<TextBlock>(row).First();
+        void ClickIssue() => message.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent });
+        ClickIssue();
+        window.UpdateLayout();
+        if (!Equals(steps.SelectedValue, length.Step) || !Equals(issues.SelectedValue, issue))
+            throw new Exception("重复点击相同错误后没有返回对应参数栏目");
+        var editor = Descendants<TextBox>(fields).Single(box => box.DataContext == length);
+        editor.Select(1, 0);
+        ClickIssue();
+        if (editor.SelectedText != "-1")
+            throw new Exception($"重复点击相同错误后没有重新选中参数值，输入为「{editor.Text}」，选中「{editor.SelectedText}」");
         length.TextValue = original;
         await workspace.GenerateAsync();
         if (!workspace.CanExport) throw new Exception("corrected input did not restore export");

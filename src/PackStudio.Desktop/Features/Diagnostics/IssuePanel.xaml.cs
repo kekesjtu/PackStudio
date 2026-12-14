@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using PackStudio.Core;
 
 namespace PackStudio.Desktop;
@@ -21,6 +22,15 @@ public partial class IssuePanel : UserControl
         IssuesList.SelectionChanged += (_, _) =>
         {
             if (IssuesList.SelectedItem is Row row) workspace.LocateIssue(row.Issue);
+        };
+        IssuesList.PreviewMouseDown += (_, e) =>
+        {
+            // 再次点击已选行不会触发 SelectionChanged，且不能让列表抢回编辑器焦点。
+            if (e.ChangedButton != MouseButton.Left || e.OriginalSource is not DependencyObject source ||
+                ItemsControl.ContainerFromElement(IssuesList, source) is not ListBoxItem { IsSelected: true, Content: Row row })
+                return;
+            e.Handled = true;
+            workspace.LocateIssue(row.Issue);
         };
     }
 

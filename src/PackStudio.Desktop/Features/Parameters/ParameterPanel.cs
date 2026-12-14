@@ -78,9 +78,15 @@ public sealed partial class ParameterPanel
 
     public void Focus(string path)
     {
+        static void FocusEditor(Control? editor)
+        {
+            editor?.Focus();
+            if (editor is TextBox text) text.SelectAll();
+        }
+
         if (path == "Name")
         {
-            Descendants(FieldsPanel).OfType<TextBox>().FirstOrDefault()?.Focus();
+            FocusEditor(Descendants(FieldsPanel).OfType<TextBox>().FirstOrDefault());
             return;
         }
         if (Find(path) is not { } field) return;
@@ -99,7 +105,7 @@ public sealed partial class ParameterPanel
             LocateCell(table, path[field.Key.Length..]);
             table.Focus();
         }
-        else children.OfType<Control>().FirstOrDefault(c => c.Focusable)?.Focus();
+        else FocusEditor(children.OfType<Control>().FirstOrDefault(c => c.Focusable));
     }
 
     internal static void LocateCell(DataGrid table, string suffix)
