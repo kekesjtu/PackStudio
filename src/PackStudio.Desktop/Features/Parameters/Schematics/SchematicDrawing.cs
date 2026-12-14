@@ -93,35 +93,41 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
         return scene;
     }
 
-    internal DrawingGroup Create(string diagram, DrawingGroup? scene = null)
+    internal DrawingGroup Create(string diagram, DrawingGroup? scene, string? activeModelingKey)
     {
         componentBrushes.Clear();
         var group = new DrawingGroup();
         using (dc = group.Open())
         {
-            dc.PushTransform(new TranslateTransform(20, -72));
-            ViewCaption("剖视图", 87);
-            ViewCaption(diagram switch
-            {
-                "balls" => "焊球面",
-                "substrate" or "chip_metal" or "chip_vias" => "局部详图",
-                _ when QfnBottomView || SpreaderSection || BumpedDie || ThermalLand => "底视图",
-                _ => "俯视图"
-            }, 322);
-            switch (diagram)
-            {
-                case "package": dc.DrawDrawing(scene!); Package(); break;
-                case "substrate": SubstrateDetail(); break;
-                case "balls": BallArray(); break;
-                case "chip_vias": ChipArrayVias(); break;
-                case "chip_metal": ChipArrayMetal(); break;
-                case "slug": SlugDiagram(); break;
-            }
-            if (diagram != "slug") SectionLabels();
+            dc.PushTransform(new TranslateTransform(20, diagram == "modeling" ? 0 : -72));
+            if (diagram == "modeling") ModelingComparison(activeModelingKey);
+            else PackageViews(diagram, scene);
             dc.Pop();
         }
         group.Freeze();
         return group;
+    }
+
+    void PackageViews(string diagram, DrawingGroup? scene)
+    {
+        ViewCaption("剖视图", 87);
+        ViewCaption(diagram switch
+        {
+            "balls" => "焊球面",
+            "substrate" or "chip_metal" or "chip_vias" => "局部详图",
+            _ when QfnBottomView || SpreaderSection || BumpedDie || ThermalLand => "底视图",
+            _ => "俯视图"
+        }, 322);
+        switch (diagram)
+        {
+            case "package": dc.DrawDrawing(scene!); Package(); break;
+            case "substrate": SubstrateDetail(); break;
+            case "balls": BallArray(); break;
+            case "chip_vias": ChipArrayVias(); break;
+            case "chip_metal": ChipArrayMetal(); break;
+            case "slug": SlugDiagram(); break;
+        }
+        if (diagram != "slug") SectionLabels();
     }
 
     static SolidColorBrush Brush(Color color)
@@ -146,10 +152,10 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
         dc.DrawEllipse(fill, new Pen(Outline, 1), new(x, y), rx, ry);
     }
 
-    void ViewCaption(string label, double y)
+    void ViewCaption(string label, double y, double x = 0)
     {
-        Text(label, 0, y, 13, Muted, bold: true);
-        Line(0, y + 22, 52, y + 22, Rule, 1.5);
+        Text(label, x, y, 13, Muted, bold: true);
+        Line(x, y + 22, x + 52, y + 22, Rule, 1.5);
     }
 
     void Text(string text, double x, double y, double size = LabelSize, Brush? color = null,

@@ -11,6 +11,7 @@ public sealed partial class ParameterPanel
     readonly Workspace workspace;
     readonly StackPanel FieldsPanel;
     ParameterForm form = null!;
+    public string? ActiveModelingKey { get; private set; }
     public event Action? Changed;
     public ParameterPanel(Workspace workspace, StackPanel panel)
     {
@@ -26,6 +27,7 @@ public sealed partial class ParameterPanel
     }
     public void Show(string step)
     {
+        ActiveModelingKey = null;
         FieldsPanel.Children.Clear();
         if (step == "summary") { AddSummary(); return; }
         var fields = form.Fields.Where(f => f.Step == step && f.Type != "footprint").ToList();
@@ -35,9 +37,15 @@ public sealed partial class ParameterPanel
         foreach (var field in byMaterial[""])
         {
             if (field.Key == "bga.ball_map") continue;
-            FieldsPanel.Children.Add(field.Key == "bga.ball_map_enabled"
+            var row = field.Key == "bga.ball_map_enabled"
                 ? FieldView.BallMapRow(field, fields.Single(f => f.Key == "bga.ball_map"))
-                : FieldView.Create(field));
+                : FieldView.Create(field);
+            if (step == "modeling")
+            {
+                row.GotKeyboardFocus += (_, _) => HighlightModelingRow(field.Key);
+                row.PreviewMouseDown += (_, _) => HighlightModelingRow(field.Key);
+            }
+            FieldsPanel.Children.Add(row);
         }
         foreach (var material in materials)
         {
@@ -51,6 +59,13 @@ public sealed partial class ParameterPanel
         foreach (var field in fields.Concat(materials)) visibility.Bindings.Add(new Binding(nameof(ParameterField.Visible)) { Source = field });
         empty.SetBinding(UIElement.VisibilityProperty, visibility);
         FieldsPanel.Children.Add(empty);
+    }
+
+    void HighlightModelingRow(string key)
+    {
+        if (ActiveModelingKey == key) return;
+        ActiveModelingKey = key;
+        Changed?.Invoke();
     }
 
     ParameterField? Find(string path) => path.StartsWith("MaterialAssignments.")

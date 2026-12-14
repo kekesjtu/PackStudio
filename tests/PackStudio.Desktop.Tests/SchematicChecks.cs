@@ -26,7 +26,7 @@ static class SchematicChecks
         var modelTab = (LayoutDocument)window.FindName("ModelDocument");
         var diagramTab = (LayoutDocument)window.FindName("SchematicDocument");
         Require(ReferenceEquals(modelTab.Parent, diagramTab.Parent), "示意图与三维模型必须是同级标签页");
-        int count = 0, modelingCount = 0;
+        int count = 0;
         foreach (var family in workspace.Catalog.Families)
         {
             workspace.Select(family.Id);
@@ -43,20 +43,8 @@ static class SchematicChecks
                 steps.SelectedValue = item.Key;
                 steps.ScrollIntoView(item);
                 window.UpdateLayout();
-                if (item.Key == "modeling")
-                {
-                    Require(!schematic.HasDiagram && diagramTab.IsEnabled && modelTab.IsSelected,
-                        "选择建模与局部网格时未保留三维模型标签页");
-                    steps.SelectedValue = "die";
-                    diagramTab.IsSelected = true;
-                    steps.SelectedValue = item.Key;
-                    Require(!schematic.HasDiagram && diagramTab.IsEnabled && diagramTab.IsSelected,
-                        "选择建模与局部网格时应保留空白示意图标签页");
-                    modelingCount++;
-                    continue;
-                }
                 Require(modelTab.IsSelected && !diagramTab.IsSelected, "切换栏目时离开了三维模型：" + item.Key);
-                Require(schematic.TemplateId == family.Id && schematic.StepKey == item.Key && schematic.DiagramKey.Length > 0,
+                Require(schematic.TemplateId == family.Id && schematic.StepKey == item.Key && schematic.HasDiagram && diagramTab.IsEnabled,
                     "示意图没有跟随封装与栏目：" + family.Id + "/" + item.Key);
                 var row = (ListBoxItem)steps.ItemContainerGenerator.ContainerFromItem(item);
                 row.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
@@ -113,6 +101,7 @@ static class SchematicChecks
                     sharedScene = scene;
                 }
                 Preview(workspace, item.Key, item.Label, family.Id + "-" + item.Key);
+                if (item.Key == "modeling") CheckModeling(window, workspace, steps, schematic);
                 count++;
             }
             if (steps.Items.Cast<WizardStep>().Any(s => s.Key == "metal_layers"))
@@ -198,7 +187,84 @@ static class SchematicChecks
         steps.SelectedValue = "die";
         diagramTab.IsSelected = true;
         NewPackageChecks.Capture(window, "schematic-workspace.png");
-        Console.WriteLine($"PASS {count} wizard schematics, {modelingCount} modeling sections without diagrams, shared diagrams and model tab switching");
+        Console.WriteLine($"PASS {count} wizard schematics, modeling comparisons, shared diagrams and model tab switching");
+    }
+
+    static void CheckModeling(MainWindow window, Workspace workspace, ListBox steps, PackageSchematic schematic)
+    {
+        var fields = (StackPanel)window.FindName("FieldsPanel");
+        FrameworkElement Row(string key) => fields.Children.OfType<FrameworkElement>()
+            .First(row => row.DataContext is ParameterField f && f.Key == key);
+        ParameterField Field(string key) => (ParameterField)Row(key).DataContext;
+        string Labels() => string.Concat(Glyphs(DrawingOf(schematic)));
+        void Enable(string step, string key, bool enabled)
+        {
+            steps.SelectedValue = step;
+            Field(key).BooleanValue = enabled;
+            steps.SelectedValue = "modeling";
+        }
+
+        string family = workspace.Document.TemplateId;
+        Require(schematic.DiagramKey == "modeling" && !Labels().Contains("网格"), family + " 建模图路由或内容错误");
+        if (family == "bare_die")
+        {
+            Enable("bumped_die", "bumps.enabled", false);
+            Require(!Labels().Contains("Isotropic Cuboid"), "关闭凸点后仍显示凸点等效层");
+            Enable("bumped_die", "bumps.enabled", true);
+            Require(Labels().Contains("Isotropic Cuboid") && ColoredCircles(DrawingOf(schematic), schematic.Palette.Bump) > 0,
+                "开启凸点后缺少凸点阵列或等效方式");
+        }
+        Require(Labels().Contains("实际结构") && Labels().Contains("热模型"), family + " 缺少建模对照列");
+        if (family is "pbga_wb" or "pbga_fc" or "qfn" or "chip_array")
+        {
+            Enable("thermal_vias", "vias.enabled", false);
+            Require(!Labels().Contains("通孔"), family + " 关闭通孔后仍显示通孔行");
+            Enable("thermal_vias", "vias.enabled", true);
+            Require(Labels().Contains("通孔"), family + " 开启通孔后未显示通孔行");
+        }
+        switch (family)
+        {
+            case "pbga_wb":
+                Field("bond_wire.modeling").ChoiceValue = new JValue("isotropicCuboid");
+                Field("vias.modeling").ChoiceValue = new JValue("discreteCuboids");
+                var balls = Field("bga.representation");
+                balls.ChoiceValue = new JValue("equivalent");
+                Require(Labels().Contains("Orthotropic Cuboid") && Labels().Contains("面内与厚向分别取值") &&
+                    Labels().Contains("每个通孔独立建块"), "焊球和通孔未分别显示当前建模方式");
+                Row(balls.Key).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+                    { RoutedEvent = UIElement.PreviewMouseDownEvent });
+                Require(Blocks(DrawingOf(schematic)).Any(b => b.Color == schematic.Palette.Accent && b.Rect.Top > 400),
+                    "选中焊球字段时未突出第三行");
+                NewPackageChecks.Capture(window, "pbga_wb-modeling-editor.png");
+                Preview(workspace, "modeling", "建模与局部网格", "pbga_wb-modeling-comparison");
+                int equivalentFaces = ColoredFaces(DrawingOf(schematic), schematic.Palette.Solder);
+                balls.ChoiceValue = new JValue("discrete");
+                Require(equivalentFaces > 0 && ColoredFaces(DrawingOf(schematic), schematic.Palette.Solder) > equivalentFaces &&
+                    Labels().Contains("每颗焊球独立建块") && !Labels().Contains("Orthotropic Cuboid"),
+                    "修改焊球建模后对照图未更新");
+                break;
+            case "chip_array":
+                Field("bond_wire.include").BooleanValue = false;
+                Field("vias.modeling").ChoiceValue = new JValue("approximate");
+                Require(Labels().Contains("不包含键合线") && Labels().Contains("Approximate") && Labels().Contains("对中"),
+                    "Chip Array 未展示省略键合线和通孔对中");
+                Field("vias.modeling").ChoiceValue = new JValue("accurate");
+                Require(Labels().Contains("Accurate") && Labels().Contains("偏移"), "精确通孔缺少偏移说明");
+                break;
+            case "qfn":
+                var segments = Field("bond_wire.steps");
+                segments.TextValue = "-";
+                Require(Labels().Contains("请填写有效的建模参数") && ColoredFaces(DrawingOf(schematic), schematic.Palette.Wire) == 0,
+                    "未完成的输入产生了键合线分段");
+                segments.TextValue = "4";
+                Field("vias.modeling").ChoiceValue = new JValue("lumped");
+                Field("leads.modeling").ChoiceValue = new JValue("orthotropicCuboid");
+                Require(Labels().Contains("4 段") && Labels().Contains("Lumped") && Labels().Contains("引脚与焊料") &&
+                    ColoredFaces(DrawingOf(schematic), schematic.Palette.Wire) > 0,
+                    "QFN 分段、等效通孔或引脚与焊料对照缺失");
+                Preview(workspace, "modeling", "建模与局部网格", "qfn-modeling-comparison");
+                break;
+        }
     }
 
     static void CheckCoverChanges(MainWindow window, Workspace workspace, ListBox steps, PackageSchematic schematic, string family)
@@ -302,6 +368,13 @@ static class SchematicChecks
     {
         DrawingGroup group => group.Children.Sum(child => ColoredCircles(child, color)),
         GeometryDrawing { Geometry: EllipseGeometry, Brush: SolidColorBrush brush } when brush.Color == color => 1,
+        _ => 0
+    };
+
+    static int ColoredFaces(Drawing drawing, Color color) => drawing switch
+    {
+        DrawingGroup group => group.Children.Sum(child => ColoredFaces(child, color)),
+        GeometryDrawing { Geometry: StreamGeometry, Brush: SolidColorBrush brush } when brush.Color == color => 1,
         _ => 0
     };
 

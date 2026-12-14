@@ -17,14 +17,14 @@ public sealed class PackageSchematic : FrameworkElement
     public string TemplateId { get; private set; } = "";
     public string StepKey { get; private set; } = "";
     public string DiagramKey { get; private set; } = "";
-    public bool HasDiagram => DiagramKey.Length > 0;
+    public bool HasDiagram => drawing != null;
 
-    public void Update(PackageDefinition template, ProjectDocument document, string step, string label)
+    public void Update(PackageDefinition template, ProjectDocument document, string step, string label, string? activeModelingKey = null)
     {
         TemplateId = document.TemplateId;
         StepKey = step;
         DiagramKey = template.Steps.Single(s => s["key"].Text() == step)["diagram"].Text();
-        ToolTip = HasDiagram ? $"{template.Info.Name} · {label}" : null;
+        ToolTip = $"{template.Info.Name} · {label}";
         var renderer = new SchematicDrawing(template, document, step, Palette);
         DrawingGroup? scene = null;
         if (DiagramKey == "package")
@@ -44,7 +44,7 @@ public sealed class PackageSchematic : FrameworkElement
                 scene = packageScene;
             }
         }
-        drawing = HasDiagram ? renderer.Create(DiagramKey, scene) : null;
+        drawing = renderer.Create(DiagramKey, scene, activeModelingKey);
         InvalidateVisual();
     }
 

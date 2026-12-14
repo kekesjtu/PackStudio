@@ -91,7 +91,7 @@ public partial class MainWindow : Window
         if (StepList.SelectedValue is string step)
         {
             Schematic.Palette = workspace.Palette;
-            Schematic.Update(workspace.Template, workspace.Document, step, SectionTitle.Text);
+            Schematic.Update(workspace.Template, workspace.Document, step, SectionTitle.Text, parameters.ActiveModelingKey);
         }
     }
 
