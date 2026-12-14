@@ -33,7 +33,7 @@ flotherm_pack_data/
 | `options` | 布尔、枚举或代表性材料选项的变化。创建窗口里的单个独立选项也归入此类。 |
 | `presets` | 选择原生预设后导出的整套样本，例如 JEDEC 外形预设。每个预设一个目录。 |
 | `cases` | 用单变量路径难以表达的补充样本，例如需要加载自定义去球矩阵的 DES。每个案例直接使用一个简短的语义目录名，例如 `cases/custom_ball_map/`。 |
-| `screenshots` | 可选的原生界面证据。文件名按页面或选项状态命名，例如 `die.png`、`bumped_die_enabled.png`。 |
+| `screenshots` | 可选的原生界面证据。采集时直接将原生界面截图保存为 PNG，按页面或选项状态命名，例如 `die.png`、`bumped_die_enabled.png`。 |
 
 ## 命名与定位
 
