@@ -56,6 +56,8 @@ static class SchematicChecks
                 window.UpdateLayout();
                 Require(diagramTab.IsSelected && schematic.IsVisible && schematic.StepKey == item.Key,
                     "示意图页内切换栏目未保持视图或更新内容：" + item.Key);
+                if (family.Id == "pqfp" && item.Key is "thermal_land_solder" or "leadframe")
+                    CheckPqfpLeads(schematic, item.Key == "thermal_land_solder");
                 if (family.Id == "chip_array" && item.Key is "thermal_vias" or "bond_wires")
                 {
                     var labels = EditorLabels((StackPanel)window.FindName("FieldsPanel")).ToList();
@@ -188,6 +190,17 @@ static class SchematicChecks
         diagramTab.IsSelected = true;
         NewPackageChecks.Capture(window, "schematic-workspace.png");
         Console.WriteLine($"PASS {count} wizard schematics, modeling comparisons, shared diagrams and model tab switching");
+    }
+
+    static void CheckPqfpLeads(PackageSchematic schematic, bool bottom)
+    {
+        var plan = Blocks(DrawingOf(schematic)).Where(b => b.Rect.Top is >= 300 and < 640).ToArray();
+        var body = plan.Single(b => b.Color == schematic.Palette.Mold).Rect;
+        var metal = plan.Where(b => b.Color == schematic.Palette.Metal).Select(b => b.Rect).ToArray();
+        var contacts = metal.Where(r => !body.Contains(r)).Select(pin => Rect.Intersect(body, pin)).ToArray();
+        Require(contacts.Length == 24 && contacts.All(r => !r.IsEmpty && (r.Width * r.Height == 0) == bottom),
+            bottom ? "PQFP 底视图的外引脚应止于塑封边界" : "PQFP 俯视图应显示延伸至塑封内部的引线");
+        if (bottom) Require(metal.Count(body.Contains) == 1, "PQFP 底视图应保留中央散热焊盘");
     }
 
     static void CheckModeling(MainWindow window, Workspace workspace, ListBox steps, PackageSchematic schematic)

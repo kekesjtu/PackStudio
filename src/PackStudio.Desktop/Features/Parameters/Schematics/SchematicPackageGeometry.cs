@@ -252,15 +252,18 @@ internal sealed partial class SchematicDrawing
 
     void LeadPlan()
     {
-        double length = Qfn ? 30 : PlanLeadInner + PlanLeadOuter;
+        // PQFP 底视图中，塑封遮住内引线。QFN 的焊端在底面露出。
+        double outside = Qfn ? 0 : PlanLeadOuter;
+        double inside = ThermalLand ? 0 : PlanLeadInner;
+        double insideX = Qfn ? 30 : inside, insideY = Qfn ? 25 : inside;
         for (int i = 0; i < 6; i++)
         {
             double row = Centered(i, 6, PlanLeadSpacing, PlanCenterY) - 5;
-            Rect(Metal, Qfn ? 200 : 200 - PlanLeadOuter, row, length, 10);
-            Rect(Metal, Qfn ? 470 : 500 - PlanLeadInner, row, length, 10);
+            Rect(Metal, 200 - outside, row, insideX + outside, 10);
+            Rect(Metal, 500 - insideX, row, insideX + outside, 10);
             double pin = Centered(i, 6, PlanLeadSpacing) - 5;
-            Rect(Metal, pin, Qfn ? PlanTop : PlanTop - PlanLeadOuter, 10, Qfn ? 25 : length);
-            Rect(Metal, pin, Qfn ? PlanBottom - 25 : PlanBottom - PlanLeadInner, 10, Qfn ? 25 : length);
+            Rect(Metal, pin, PlanTop - outside, 10, insideY + outside);
+            Rect(Metal, pin, PlanBottom - insideY, 10, insideY + outside);
         }
     }
 
