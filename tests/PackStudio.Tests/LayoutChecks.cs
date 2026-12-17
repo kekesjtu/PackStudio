@@ -87,6 +87,51 @@ static class LayoutChecks
                     tests.Generate(document);
                 });
         }
+        tests.Case("layout", "blank ball map IDs are invalid outside the desktop editor", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("cbga_fc"));
+            doc.Values["bga.representation"] = "discrete";
+            doc.Values["bga.ball_map_enabled"] = true;
+            doc.Values["bga.ball_map"] = new JArray(new JObject { ["id"] = "  ", ["x"] = 0, ["y"] = 0 });
+            var result = tests.GenerateResult(doc);
+            Assert(result.Model == null && result.Issues.Any(i => i.ParameterPaths.Contains("bga.ball_map[0].id")),
+                "whitespace-only coordinate ID accepted");
+        });
+
+        tests.Case("layout", "explicit removal supersedes retained center removal inputs only while populated", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("chip_array"));
+            var v = doc.Values;
+            v["bga.explicit_removal_enabled"] = v["bga.solder_removal_enabled"] = true;
+            v["bga.omitted_cells"] = new JArray(new JObject { ["row"] = 1, ["column"] = 1 });
+            v["bga.populated_rows"] = "unused";
+            v["bga.removal_columns"] = -1.5;
+            var model = tests.Generate(doc);
+            Assert(model.Metadata.SolderBallCount == 24 && v["bga.populated_rows"].Text() == "unused",
+                "inactive center removal inputs changed the explicit layout");
+            v["bga.omitted_cells"] = new JArray();
+            var issues = tests.GenerateResult(doc).Issues;
+            Assert(issues.Any(i => i.ParameterPaths.Contains("bga.populated_rows")) &&
+                issues.Any(i => i.ParameterPaths.Contains("bga.removal_columns")), "clearing the list did not reactivate center removal checks");
+        });
+
+        tests.Case("layout", "a full populated axis leaves equivalent solder material unchanged", () =>
+        {
+            var document = tests.Create(tests.Catalog.Load("cbga_fc"));
+            var v = document.Values;
+            v["bga.solder_removal_enabled"] = false;
+            var reference = tests.Generate(document);
+            v["bga.solder_removal_enabled"] = true;
+            v["bga.populated_rows"] = v["bga.rows"];
+            v["bga.populated_columns"] = 2;
+            v["bga.removal_rows"] = v["bga.removal_columns"] = JValue.CreateNull();
+            var full = tests.Generate(document);
+            const string id = "solder-ball-equivalent";
+            Assert(full.Metadata.SolderBallCount == reference.Metadata.SolderBallCount, "full array count changed");
+            Near(full.Materials[id].EffectiveConductivity.Z, reference.Materials[id].EffectiveConductivity.Z,
+                "zero removed cells changed conductivity");
+        });
+
         tests.Case("layout", "Chip Array keeps PACK auto count for staggered balls", () =>
         {
             var doc = tests.Create(tests.Catalog.Load("chip_array"));

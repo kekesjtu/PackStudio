@@ -12,23 +12,27 @@ internal static class ViaInputRules
             "input.via.plating", "通孔镀层厚度不超过孔半径。", "vias.plating", "vias.diameter");
         if (board == null) return;
         double rows = c.N("vias.rows"), columns = c.N("vias.columns"), pitch = c.N("vias.pitch"), diameter = c.N("vias.diameter");
-        if (c.B("vias.removal_enabled") && !ArrayInputRules.ValidateCells(c, "vias.omitted_cells",
-            c.Values["vias.omitted_cells"] as JArray, rows, columns)) return;
+        bool removal = c.B("vias.removal_enabled");
+        var cells = c.Values["vias.omitted_cells"] as JArray;
+        if (removal && !ArrayInputRules.ValidateCells(c, "vias.omitted_cells", cells, rows, columns)) return;
         if (!double.IsFinite(rows) || !double.IsFinite(columns)) return;
-        var (length, width) = Vias.EquivalentFootprint((int)rows, (int)columns, pitch, diameter);
-        if (c.T("vias.modeling") is "discrete" or "discreteCuboids")
+        bool discrete = c.T("vias.modeling") is "discrete" or "discreteCuboids";
+        double side = discrete ? SolderBalls.BlockSide(diameter) : diameter;
+        var (length, width) = Vias.ArrayFootprint((int)rows, (int)columns, pitch, side);
+        double limitX = c.N(board + ".length") + 1e-10, limitY = c.N(board + ".width") + 1e-10;
+        // 只有整阵越界且已去孔的离散模型，才需按实际保留位置重算外缘。
+        if (discrete && removal && cells is { Count: > 0 } && (length > limitX || width > limitY))
         {
             length = width = 0;
-            double side = SolderBalls.BlockSide(diameter);
             foreach (var p in Vias.DiscretePositions((int)rows, (int)columns, pitch, Vias.Omissions(c.Values)))
             {
                 length = Math.Max(length, 2 * Math.Abs(p.X) + side);
                 width = Math.Max(width, 2 * Math.Abs(p.Y) + side);
             }
         }
-        c.Check(length > c.N(board + ".length") + 1e-10, "input.via.fit", "通孔外缘必须位于基板内。",
+        c.Check(length > limitX, "input.via.fit", "通孔外缘必须位于基板内。",
             "vias.columns", "vias.pitch", "vias.diameter", board + ".length");
-        c.Check(width > c.N(board + ".width") + 1e-10, "input.via.fit", "通孔外缘必须位于基板内。",
+        c.Check(width > limitY, "input.via.fit", "通孔外缘必须位于基板内。",
             "vias.rows", "vias.pitch", "vias.diameter", board + ".width");
     }
 }

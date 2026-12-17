@@ -48,6 +48,8 @@ public static class InputValidator
         foreach (var field in fields)
         {
             string key = field["key"].Text(), path = prefix + key;
+            if (key is "bga.populated_rows" or "bga.populated_columns" or "bga.removal_rows" or "bga.removal_columns" &&
+                SolderBalls.ExplicitCells(values) != null) continue;
             if (field["creation_only"].Flag() || !Active(field, values)) continue;
             string type = field["type"].Text();
             var value = values[key];

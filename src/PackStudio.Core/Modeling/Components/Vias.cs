@@ -32,8 +32,8 @@ public static class Vias
                     yield return (row, column, SolderBalls.Position(column, columns, pitch), -SolderBalls.Position(row, rows, pitch));
     }
 
-    internal static Footprint EquivalentFootprint(int rows, int columns, double pitch, double diameter)
-        => new(SolderBalls.Span(columns, pitch, diameter), SolderBalls.Span(rows, pitch, diameter));
+    internal static Footprint ArrayFootprint(int rows, int columns, double pitch, double side)
+        => new(SolderBalls.Span(columns, pitch, side), SolderBalls.Span(rows, pitch, side));
 
     internal static IEnumerable<(string Id, double X, double Y, double Side)> ChipArrayPlacements(JObject values, bool approximate, Func<string, double> number)
     {
@@ -60,7 +60,7 @@ public static class Vias
             return;
         }
 
-        var (lx, ly) = EquivalentFootprint(nr, nc, pitch, diameter);
+        var (lx, ly) = ArrayFootprint(nr, nc, pitch, diameter);
         double f = (nr * nc - omitted.Count) * Math.PI * diameter * diameter / (4 * lx * ly);
         c.Derived(MaterialMixer.Mix(id, via, matrix, f, mode == "isotropicCuboid" ? "xyz" : "z"));
         c.Center(fc ? "core-vias" : "thermal-via-equivalent", "via", lx, ly, height, z, id, "vias", derived: true);

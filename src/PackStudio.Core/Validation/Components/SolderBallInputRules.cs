@@ -23,8 +23,8 @@ internal static class SolderBallInputRules
         double pitch = c.N("bga.pitch"), rows = c.N("bga.rows"), columns = c.N("bga.columns");
         c.Check(diameter > pitch, "input.bga.pitch", "焊球直径不能大于节距。", "bga.diameter", "bga.pitch");
         double populatedRows = rows, populatedColumns = columns;
-        var omissions = c.B("bga.explicit_removal_enabled") ? c.Values["bga.omitted_cells"] as JArray : null;
-        bool explicitCells = omissions is { Count: > 0 };
+        var omissions = SolderBalls.ExplicitCells(c.Values);
+        bool explicitCells = omissions != null;
         bool validCells = !explicitCells || ArrayInputRules.ValidateCells(c, "bga.omitted_cells", omissions, rows, columns);
         if (!explicitCells && c.B("bga.solder_removal_enabled"))
         {
@@ -80,25 +80,28 @@ internal static class SolderBallInputRules
     {
         if (c.Values["bga.ball_map"] is not JArray map) return;
         c.Warn(map.Count == 0, "input.bga.map.empty", "坐标表为空，本次不生成焊球。", "bga.ball_map");
-        var ids = new HashSet<string>();
-        var locations = new Dictionary<(double, double), int>();
+        var ids = new HashSet<string>(map.Count);
+        var locations = new Dictionary<(double, double), int>(map.Count);
+        string lengthKey = board + ".length", widthKey = board + ".width";
+        double length = c.N(lengthKey) + FitTolerance, width = c.N(widthKey) + FitTolerance;
+
+        void CheckFit(int index, string axis, double position, double limit, string key)
+        {
+            if (2 * Math.Abs(position) + side > limit)
+                c.Check(true, "input.bga.fit", "焊球外缘必须位于基板内。", $"bga.ball_map[{index}].{axis}", "bga.diameter", key);
+        }
+
         for (int i = 0; i < map.Count; i++)
         {
-            string path = $"bga.ball_map[{i}]";
             if (map[i] is not JObject point) continue;
-            if (!c.Invalid(path + ".id"))
-                c.Check(!ids.Add(point["id"].Text()), "input.bga.map.id", "Ball Map ID 必须唯一。", path + ".id");
+            if (point["id"] is JValue { Value: string id } && (string.IsNullOrWhiteSpace(id) || !ids.Add(id)))
+                c.Check(true, "input.bga.map.id", "Ball Map ID 不能为空或重复。", $"bga.ball_map[{i}].id");
             double x = InputChecks.Number(point["x"]), y = InputChecks.Number(point["y"]);
             if (double.IsFinite(x) && double.IsFinite(y) && !locations.TryAdd((x, y), i))
                 c.Warn(true, "input.bga.map.duplicate", "两行焊球坐标相同，将在同一位置生成焊球。",
-                    path + ".x", $"bga.ball_map[{locations[(x, y)]}].x");
-            foreach (var (axis, dimension) in new[] { ("x", "length"), ("y", "width") })
-            {
-                string limit = board + "." + dimension;
-                double position = InputChecks.Number(point[axis]);
-                c.Check(2 * Math.Abs(position) + side > c.N(limit) + FitTolerance, "input.bga.fit",
-                    "焊球外缘必须位于基板内。", path + "." + axis, "bga.diameter", limit);
-            }
+                    $"bga.ball_map[{i}].x", $"bga.ball_map[{locations[(x, y)]}].x");
+            CheckFit(i, "x", x, length, lengthKey);
+            CheckFit(i, "y", y, width, widthKey);
         }
     }
 

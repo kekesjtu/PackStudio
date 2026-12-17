@@ -5,6 +5,9 @@ public static class SolderBalls
 {
     public static bool RequiresDiscrete(JObject values) => values["bga.explicit_removal_enabled"].Flag() || values["bga.ball_map_enabled"].Flag();
 
+    internal static JArray? ExplicitCells(JObject values) =>
+        values["bga.explicit_removal_enabled"].Flag() && values["bga.omitted_cells"] is JArray { Count: > 0 } cells ? cells : null;
+
     public static Footprint Footprint(BuildContext c, Footprint board)
     {
         double diameter = c.N("bga.diameter");
@@ -48,7 +51,7 @@ public static class SolderBalls
         if (values["bga.ball_map_enabled"].Flag())
             return ((JArray)values["bga.ball_map"]!).Count;
         int nr = values["bga.rows"]!.Value<int>(), nc = values["bga.columns"]!.Value<int>();
-        if (values["bga.explicit_removal_enabled"].Flag() && values["bga.omitted_cells"] is JArray { Count: > 0 } omitted)
+        if (ExplicitCells(values) is { } omitted)
             return nr * nc - omitted.Count;
         if (!values["bga.solder_removal_enabled"].Flag())
             return nr * nc;
@@ -69,17 +72,17 @@ public static class SolderBalls
     static IEnumerable<(int Row, int Column)> Cells(JObject values, int nr, int nc)
     {
         bool removal = values["bga.solder_removal_enabled"].Flag();
-        var omissions = values["bga.explicit_removal_enabled"].Flag() ? values["bga.omitted_cells"] as JArray : null;
-        var (rp, cp) = removal && omissions is not { Count: > 0 } ? Populated(values, nr, nc) : (nr, nc);
+        var omissions = ExplicitCells(values);
+        var (rp, cp) = removal && omissions == null ? Populated(values, nr, nc) : (nr, nc);
         return Cells(nr, nc, rp, cp, values["bga.staggered"].Flag(), omissions);
     }
 
     internal static IEnumerable<(int Row, int Column)> Cells(int nr, int nc, int rp, int cp, bool staggered, JArray? omissions = null)
     {
-        var omitted = (omissions ?? []).Select(x => (x["row"]!.Value<int>(), x["column"]!.Value<int>())).ToHashSet();
+        var omitted = omissions?.Select(x => (x["row"]!.Value<int>(), x["column"]!.Value<int>())).ToHashSet();
         for (int r = 0; r < nr; r++)
             for (int col = 0; col < nc; col++)
-                if (omitted.Count > 0 ? !omitted.Contains((nr - 1 - r, col)) :
+                if (omitted is { Count: > 0 } ? !omitted.Contains((nr - 1 - r, col)) :
                     (!staggered || (r + col) % 2 == 0) && (rp == nr || cp == nc || r < rp / 2 || r >= nr - rp / 2 || col < cp / 2 || col >= nc - cp / 2))
                     yield return (r, col);
     }
@@ -98,25 +101,28 @@ public static class SolderBalls
         {
             double pitch = c.N("bga.pitch");
             double lx = Span(nc, pitch, diameter), ly = Span(nr, pitch, diameter);
-            var cells = (center ? Cells(nr, nc, nr, nc, staggered) : Cells(c.Values, nr, nc)).ToList();
-            count += cells.Count;
             if (!equivalent)
             {
                 double side = BlockSide(diameter);
-                foreach (var(r, col)in cells)
+                var cells = center ? Cells(nr, nc, nr, nc, staggered) : Cells(c.Values, nr, nc);
+                foreach (var (r, col) in cells)
+                {
                     Block($"{id}-r{r + 1}-c{col + 1}", Position(col, nc, pitch), Position(r, nr, pitch), side, side, solder.Id, center);
+                    count++;
+                }
                 return;
             }
 
-            bool depop = b["bga.solder_removal_enabled"].Flag() && !center;
-            var(rp, cp) = depop ? Populated(c.Values, nr, nc) : (nr, nc);
+            var (rp, cp) = !center && b["bga.solder_removal_enabled"].Flag() ? Populated(c.Values, nr, nc) : (nr, nc);
+            bool depop = rp < nr && cp < nc;
+            count += depop ? Cells(nr, nc, rp, cp, staggered).Count() : staggered ? (nr * nc + 1) / 2 : nr * nc;
             double tx = (cp / 2.0 - 1) * pitch + diameter, ty = (rp / 2.0 - 1) * pitch + diameter;
             double area = depop ? lx * ly - (lx - 2 * tx) * (ly - 2 * ty) : lx * ly;
             double n = depop ? nr * nc - (nr - rp) * (nc - cp) : nr * nc;
             double fraction = n * Math.PI * diameter * diameter / (4 * area) * (staggered ? 0.5 : 1);
             var mat = MaterialMixer.Mix(center ? "solder-ball-center-equivalent" : "solder-ball-equivalent", solder, air, fraction, representation == "isotropic" ? "xyz" : "z");
             c.Derived(mat);
-            if (!depop || rp == nr || cp == nc)
+            if (!depop)
                 Block(id, 0, 0, lx, ly, mat.Id, center);
             else
             {
