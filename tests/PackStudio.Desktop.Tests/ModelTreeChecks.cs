@@ -2,7 +2,11 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using PackStudio.Core;
+using System.Windows.Media.Media3D;
+using System.Windows.Threading;
+using AvalonDock.Layout;
+using HelixToolkit.Wpf;
+using static PackStudio.Desktop.Tests.PreviewGeometryChecks;
 using PackStudio.Desktop;
 
 namespace PackStudio.Desktop.Tests;
@@ -26,11 +30,111 @@ static class ModelTreeChecks
     static IEnumerable<TreeViewItem> Items(TreeViewItem parent)
     {
         yield return parent;
-        foreach (TreeViewItem child in parent.Items)
-            foreach (var item in Items(child)) yield return item;
+        foreach (var item in WorkspaceChecks.Descendants(parent).OfType<TreeViewItem>())
+            if (item.Tag is ModelNode) yield return item;
     }
 
-    static string Id(TreeViewItem item) => (string)item.Tag.GetType().GetProperty("Id")!.GetValue(item.Tag)!;
+    static string Id(TreeViewItem item) => ((ModelNode)item.Tag).Id;
+
+    public static async Task PreviewAsync(MainWindow window, Workspace workspace)
+    {
+        WorkspaceChecks.CheckMinimumSize(window, workspace);
+        workspace.Select("chip_array");
+        var hint = (TextBlock)window.FindName("ViewportHint");
+        var scale = (Border)window.FindName("ViewportScaleOverlay");
+        var tab = (LayoutDocument)window.FindName("ModelDocument");
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+        Require(hint.Text.Contains("生成模型") && !scale.IsVisible, "empty viewport has a scale or lacks instructions");
+        var values = workspace.Document.Values;
+        values["bga.center_solder_enabled"] = true;
+        values["bga.center_solder_rows"] = values["bga.center_solder_columns"] = 1;
+        values["bga.center_staggered"] = false;
+        await workspace.GenerateAsync();
+        Require(workspace.CanExport, workspace.Status);
+        window.UpdateLayout();
+        var tree = (TreeView)window.FindName("ModelTree");
+        var viewport = (HelixViewport3D)window.FindName("Viewport");
+        var inspector = (TextBlock)window.FindName("Inspector");
+        var root = (TreeViewItem)tree.Items[0];
+        var balls = root.Items.Cast<TreeViewItem>().Single(i => Id(i) == "group-solder-ball");
+        var center = balls.Items.OfType<TreeViewItem>().Single(i => Id(i) == "group-center-solder-ball");
+        var child = (ModelNode)center.Items[0];
+        var scroll = WorkspaceChecks.Descendants(tree).OfType<ScrollViewer>().First();
+        async Task<TreeViewItem> ShowChild()
+        {
+            scroll.ScrollToEnd();
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ContextIdle);
+            return center.ItemContainerGenerator.ContainerFromIndex(0) as TreeViewItem
+                ?? throw new Exception("central ball not realized after scrolling");
+        }
+        var leaf = await ShowChild();
+        var group = (ModelNode)balls.Tag;
+        var all = workspace.Model!.Blocks.Where(b => b.StructureType == "solder_ball").ToList();
+        Require(all.Count > 1 && group.Blocks.SequenceEqual(all), "parent must include the central array in the original block order");
+        var boxes = Surfaces(viewport).Select(b => b.Geometry).ToArray();
+        int total = workspace.Model.Blocks.Count;
+        var fills = Surfaces(viewport).Select(b => b.Material).ToArray();
+        Click(leaf);
+        var marked = Surfaces(viewport).Where(b => !fills.Contains(b.Material)).ToArray();
+        Require(marked.Length == 1 && ((MeshGeometry3D)marked[0].Geometry).Positions.Count == 24 &&
+            Count(viewport) == total, "selecting a single block should change just its fill");
+        balls.IsExpanded = false;
+        window.UpdateLayout();
+        Require(workspace.Selected.SetEquals([child.Id]), "collapsing a parent lost the selected descendant");
+        balls.IsExpanded = true;
+        leaf = await ShowChild();
+        Require(TreeRow.GetIsHighlighted(leaf), "expanding a parent lost the selected descendant");
+        var header = leaf.Header;
+        Click(balls);
+        Require(inspector.Text.Contains($"矩形块数：{all.Count}") && Surfaces(viewport).Select(b => b.Material).SequenceEqual(fills),
+            "inspecting the parent must include its descendants and restore the block colors");
+        workspace.ChangeVisibility(group.Blocks.Select(b => b.Id), false);
+        Require(workspace.Hidden.Contains(Id(leaf)) && inspector.Text.Contains("可见块数：0") &&
+            Count(viewport) == total - all.Count, "hiding a group left a descendant visible");
+        workspace.ChangeVisibility(group.Blocks.Select(b => b.Id), true);
+        Require(ItemsControl.ContainerFromElement(null, (TreeRow)leaf.Header) == leaf,
+            "the shared context menu cannot resolve a nested tree row");
+        workspace.ChangeVisibility([Id(leaf)], true, only: true);
+        Require(Count(viewport) == 1 && workspace.Hidden.Count == total - 1 &&
+            !workspace.Hidden.Contains(Id(leaf)) && ((TreeRow)leaf.Header).Opacity == 1,
+            "isolation must preserve only the clicked block");
+        workspace.ChangeVisibility(all.Select(b => b.Id), true);
+        Require(Count(viewport) == all.Count && inspector.Text.Contains($"可见块数：{all.Count}"),
+            "restoring a group after isolation changed other groups");
+        workspace.ShowAllCommand.Execute(null);
+        workspace.MaterialColors = true;
+        Require(Surfaces(viewport).All(b => b.Material is DiffuseMaterial { IsFrozen: true } && b.BackMaterial == b.Material),
+            "material view must update both faces");
+        workspace.MaterialColors = false;
+        Require(Surfaces(viewport).Select(b => b.Geometry).SequenceEqual(boxes) &&
+            leaf.Header == header, "interaction rebuilt tree rows or 3D geometry");
+        scroll.ScrollToTop();
+        await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ContextIdle);
+        WorkspaceChecks.CheckModelRoot(window);
+        Run(window, workspace);
+        workspace.HideAllCommand.Execute(null);
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+        Require(!scale.IsVisible && hint.Text.Contains("显示全部"), "empty view does not explain how to restore hidden blocks");
+        workspace.ShowAllCommand.Execute(null);
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+        Require(scale.IsVisible && hint.Text.Length == 0 && Surfaces(viewport).Select(b => b.Geometry).SequenceEqual(boxes),
+            "showing all lost the scale, original order or geometry");
+        await ViewportScaleChecks.Run(window);
+        workspace.Rename("edited");
+        Require(!workspace.CanExport && tab.Title.Contains("待重新生成"), "old preview is not identified after editing");
+        workspace.SelectNode(child);
+        workspace.ChangeVisibility([child.Id], false);
+        var pending = workspace.GenerateAsync();
+        workspace.Select("bare_die");
+        string status = workspace.Status;
+        await pending;
+        Require(workspace.Status == status && !workspace.IsCurrent && !workspace.IsBusy && workspace.Result == null &&
+            tab.Title == "三维模型", "a previous generation updated the new workspace");
+        Require(workspace.Hidden.Count == 0 && workspace.Selected.Count == 0 && workspace.RangeAnchor == null &&
+            workspace.InspectedGroup == null && tree.Items.Count == 0 && viewport.Children.Count == 1,
+            "opening a project retained the previous preview state");
+        Console.WriteLine("PASS preview hierarchy, recursive visibility, selection and geometry reuse");
+    }
 
     public static void Run(MainWindow window, Workspace workspace)
     {
@@ -38,7 +142,9 @@ static class ModelTreeChecks
         var inspector = (TextBlock)window.FindName("Inspector");
         var root = (TreeViewItem)tree.Items[0];
         var group = (TreeViewItem)root.Items[0];
-        var leaves = Items(root).Where(item => item.Items.Count == 0).Take(2).ToList();
+        tree.UpdateLayout();
+        List<TreeViewItem> Leaves() => Items(root).Where(item => item.Tag is ModelNode { Block: not null }).Take(2).ToList();
+        var leaves = Leaves();
         var leaf = leaves[0];
         Click(leaf);
         Require(workspace.Selected.SetEquals([Id(leaf)]) && leaf.IsSelected && TreeRow.GetIsHighlighted(leaf),
@@ -70,12 +176,15 @@ static class ModelTreeChecks
         group.IsExpanded = false;
         Require(inspector.Text == groupInfo && group.IsSelected, "collapsing group changed inspected node");
         group.IsExpanded = true;
-        var blocks = (List<Block>)group.Tag.GetType().GetProperty("Blocks")!.GetValue(group.Tag)!;
+        var blocks = ((ModelNode)group.Tag).Blocks;
         workspace.ChangeVisibility([blocks[0].Id], false);
         Require(inspector.Text.Contains("可见块数：" + (blocks.Count - 1)), "group visible count did not update");
         workspace.ChangeVisibility([blocks[0].Id], true);
         if (workspace.Model.TemplateId == "qfn") NewPackageChecks.Capture(window, "model-group-info.png");
 
+        tree.UpdateLayout();
+        leaves = Leaves();
+        leaf = leaves[0];
         if (leaves.Count > 1)
         {
             var presenter = (ModelPresenter)typeof(MainWindow).GetField("models", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;

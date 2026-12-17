@@ -21,10 +21,12 @@ public sealed partial class Workspace : ObservableObject
     [ObservableProperty]
     bool materialColors;
     public GenerationResult? Result { get; private set; }
+    internal PreviewScene? Preview { get; private set; }
     public PackageModel? Model => Result is { CanPreview: true } ? Result.Model : null;
     public bool CanExport => !IsExporting && IsCurrent && Result is { CanExport: true };
     public IReadOnlyList<ValidationIssue> Issues => IsCurrent ? Result?.Issues ?? [] : [];
     public long Revision { get; private set; }
+    CancellationTokenSource? generation;
     public HashSet<string> Hidden { get; } = [];
     public HashSet<string> Selected { get; } = [];
 
@@ -38,26 +40,27 @@ public sealed partial class Workspace : ObservableObject
     }
 
     public event Action? ModelChanged;
+    public event Action? SelectionChanged;
+    // “只显示”会同时改变目标以外的实体，使用 null 表示重新计算全部批次。
+    internal event Action<IReadOnlyCollection<string>?>? VisibilityChanged;
     public event Action? DocumentChanged;
     public event Action? IssuesChanged;
     public event Action? AppearanceChanged;
     public event Action<ValidationIssue>? IssueLocated;
     public Workspace() => Select(Catalog.DefaultFamily.Id, null);
-    public void Select(string id, string? presetId = null)
-    {
-        Template = Catalog.Load(id);
-        Document = Catalog.Create(Template, presetId);
-        Result = null;
-        Dirty();
-        DocumentChanged?.Invoke();
-        ModelChanged?.Invoke();
-    }
+    public void Select(string id, string? presetId = null) =>
+        Load(Catalog.Create(Catalog.Load(id), presetId));
 
     public void Load(ProjectDocument document)
     {
         Template = Catalog.Load(document.TemplateId);
         Document = document;
+        generation?.Cancel();
+        generation = null;
+        IsBusy = false;
         Result = null;
+        Preview = null;
+        ResetInspection();
         Dirty();
         DocumentChanged?.Invoke();
         ModelChanged?.Invoke();
@@ -65,11 +68,15 @@ public sealed partial class Workspace : ObservableObject
 
     public void Dirty()
     {
+        generation?.Cancel();
         Revision++;
-        IsCurrent = false;
-        OnPropertyChanged(nameof(CanExport));
-        OnPropertyChanged(nameof(Issues));
-        IssuesChanged?.Invoke();
+        if (IsCurrent)
+        {
+            IsCurrent = false;
+            OnPropertyChanged(nameof(CanExport));
+            OnPropertyChanged(nameof(Issues));
+            IssuesChanged?.Invoke();
+        }
         Status = "参数有修改，请生成模型。";
     }
 
@@ -78,44 +85,55 @@ public sealed partial class Workspace : ObservableObject
     public async Task GenerateAsync()
     {
         var snapshot = Document.Clone();
-        long revision = Revision;
+        generation?.Cancel();
+        using var request = new CancellationTokenSource();
+        generation = request;
         IsBusy = true;
         Status = "正在生成模型…";
         try
         {
             var definition = Template;
-            var result = await Task.Run(() => ModelBuilder.Generate(snapshot, definition, Catalog.Materials, Catalog.Groups));
-            if (revision != Revision)
+            var (result, scene) = await Task.Run(() =>
             {
-                Status = "生成期间参数有修改，请重新生成。";
-                return;
-            }
+                var built = ModelBuilder.Generate(snapshot, definition, Catalog.Materials, Catalog.Groups);
+                request.Token.ThrowIfCancellationRequested();
+                var preview = built.CanPreview ? PreviewScene.Prepare(built.Model!, request.Token) : null;
+                return (built, preview);
+            }, request.Token);
+            request.Token.ThrowIfCancellationRequested();
 
             Result = result;
+            Preview = scene;
             IsCurrent = true;
             OnPropertyChanged(nameof(CanExport));
             OnPropertyChanged(nameof(Issues));
-            Hidden.Clear();
-            Selected.Clear();
-            InspectedGroup = null;
-            RangeAnchor = null;
+            ResetInspection();
             Status = result.HasErrors ? $"生成检查发现 {result.Issues.Count(i => i.Severity == IssueSeverity.Error)} 个错误，请在问题列表中定位。"
                 : result.Model is { } model ? $"{model.Name} · {model.Blocks.Count} 个矩形块 · {model.Materials.Count} 种材料 · {model.Sources.Sum(s => s.Power):G6} W" : "模型未生成。";
             IssuesChanged?.Invoke();
             ModelChanged?.Invoke();
         }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+            if (generation == request) Status = "生成期间参数有修改，请重新生成。";
+        }
         catch (Exception ex)
         {
+            NLog.LogManager.GetCurrentClassLogger().Warn(ex, "生成失败");
+            if (request != generation || request.IsCancellationRequested) return;
             IsCurrent = false;
             OnPropertyChanged(nameof(CanExport));
             OnPropertyChanged(nameof(Issues));
             IssuesChanged?.Invoke();
             Status = ex.Message;
-            NLog.LogManager.GetCurrentClassLogger().Warn(ex, "生成失败");
         }
         finally
         {
-            IsBusy = false;
+            if (request == generation)
+            {
+                generation = null;
+                IsBusy = false;
+            }
         }
     }
 
@@ -141,33 +159,43 @@ public sealed partial class Workspace : ObservableObject
         }
     }
 
+    void ResetInspection()
+    {
+        Hidden.Clear();
+        Selected.Clear();
+        InspectedGroup = null;
+        RangeAnchor = null;
+    }
+
     public void LocateIssue(ValidationIssue issue)
     {
         Selected.Clear();
         Selected.UnionWith(issue.EntityIds);
-        Hidden.ExceptWith(issue.EntityIds);
         InspectedGroup = null;
         RangeAnchor = null;
-        ModelChanged?.Invoke();
+        if (Hidden.Overlaps(issue.EntityIds))
+        {
+            Hidden.ExceptWith(issue.EntityIds);
+            VisibilityChanged?.Invoke(issue.EntityIds);
+        }
+        SelectionChanged?.Invoke();
         IssueLocated?.Invoke(issue);
         Status = issue.Message;
     }
 
     public void ChangeVisibility(IEnumerable<string> ids, bool visible, bool only = false)
     {
-        if (Model == null)
-            return;
+        if (Model == null) return;
+        var targets = ids as string[] ?? ids.ToArray();
         if (only)
         {
             Hidden.Clear();
             Hidden.UnionWith(Model.Blocks.Select(b => b.Id));
         }
 
-        foreach (string id in ids)
-            if (visible)
-                Hidden.Remove(id);
-            else
-                Hidden.Add(id);
-        ModelChanged?.Invoke();
+        bool changed = only;
+        foreach (string id in targets)
+            changed |= visible ? Hidden.Remove(id) : Hidden.Add(id);
+        if (changed) VisibilityChanged?.Invoke(only ? null : targets);
     }
 }

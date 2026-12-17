@@ -48,7 +48,8 @@ public partial class MainWindow
     {
         if (ViewportScaleOverlay == null || Viewport?.Viewport == null) return;
         var view = Viewport.Viewport;
-        if (view.Camera is not ProjectionCamera camera || view.ActualWidth <= 0 || view.ActualHeight <= 0 ||
+        if (workspace.Model is not { } model || workspace.Hidden.Count == model.Blocks.Count ||
+            view.Camera is not ProjectionCamera camera || view.ActualWidth <= 0 || view.ActualHeight <= 0 ||
             camera.LookDirection.LengthSquared <= 0)
         {
             ViewportScaleOverlay.Visibility = Visibility.Collapsed;
@@ -62,6 +63,10 @@ public partial class MainWindow
         double length = start is Point3D a && end is Point3D b ? (b - a).Length : double.NaN;
         bool valid = double.IsFinite(length) && length > 0;
         ViewportScaleOverlay.Visibility = valid ? Visibility.Visible : Visibility.Collapsed;
-        if (valid) ScaleLabel.Text = $"{length:G3} mm";
+        if (valid)
+        {
+            ScaleLabel.Text = $"{length:G3} mm";
+            models.UpdateDetail(ScaleBarLine.Width / length);
+        }
     }
 }

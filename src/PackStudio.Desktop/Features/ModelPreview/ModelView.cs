@@ -1,4 +1,4 @@
-using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -6,14 +6,16 @@ using HelixToolkit.Wpf;
 using PackStudio.Core;
 
 namespace PackStudio.Desktop;
+
 public sealed partial class ModelPresenter
 {
-    readonly Dictionary<Visual3D, string> hitTargets = [];
-    PackageModel? shownModel;
     readonly Workspace workspace;
     readonly TreeView ModelTree;
     readonly HelixViewport3D Viewport;
     readonly TextBlock Inspector;
+    readonly List<BlockBatch> batches = [];
+    readonly Dictionary<Color, DiffuseMaterial> fills = [];
+    readonly Dictionary<string, Color> materialColors = [];
 
     public ModelPresenter(Workspace workspace, TreeView tree, HelixViewport3D viewport, TextBlock inspector)
     {
@@ -21,158 +23,162 @@ public sealed partial class ModelPresenter
         ModelTree = tree; Viewport = viewport; Inspector = inspector;
         tree.PreviewMouseLeftButtonDown += Tree_MouseDown;
         tree.SelectedItemChanged += ModelTree_SelectionChanged;
+        tree.ContextMenu = new ContextMenu();
+        tree.ContextMenuOpening += OpenTreeMenu;
         viewport.PreviewMouseLeftButtonDown += Viewport_PointerDown;
         viewport.PreviewMouseMove += Viewport_PointerMove;
         viewport.PreviewMouseLeftButtonUp += Viewport_PointerUp;
+        viewport.PreviewMouseRightButtonUp += (_, _) => EndNavigation();
+        viewport.PreviewMouseWheel += (_, _) => BeginNavigation();
+        navigationIdle.Tick += (_, _) => EndNavigation();
+        workspace.ModelChanged += RefreshModel;
+        workspace.SelectionChanged += RefreshSelection;
+        workspace.VisibilityChanged += RefreshVisibility;
     }
 
-    public void RefreshModel()
+    void RefreshModel()
     {
-        if (workspace.Model is not PackageModel model)
+        navigationIdle.Stop();
+        hasDenseBatches = false;
+        currentScale = 0;
+        highlighted.Clear();
+        items.Clear();
+        groups.Clear();
+        groupDetails.Clear();
+        ModelTree.Items.Clear();
+        ModelTree.ContextMenu.Items.Clear();
+        foreach (var batch in batches) batch.ClearOutlines();
+        batches.Clear();
+        fills.Clear();
+        materialColors.Clear();
+        Viewport.Children.Clear();
+        Viewport.Children.Add(new DefaultLights());
+        if (workspace.Preview is not { } scene)
         {
-            shownModel = null;
-            ModelTree.Items.Clear();
-            Viewport.Children.Clear();
-            Viewport.Children.Add(new DefaultLights());
-            hitTargets.Clear();
-            Inspector.Text = "请修正问题列表中的参数后重新生成。";
+            Inspector.Text = workspace.IsCurrent ? "请修正问题列表中的参数后重新生成。" : "生成模型后可查看组件和实体属性。";
             return;
         }
-        bool fresh = !ReferenceEquals(shownModel, model);
-        shownModel = model;
-        if (fresh)
-        {
-            ModelTree.Items.Clear();
-            var root = TreeItem(new("package", model.Name, model.Blocks.ToList()));
-            root.IsExpanded = true;
-            ModelTree.Items.Add(root);
-            var groups = model.Blocks.GroupBy(b => b.GroupId).OrderByDescending(g => (g.Min(b => b.Origin.Z) + g.Max(b => b.Maximum.Z)) / 2).ToList();
-            var items = groups.ToDictionary(g => g.Key, group =>
-            {
-                var item = TreeItem(new(group.Key, group.First().GroupName, group.ToList()));
-                item.IsExpanded = true;
-                foreach (var block in group.OrderByDescending(b => b.Origin.Z + b.Size.Z / 2))
-                    item.Items.Add(TreeItem(new(block.Id, block.Name, [block], block)));
-                return item;
-            });
-            foreach (var group in groups)
-            {
-                string? parent = model.Groups[group.Key].Parent;
-                var container = parent != null && items.TryGetValue(parent, out var parentItem) ? parentItem : root;
-                container.Items.Add(items[group.Key]);
-            }
-        }
 
-        updatingModelTree = true;
-        try
+        BuildTree(scene);
+        foreach (var mesh in scene.Meshes)
         {
-            foreach (var item in TreeItems())
-                if (item.Tag is ModelNode n)
-                {
-                    bool selected = n.Block != null ? workspace.Selected.Contains(n.Id) : workspace.InspectedGroup?.Id == n.Id;
-                    bool hidden = n.Block != null && workspace.Hidden.Contains(n.Id);
-                    string count = n.Block == null ? $"{n.Blocks.Count(b => !workspace.Hidden.Contains(b.Id))}/{n.Blocks.Count}" : "";
-                    item.Header = new TreeRow(n.Name, n.Block == null, count, hidden: hidden, modelGroup: true);
-                    item.IsSelected = selected && workspace.Selected.Count <= 1;
-                    TreeRow.SetIsHighlighted(item, selected);
-                    System.Windows.Automation.AutomationProperties.SetName(item, n.Name + (hidden ? "（隐藏）" : ""));
-                }
+            hasDenseBatches |= mesh.Dense;
+            var block = mesh.Blocks[0];
+            var batch = new BlockBatch(mesh, MaterialFor(block), MaterialFor(block, selected: true));
+            batches.Add(batch);
+            Viewport.Children.Add(batch);
         }
-        finally { updatingModelTree = false; }
-
-        Viewport.Children.Clear();
-        hitTargets.Clear();
-        Viewport.Children.Add(new DefaultLights());
-        foreach (var b in model.Blocks.Where(b => !workspace.Hidden.Contains(b.Id)).OrderBy(b => b.StructureType == "encapsulant" ? 1 : 0))
-        {
-            var color = workspace.Selected.Contains(b.Id) ? Color.FromRgb(61, 158, 255) : BlockColor(model, b);
-            color.A = b.StructureType == "encapsulant" && !workspace.Selected.Contains(b.Id) ? (byte)65 : (byte)240;
-            var brush = new SolidColorBrush(color);
-            brush.Freeze();
-            var fill = new DiffuseMaterial(brush);
-            fill.Freeze();
-            var box = new BoxVisual3D
-            {
-                Center = new(b.Origin.X + b.Size.X / 2, b.Origin.Y + b.Size.Y / 2, b.Origin.Z + b.Size.Z / 2),
-                Length = b.Size.X,
-                Width = b.Size.Y,
-                Height = b.Size.Z,
-                Material = fill,
-                BackMaterial = fill
-            };
-            box.Children.Add(new BoundingBoxWireFrameVisual3D
-            {
-                BoundingBox = new(b.Origin.X, b.Origin.Y, b.Origin.Z, b.Size.X, b.Size.Y, b.Size.Z),
-                Color = Color.FromRgb(51, 65, 85),
-                Thickness = 1,
-                DepthOffset = 0.00001
-            });
-            Viewport.Children.Add(box);
-            hitTargets[box] = b.Id;
-        }
-
+        RefreshGroupCounts();
         UpdateInspector();
-        if (fresh)
-            Viewport.Dispatcher.BeginInvoke(() => Viewport.ZoomExtents());
+        // 先适配新模型，避免按上一模型的局部放大比例生成整屏轮廓。
+        if (Viewport.ActualWidth > 0 && Viewport.ActualHeight > 0) Viewport.ZoomExtents(0);
+        else Viewport.Dispatcher.BeginInvoke(() =>
+        {
+            if (ReferenceEquals(workspace.Preview, scene)) Viewport.ZoomExtents(0);
+        });
     }
 
-    Color BlockColor(PackageModel model, Block block) =>
-        workspace.MaterialColors && model.Materials.TryGetValue(block.MaterialId, out var material)
-            ? MaterialPresentation.Swatch(material)
-            : workspace.Palette.ForGroup(block.GroupId, workspace.Template.Info.Schematic.Ceramic);
-
-    TreeViewItem TreeItem(ModelNode node)
+    internal void FitView()
     {
-        TreeViewItem item = node.Id == "package" ? new ModelRootItem() : new TreeViewItem();
-        item.Header = node.Name;
-        item.Tag = node;
-        item.Style = (Style)ModelTree.FindResource(node.Id == "package" ? "ExplorerModelRootItem" : "ExplorerTreeItem");
-        item.ContextMenuOpening += (_, e) =>
-        {
-            var targets = node.Block != null && workspace.Selected.Contains(node.Id) ? workspace.Model!.Blocks.Where(b => workspace.Selected.Contains(b.Id)).ToList() : node.Blocks;
-            var menu = new ContextMenu();
-            void Add(string title, Action action)
-            {
-                var entry = new MenuItem
-                {
-                    Header = title
-                };
-                entry.Click += (_, _) => action();
-                menu.Items.Add(entry);
-            }
-
-            Add("显示", () => workspace.ChangeVisibility(targets.Select(b => b.Id), true));
-            Add("隐藏", () => workspace.ChangeVisibility(targets.Select(b => b.Id), false));
-            Add("只显示", () => workspace.ChangeVisibility(targets.Select(b => b.Id), true, true));
-            menu.Items.Add(new Separator());
-            Add("显示全部", () => workspace.ChangeVisibility(workspace.Model!.Blocks.Select(b => b.Id), true));
-            Add("隐藏全部", () => workspace.ChangeVisibility(workspace.Model!.Blocks.Select(b => b.Id), false));
-            item.ContextMenu = menu;
-            e.Handled = false;
-        };
-        item.ContextMenu = new ContextMenu();
-        return item;
+        if (hasDenseBatches) Viewport.ZoomExtents(0);
+        else Viewport.ZoomExtents();
     }
 
-    IEnumerable<TreeViewItem> TreeItems()
+    internal void UpdateDetail(double pixelsPerMillimeter)
     {
-        IEnumerable<TreeViewItem> Walk(ItemsControl parent)
+        if (!hasDenseBatches) return;
+        currentScale = pixelsPerMillimeter;
+        var view = Viewport.Viewport;
+        if (view.ActualWidth <= 0 || view.ActualHeight <= 0) return;
+        var projection = new PreviewProjection(view.GetTotalTransform(), view.ActualWidth, view.ActualHeight, pixelsPerMillimeter);
+        foreach (var batch in batches)
+            if (batch.Visible) batch.UpdateDetail(projection, navigationIdle.IsEnabled);
+    }
+
+    void UpdateBatches(IReadOnlyCollection<string>? changed)
+    {
+        if (changed == null || changed.Count >= batches.Count)
         {
-            foreach (TreeViewItem item in parent.Items)
-            {
-                yield return item;
-                foreach (var child in Walk(item))
-                    yield return child;
-            }
+            foreach (var batch in batches) batch.Update(workspace.Hidden, workspace.Selected);
+            return;
         }
 
-        return Walk(ModelTree);
+        HashSet<int> affected = [];
+        foreach (string id in changed)
+            if (Nodes.TryGetValue(id, out var node) && node.Block != null) affected.Add(node.BatchIndex);
+        foreach (int index in affected) batches[index].Update(workspace.Hidden, workspace.Selected);
     }
 
-    public void ExpandTree(bool expand)
+    void RefreshVisibility(IReadOnlyCollection<string>? changed)
     {
-        foreach (var item in TreeItems())
-            if (item.Items.Count > 0)
-                item.IsExpanded = item.Tag is ModelNode { Id: "package" } || expand;
+        UpdateBatches(changed);
+        // 只撤下完全隐藏的批次。恢复显示时按原顺序插入，保证透明塑封最后绘制。
+        for (int i = Viewport.Children.Count - 1; i > 0; i--)
+            if (Viewport.Children[i] is BlockBatch { Visible: false }) Viewport.Children.RemoveAt(i);
+        int index = 1;
+        foreach (var batch in batches)
+        {
+            if (!batch.Visible) continue;
+            if (index >= Viewport.Children.Count || Viewport.Children[index] != batch)
+                Viewport.Children.Insert(index, batch);
+            index++;
+        }
+        foreach (var item in items.Values)
+            if (item.Tag is ModelNode { Block: not null } node)
+                SetRowVisibility(node, !workspace.Hidden.Contains(node.Id));
+        RefreshGroupCounts();
+        if (workspace.InspectedGroup != null) UpdateInspector();
+    }
+
+    void SetRowVisibility(ModelNode node, bool visible)
+    {
+        var item = items[node.Id];
+        ((TreeRow)item.Header).Opacity = visible ? 1 : 0.45;
+        AutomationProperties.SetName(item, visible ? node.Name : node.Name + "（隐藏）");
+    }
+
+    void RefreshGroupCounts()
+    {
+        var model = workspace.Model!;
+        var root = workspace.Preview!.Root;
+        foreach (var group in groups) group.VisibleCount = 0;
+        foreach (var batch in batches)
+        {
+            root.VisibleCount += batch.VisibleCount;
+            for (string? id = batch.Representative.GroupId; id != null; id = model.Groups[id].Parent)
+                Nodes[id].VisibleCount += batch.VisibleCount;
+        }
+        foreach (var group in groups)
+        {
+            var row = (TreeRow)items[group.Id].Header;
+            int visible = group.VisibleCount;
+            row.SetCount($"{visible}/{group.Blocks.Count}");
+            row.Opacity = visible == 0 ? 0.45 : 1;
+        }
+    }
+
+    public void RefreshColors()
+    {
+        foreach (var batch in batches) batch.SetMaterial(MaterialFor(batch.Representative));
+    }
+
+    DiffuseMaterial MaterialFor(Block block, bool selected = false)
+    {
+        Color color;
+        if (selected)
+            color = Color.FromRgb(61, 158, 255);
+        else if (!workspace.MaterialColors)
+            color = workspace.Palette.ForGroup(block.GroupId, workspace.Template.Info.Schematic.Ceramic);
+        else if (!materialColors.TryGetValue(block.MaterialId, out color))
+            materialColors[block.MaterialId] = color = MaterialPresentation.Swatch(workspace.Model!.Materials[block.MaterialId]);
+        color.A = block.StructureType == "encapsulant" ? (byte)65 : (byte)240;
+
+        if (!fills.TryGetValue(color, out var fill))
+        {
+            fill = new DiffuseMaterial(new SolidColorBrush(color));
+            fill.Freeze();
+            fills.Add(color, fill);
+        }
+        return fill;
     }
 }

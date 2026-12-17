@@ -31,6 +31,17 @@ public static class Program
                 var vm = (Workspace)window.DataContext;
                 while (vm.IsBusy)
                     await Task.Delay(20);
+                if (args is ["large-preview", ..])
+                {
+                    await LargePreviewChecks.RunAsync(window, vm, args.Length > 1 ? int.Parse(args[1]) : 300);
+                    return;
+                }
+                if (args.Contains("preview", StringComparer.OrdinalIgnoreCase))
+                {
+                    await ModelTreeChecks.PreviewAsync(window, vm);
+                    await WorkspaceChecks.CheckExportAsync(window, vm);
+                    return;
+                }
                 if (args.Contains("editing", StringComparer.OrdinalIgnoreCase))
                 {
                     await TableEditorChecks.EditingAsync(window, vm);
@@ -141,16 +152,9 @@ public static class Program
                     if (!vm.IsCurrent || vm.Model == null)
                         throw new Exception(family.Id + ": " + vm.Status + Environment.NewLine + string.Join(Environment.NewLine, vm.Issues.Select(i => i.Code + ": " + i.Message)));
                     var viewport = (HelixViewport3D)window.FindName("Viewport");
-                    if (viewport.Children.Count != vm.Model.Blocks.Count + 1)
-                        throw new Exception("preview block count");
-                    if (viewport.Children.OfType<BoxVisual3D>().Count(box =>
-                        box.Children.OfType<BoundingBoxWireFrameVisual3D>().SingleOrDefault()?.Points.Count == 24) != vm.Model.Blocks.Count)
-                        throw new Exception("each preview block must outline all twelve edges");
-                    if (!configurationOnly)
-                    {
-                        WorkspaceChecks.CheckModelRoot(window);
-                        ModelTreeChecks.Run(window, vm);
-                    }
+                    PreviewGeometryChecks.Check(viewport, vm.Model);
+                    WorkspaceChecks.CheckModelRoot(window);
+                    ModelTreeChecks.Run(window, vm);
                     vm.ChangeVisibility(vm.Model.Blocks.Select(b => b.Id), false);
                     if (viewport.Children.Count != 1)
                         throw new Exception("hidden blocks remain in preview");
@@ -178,7 +182,7 @@ public static class Program
                     await WorkspaceChecks.DiagnosticsAsync(window, vm);
                     WorkspaceChecks.Run(window, vm);
                     await MaterialWindowChecks.Run(window, vm);
-                    await ViewportScaleChecks.Run(window);
+                    await ModelTreeChecks.PreviewAsync(window, vm);
                     await WorkspaceChecks.CheckExportAsync(window, vm);
                     await TableEditorChecks.EditingAsync(window, vm);
                     RemovalMatrixChecks.CheckScrolling(window, vm);

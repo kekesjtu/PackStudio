@@ -4,15 +4,13 @@ using PackStudio.Core;
 
 namespace PackStudio.Desktop;
 
-public sealed record ModelNode(string Id, string Name, List<Block> Blocks, Block? Block = null);
-
 public sealed partial class Workspace
 {
     [ObservableProperty]
     ModelNode? inspectedGroup;
     public string? RangeAnchor { get; private set; }
 
-    public void SelectNode(ModelNode node, bool control = false, bool shift = false, IReadOnlyList<string>? visible = null, bool toggle = true)
+    public void SelectNode(ModelNode node, bool control = false, List<string>? range = null, bool toggle = true)
     {
         if (node.Block == null)
         {
@@ -23,12 +21,12 @@ public sealed partial class Workspace
         else
         {
             InspectedGroup = null;
-            var ordered = visible?.ToList() ?? [];
-            if (shift && RangeAnchor != null && ordered.Contains(RangeAnchor) && ordered.Contains(node.Id))
+            int a = RangeAnchor == null ? -1 : range?.IndexOf(RangeAnchor) ?? -1;
+            int b = range?.IndexOf(node.Id) ?? -1;
+            if (a >= 0 && b >= 0)
             {
                 if (!control) Selected.Clear();
-                int a = ordered.IndexOf(RangeAnchor), b = ordered.IndexOf(node.Id);
-                Selected.UnionWith(ordered.Skip(Math.Min(a, b)).Take(Math.Abs(a - b) + 1));
+                for (int i = Math.Min(a, b); i <= Math.Max(a, b); i++) Selected.Add(range![i]);
             }
             else
             {
@@ -39,7 +37,7 @@ public sealed partial class Workspace
                 RangeAnchor = Selected.Count > 0 ? node.Id : null;
             }
         }
-        ModelChanged?.Invoke();
+        SelectionChanged?.Invoke();
     }
 
     [RelayCommand]
@@ -48,7 +46,7 @@ public sealed partial class Workspace
         Selected.Clear();
         InspectedGroup = null;
         RangeAnchor = null;
-        ModelChanged?.Invoke();
+        SelectionChanged?.Invoke();
     }
 
     [RelayCommand]

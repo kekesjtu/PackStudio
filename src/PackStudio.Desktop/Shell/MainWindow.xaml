@@ -96,6 +96,8 @@
   <ad:DockingManager Grid.Column="2"><layout:LayoutRoot><layout:LayoutPanel><layout:LayoutDocumentPane><layout:LayoutDocument x:Name="ModelDocument" Title="三维模型" CanClose="False" CanFloat="False"><Grid Background="#EDF1F5">
 <helix:HelixViewport3D x:Name="Viewport" SizeChanged="UpdateViewportScale" ShowCoordinateSystem="True" ShowViewCube="False" CoordinateSystemHorizontalPosition="Right" CoordinateSystemVerticalPosition="Bottom" ModelUpDirection="0,0,1" PanGesture="RightClick" PanGesture2="{x:Null}" RotateGesture="LeftClick" RotateGesture2="{x:Null}" ZoomExtentsWhenLoaded="True" Background="#EDF1F5" IsInertiaEnabled="False"><helix:HelixViewport3D.Camera><PerspectiveCamera Position="20,-28,22" LookDirection="-20,28,-20" UpDirection="0,0,1" FieldOfView="40"/></helix:HelixViewport3D.Camera><helix:DefaultLights/></helix:HelixViewport3D>
 
+<TextBlock x:Name="ViewportHint" Foreground="#526174" FontSize="14" HorizontalAlignment="Center"
+           VerticalAlignment="Center" Margin="18" TextWrapping="Wrap" TextAlignment="Center" IsHitTestVisible="False"/>
 <Border x:Name="ViewportScaleOverlay" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18" Padding="12,8" Background="#EEFFFFFF" CornerRadius="4" IsHitTestVisible="False" Visibility="Collapsed" Loaded="UpdateViewportScale">
   <StackPanel>
     <TextBlock x:Name="ScaleLabel" Text="— mm" FontSize="11" Foreground="#344255" HorizontalAlignment="Center" Margin="0,0,0,3"/>
@@ -114,7 +116,9 @@
   </layout:LayoutPanel></layout:LayoutRoot></ad:DockingManager>
   <GridSplitter x:Name="RightColumnSplitter" Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 Background="#D7DFE6" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="False"/>
-  <ad:DockingManager Grid.Column="4"><layout:LayoutRoot><layout:LayoutPanel><layout:LayoutAnchorablePane><layout:LayoutAnchorable Title="模型树与属性" CanClose="False" CanHide="False" CanFloat="False"><Grid Margin="10"><Grid.RowDefinitions><RowDefinition Height="2*"/><RowDefinition Height="6"/><RowDefinition Height="*"/></Grid.RowDefinitions><TreeView x:Name="ModelTree" Style="{StaticResource ExplorerTree}"  /><GridSplitter ShowsPreview="False" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/><ScrollViewer Grid.Row="2"><TextBlock x:Name="Inspector" Margin="6,12" TextWrapping="Wrap" Foreground="#344255"/></ScrollViewer></Grid></layout:LayoutAnchorable></layout:LayoutAnchorablePane>
+  <ad:DockingManager Grid.Column="4"><layout:LayoutRoot><layout:LayoutPanel><layout:LayoutAnchorablePane><layout:LayoutAnchorable Title="模型树与属性" CanClose="False" CanHide="False" CanFloat="False"><Grid Margin="10"><Grid.RowDefinitions><RowDefinition Height="2*"/><RowDefinition Height="6"/><RowDefinition Height="*"/></Grid.RowDefinitions><TreeView x:Name="ModelTree" Style="{StaticResource ExplorerTree}"
+               ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
+               VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"/><GridSplitter ShowsPreview="False" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Grid.Row="1" Height="6" HorizontalAlignment="Stretch"/><ScrollViewer x:Name="InspectorScroller" Grid.Row="2" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="Inspector" Margin="6,12" TextWrapping="Wrap" Foreground="#344255"/></ScrollViewer></Grid></layout:LayoutAnchorable></layout:LayoutAnchorablePane>
   </layout:LayoutPanel></layout:LayoutRoot></ad:DockingManager>
 </Grid>
 </DockPanel></Window>

@@ -41,9 +41,14 @@ public partial class MainWindow : Window
         };
         parameters.Changed += UpdateSchematic;
         workspace.AppearanceChanged += RefreshAppearance;
+        workspace.SelectionChanged += InspectorScroller.ScrollToTop;
+        workspace.ModelChanged += InspectorScroller.ScrollToTop;
+        workspace.ModelChanged += RefreshPreviewState;
+        workspace.VisibilityChanged += _ => RefreshPreviewState();
         workspace.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Workspace.DesignName)) Title = workspace.DesignName + " — PackStudio";
+            if (e.PropertyName is nameof(Workspace.IsCurrent) or nameof(Workspace.IsBusy)) RefreshPreviewState();
             if (e.PropertyName == nameof(Workspace.IsBusy)) GenerateCommand.NotifyCanExecuteChanged();
             if (e.PropertyName is nameof(Workspace.IsBusy) or nameof(Workspace.IsExporting))
                 SendToPtaCommand.NotifyCanExecuteChanged();
@@ -52,9 +57,23 @@ public partial class MainWindow : Window
         BuildPaletteMenu();
         DataContext = workspace;
         workspace.DocumentChanged += RefreshDocument;
-        workspace.ModelChanged += models.RefreshModel;
         RefreshDocument();
         Loaded += async (_, _) => await workspace.GenerateAsync();
+    }
+
+    void RefreshPreviewState()
+    {
+        var model = workspace.Model;
+        ModelDocument.Title = model != null && !workspace.IsCurrent ? "三维模型 · 待重新生成" : "三维模型";
+        ViewportHint.Text = model switch
+        {
+            null when workspace.IsBusy => "正在生成模型…",
+            null when workspace.IsCurrent => "请修正参数后重新生成",
+            null => "点击「生成模型」查看三维预览",
+            _ when workspace.Hidden.Count == model.Blocks.Count => "全部实体已隐藏，点击「显示全部」恢复预览",
+            _ => ""
+        };
+        RefreshViewportScale();
     }
 
     void RefreshDocument()
@@ -106,7 +125,7 @@ public partial class MainWindow : Window
 
     void RefreshAppearance()
     {
-        models.RefreshModel();
+        models.RefreshColors();
         UpdateSchematic();
     }
 
@@ -267,7 +286,7 @@ public partial class MainWindow : Window
         MessageBox.Show(this, message, "PackStudio", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    void Fit_Click(object sender, RoutedEventArgs e) => Viewport.ZoomExtents();
+    void Fit_Click(object sender, RoutedEventArgs e) => models.FitView();
     void Expand_Click(object sender, RoutedEventArgs e) => models.ExpandTree(true);
     void Collapse_Click(object sender, RoutedEventArgs e) => models.ExpandTree(false);
 }
