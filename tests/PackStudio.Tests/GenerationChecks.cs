@@ -395,6 +395,17 @@ static class GenerationChecks
             Assert(result.Model == null && result.Issues.Any(i => i.Stage == ValidationStage.Input && i.ParameterPaths.Contains("bga.removal_rows")), "missing removal counts reached the generator");
         });
 
+        tests.Case("generation", "bare die package height includes the enabled bump layer", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("bare_die"));
+            foreach (bool enabled in new[] { false, true })
+            {
+                doc.Values["bumps.enabled"] = enabled;
+                var model = tests.Generate(doc);
+                Near(model.Geometry.Height, model.Blocks.Max(b => b.Maximum.Z), "package height differs from the die top");
+            }
+        });
+
         tests.Case("generation", "oversized JSON integer produces a field issue", () =>
         {
             var document = tests.Create(tests.Catalog.Load("cbga_fc"));

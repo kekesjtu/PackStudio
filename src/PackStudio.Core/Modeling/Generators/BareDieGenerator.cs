@@ -10,6 +10,6 @@ public static class BareDieGenerator
         c.Center("die", "die", c.N("die.length"), c.N("die.width"), c.N("die.thickness"), h, "silicon", "die");
         c.DistributeDiePower();
         var outline = new Footprint(c.N("die.length"), c.N("die.width"));
-        return new(outline, outline, outline, outline, c.N("die.thickness"), c.B("die.flipped") || c.B("bumps.enabled"));
+        return new(outline, outline, outline, outline, h + c.N("die.thickness"), c.B("die.flipped") || c.B("bumps.enabled"));
     }
 }
