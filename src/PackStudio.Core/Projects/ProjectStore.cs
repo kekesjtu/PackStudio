@@ -5,17 +5,19 @@ namespace PackStudio.Core;
 
 public static class ProjectStore
 {
-    public static ProjectDocument Load(string path, RuntimeDataCatalog catalog)
+    public static void CheckFileSize(long bytes)
     {
-        if (new FileInfo(path).Length > 16 * 1024 * 1024)
+        if (bytes > 16 * 1024 * 1024)
             throw new InvalidDataException("方案文件超过 16 MB。");
-        var document = ReadCurrent(JsonData.Read(path));
-        if (!catalog.Families.Any(f => f.Id == document.TemplateId))
-            throw new InvalidDataException("未知封装类型。");
-        return document;
     }
 
-    public static ProjectDocument ReadCurrent(JObject data)
+    public static ProjectDocument Load(string path, RuntimeDataCatalog catalog)
+    {
+        CheckFileSize(new FileInfo(path).Length);
+        return ReadCurrent(JsonData.Read(path), catalog);
+    }
+
+    public static ProjectDocument ReadCurrent(JObject data, RuntimeDataCatalog catalog)
     {
         static bool Number(JToken? value) => value?.Type is JTokenType.Integer or JTokenType.Float;
         if (data["CustomMaterials"] is JArray records && records.Any(r => r is not JObject ||
@@ -32,6 +34,8 @@ public static class ProjectStore
             assignments.Properties().Any(p => p.Value.Type != JTokenType.String) || data["CustomMaterials"] is not JArray ||
             document.Values.Property("footprint.size") != null)
             throw new InvalidDataException("方案版本或数据结构无效。");
+        if (!catalog.Families.Any(f => f.Id == document.TemplateId))
+            throw new InvalidDataException("未知封装类型。");
         CheckCustomIds(document);
         for (int i = 0; i < document.CustomMaterials.Count; i++)
         {
@@ -56,7 +60,9 @@ public static class ProjectStore
         string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temp, JsonConvert.SerializeObject(document, Formatting.Indented));
+            using (var writer = File.CreateText(temp))
+                JsonSerializer.CreateDefault(new JsonSerializerSettings { Formatting = Formatting.Indented }).Serialize(writer, document);
+            CheckFileSize(new FileInfo(temp).Length);
             File.Move(temp, path, true);
         }
         finally

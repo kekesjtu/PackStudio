@@ -58,6 +58,49 @@ static class ProjectChecks
             }
             finally { File.Delete(path); }
         });
+        tests.Case("projects", "ISO-looking project names and ball IDs remain exact strings", () =>
+        {
+            const string id = "2026-12-17T02:03:04.000+08:00";
+            var doc = tests.Create(tests.Catalog.Load("cbga_fc"), name: id);
+            doc.Values["bga.ball_map_enabled"] = true;
+            doc.Values["bga.representation"] = "discrete";
+            doc.Values["bga.ball_map"] = new JArray(new JObject { ["id"] = id, ["x"] = 0, ["y"] = 0 });
+            string directory = Path.Combine(tests.Root, "tmp", DateTime.Now.ToString("yyyy-MM-dd") + "-core-tests");
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, Guid.NewGuid() + ".packstudio.json");
+            try
+            {
+                ProjectStore.Save(doc, path);
+                var loaded = ProjectStore.Load(path, tests.Catalog);
+                Assert(loaded.Name == id && loaded.Values["bga.ball_map"]![0]!["id"]!.Text() == id,
+                    "date interpretation changed a text field");
+                tests.Generate(loaded);
+                File.AppendAllText(path, "{}");
+                try { ProjectStore.Load(path, tests.Catalog); }
+                catch (JsonReaderException) { return; }
+                throw new Exception("trailing JSON content was ignored");
+            }
+            finally { File.Delete(path); }
+        });
+        tests.Case("projects", "oversized save preserves the last readable project", () =>
+        {
+            string directory = Environment.GetEnvironmentVariable("PACKSTUDIO_TEST_DIRECTORY") ??
+                Path.Combine(tests.Root, "tmp", DateTime.Now.ToString("yyyy-MM-dd") + "-core-tests");
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, Guid.NewGuid() + ".packstudio.json");
+            try
+            {
+                var doc = tests.Create(tests.Catalog.Load("bare_die"), name: "before");
+                ProjectStore.Save(doc, path);
+                doc.Name = new string('大', 6 * 1024 * 1024);
+                bool rejected = false;
+                try { ProjectStore.Save(doc, path); }
+                catch (InvalidDataException) { rejected = true; }
+                Assert(rejected, "saved a project exceeding the loader's UTF-8 file size limit");
+                Assert(ProjectStore.Load(path, tests.Catalog).Name == "before", "oversized save replaced the last readable file");
+            }
+            finally { File.Delete(path); }
+        });
         tests.Case("projects", "every built-in preset is directly importable", () =>
         {
             var index = (JObject)JsonData.Read(Path.Combine(tests.Root, "runtime_data", "presets", "index.json"))["presets"]!;

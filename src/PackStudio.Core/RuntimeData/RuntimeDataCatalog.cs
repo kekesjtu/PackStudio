@@ -84,7 +84,7 @@ public sealed class RuntimeDataCatalog
         var presets = new List<ProjectDocument>();
         foreach (var entry in index.Properties().Where(p => p.Value["family"].Text() == id))
         {
-            var document = ProjectStore.ReadCurrent(JsonData.CatalogEntry(Path.Combine(root, "presets"), entry.Value));
+            var document = ProjectStore.ReadCurrent(JsonData.CatalogEntry(Path.Combine(root, "presets"), entry.Value), this);
             if (document.Name != entry.Name || document.TemplateId != id)
                 throw new InvalidDataException($"预设标识无效：{entry.Name}");
             foreach (var field in keys.Where(f => !f["creation_only"].Flag() && f["type"].Text() != "footprint"))

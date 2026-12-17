@@ -28,16 +28,27 @@ try
         case ["--help", var helpFamily]:
             Console.WriteLine(ParameterHelp.Describe(catalog.Load(helpFamily).Fields).ToString(Formatting.Indented));
             return 0;
-        case ["values", _, ..]:
-        case ["generate", _, _, ..]:
+        case ["values", _]:
+            break;
+        case ["generate", var source, var target]:
+            if (string.Equals(Path.GetFullPath(source), Path.GetFullPath(target),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                throw new ArgumentException("输入方案和导出文件不能使用同一路径。");
             break;
         default:
             throw new ArgumentException(Usage);
     }
 
-    var input = JsonData.Read(args[1]);
+    var file = new FileInfo(args[1]);
+    var input = JsonData.Read(file.FullName);
     ProjectDocument document;
-    document = input["template_id"] != null ? RequestDocument.Parse(input, catalog) : ProjectStore.Load(args[1], catalog);
+    if (input["template_id"] != null)
+        document = RequestDocument.Parse(input, catalog);
+    else
+    {
+        ProjectStore.CheckFileSize(file.Length);
+        document = ProjectStore.ReadCurrent(input, catalog);
+    }
     if (args[0] == "values")
     {
         Console.WriteLine(document.Values.ToString(Formatting.None));
