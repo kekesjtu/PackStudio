@@ -44,7 +44,7 @@ internal static class PbgaWbInputRules
             if (c.B("spreader.enabled"))
                 c.Warn(Math.Abs(c.N("spreader." + dimension) - c.N("spreader.hole_" + dimension)) > 1e-10,
                     "input.spreader.opening", "背面散热片与底铜开孔尺寸不一致。", "spreader." + dimension, "spreader.hole_" + dimension);
-            if (!c.B("vias.enabled")) continue;
+            if (!c.B("vias.enabled") || c.HasFieldError("metal.layers")) continue;
             double span = PbgaWbGenerator.DisconnectSpan(c.N(count), c.N("vias.pitch"), c.N("vias.diameter"));
             if (span > c.N(board) + 1e-10)
                 foreach (var layer in MetalLayerStack.Read(c.Values, "metal.layers", c.N("substrate.thickness"), true))

@@ -26,7 +26,7 @@ internal static class MetalLayerStack
     }
 
     static double Numeric(JToken? value) => value?.Type is JTokenType.Float or JTokenType.Integer
-        ? value.Value<double>() : double.NaN;
+        ? value.Number() : double.NaN;
 }
 
 internal readonly record struct BuildUpStack(double Board, double Upper, double Lower)

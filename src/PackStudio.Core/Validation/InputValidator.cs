@@ -9,6 +9,8 @@ public static class InputValidator
         var issues = new List<ValidationIssue>();
         if (string.IsNullOrWhiteSpace(document.Name) || document.Name.Length > 160)
             issues.Add(ValidationIssue.Error("input.name", ValidationStage.Input, "设计名称不能为空且最多 160 个字符。", "Name"));
+        else if (!FieldRules.IsXmlText(document.Name))
+            issues.Add(ValidationIssue.Error("input.name", ValidationStage.Input, "设计名称含有 XML 不支持的字符。", "Name"));
         if (document.TemplateId != definition.Info.Id)
         {
             issues.Add(ValidationIssue.Error("input.template", ValidationStage.Input, "方案与封装定义不匹配。", "TemplateId"));
@@ -33,9 +35,8 @@ public static class InputValidator
 
     static bool Active(JToken field, JObject values)
     {
-        bool Numeric(string key) => double.IsFinite(InputChecks.Number(values[key]));
-        if ((field["requires_numeric"] as JArray ?? []).Any(k => !Numeric(k.Text()))) return false;
-        if ((field["requires_positive"] as JArray ?? []).Any(k => !Numeric(k.Text()) || values[k.Text()]!.Value<double>() <= 0)) return false;
+        if (field["requires_numeric"] is JArray numeric && numeric.Any(k => !double.IsFinite(InputChecks.Number(values[k.Text()])))) return false;
+        if (field["requires_positive"] is JArray positive && positive.Any(k => !(InputChecks.Number(values[k.Text()]) > 0))) return false;
         if (field["inactive_when"] is JObject inactive && JsonData.Matches(inactive, values)) return false;
         if (field["active_when"] is not JObject conditions) return true;
         if (conditions["all"] is JArray all) return all.All(c => JsonData.Matches(c as JObject, values));
@@ -61,7 +62,7 @@ public static class InputValidator
             {
                 if (value.Type is not (JTokenType.Float or JTokenType.Integer))
                 { Error("input.type.number", "必须为数值。"); continue; }
-                double number = value.Value<double>();
+                double number = value.Number();
                 if (!double.IsFinite(number) || type == "integer" && (number != Math.Truncate(number) || number < int.MinValue || number > int.MaxValue))
                 { Error("input.number", "必须为有限数值，整数参数须为有效整数。"); continue; }
                 if (field["minimum"]?.Type is JTokenType.Integer or JTokenType.Float && number < field["minimum"]!.Value<double>() ||
@@ -86,13 +87,14 @@ public static class InputValidator
     static void ValidateRows(Func<string, string> displayName, JToken field, JArray rows, string path, List<ValidationIssue> issues)
     {
         if (field["columns"] is not JArray columns) return;
+        var columnKeys = columns.Select(c => c["key"].Text()).ToHashSet(StringComparer.Ordinal);
         if (field["min_rows"] is JToken min && rows.Count < min.Value<int>() || field["max_rows"] is JToken max && rows.Count > max.Value<int>())
             issues.Add(ValidationIssue.Error("input.rows", ValidationStage.Input, $"{displayName(path)}行数超出允许范围。", path));
         for (int i = 0; i < rows.Count; i++)
         {
             if (rows[i] is not JObject row)
             { issues.Add(ValidationIssue.Error("input.row", ValidationStage.Input, $"{displayName($"{path}[{i}]")}：必须为对象。", $"{path}[{i}]")); continue; }
-            if (row.Properties().Any(p => !columns.Any(c => c["key"].Text() == p.Name)))
+            if (row.Properties().Any(p => !columnKeys.Contains(p.Name)))
                 issues.Add(ValidationIssue.Error("input.row.columns", ValidationStage.Input, $"{displayName($"{path}[{i}]")}包含未知列。", $"{path}[{i}]"));
             ValidateFields(displayName, columns, row, $"{path}[{i}].", issues);
         }

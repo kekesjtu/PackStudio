@@ -5,7 +5,9 @@ internal static class MetalLayerInputRules
     public static void Validate(InputChecks c, bool checkSurfaces = false)
     {
         double board = c.N("substrate.thickness");
-        var layers = MetalLayerStack.Read(c.Values, "metal.layers", board, checkSurfaces);
+        // 行数超限时整表已被拒绝，不再两两检查。单元格错误不影响其他行。
+        List<MetalLayer> Read(string key) => c.HasFieldError(key) ? [] : MetalLayerStack.Read(c.Values, key, board, checkSurfaces);
+        var layers = Read("metal.layers");
         if (!checkSurfaces)
         {
             var stack = BuildUpStack.Read(c.B, c.N);
@@ -15,7 +17,7 @@ internal static class MetalLayerInputRules
                 string thickness = region + ".thickness";
                 c.Fits(thickness, "substrate.thickness");
                 double start = stack.StartDepth(region), end = start + stack.Thickness(region);
-                var regionLayers = MetalLayerStack.Read(c.Values, region + ".layers", board, false);
+                var regionLayers = Read(region + ".layers");
                 foreach (var layer in regionLayers)
                     c.Check(layer.Depth < start - 1e-10 || layer.End > end + 1e-10, "input.metal.build_up",
                         "金属层必须位于对应的增层内。", layer.Path + ".depth", layer.Path + ".thickness", thickness, "substrate.thickness");
@@ -23,7 +25,7 @@ internal static class MetalLayerInputRules
             }
         }
 
-        if (checkSurfaces && layers.Count >= 2)
+        if (checkSurfaces && layers.Count >= 2 && layers[0].FixedDepth && layers[^1].FixedDepth)
             c.Check(layers[0].Thickness + layers[^1].Thickness >= board, "input.layer.surfaces",
                 "表面金属层总厚度必须小于基板厚度。", layers[0].Path + ".thickness", layers[^1].Path + ".thickness", "substrate.thickness");
 

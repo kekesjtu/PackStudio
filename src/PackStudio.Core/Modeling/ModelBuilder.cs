@@ -34,7 +34,7 @@ public static class ModelBuilder
             issues.Add(ValidationIssue.Error(error.Code, ValidationStage.Generation, error.Message));
             return new(null, issues);
         }
-        issues.AddRange(ModelValidator.Validate(model, snapshot.Values["die.power"]!.Value<double>(), derivedMaterialIds));
+        issues.AddRange(ModelValidator.Validate(model, (double)snapshot.Values["die.power"]!, derivedMaterialIds));
         return new(model, issues);
     }
 }

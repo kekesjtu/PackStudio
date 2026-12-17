@@ -30,12 +30,12 @@ public sealed class BuildContext
         foreach (var m in custom ?? []) Materials.Add(m.Id, m);
     }
 
-    public double N(string key) => Values[key]!.Value<double>();
+    public double N(string key) => (double)Values[key]!;
     public double N(string key, double fallback) => Values[key] == null || Values[key]!.Type == JTokenType.Null ? fallback : N(key);
     public int I(string key) => checked((int)N(key));
 
     public bool B(string key) => Values[key].Flag();
-    public string T(string key) => Values[key].Text();
+    public string T(string key) => Values[key] is JValue { Value: string text } ? text : "";
     public Material M(string id) => Materials[id];
     public Material Component(string group, string fallback) => M(assignments.GetValueOrDefault(group, fallback));
     public void Derived(Material m)

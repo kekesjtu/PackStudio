@@ -283,6 +283,40 @@ static class GenerationChecks
                     "family did not call its shared solder ball check exactly once");
             });
 
+        tests.Case("generation", "inactive grid density cannot interrupt model generation", () =>
+        {
+            var document = tests.Create(tests.Catalog.Load("bare_die"));
+            document.Values["grid.enabled"] = false;
+            document.Values["grid.density"] = new JObject();
+            var result = tests.GenerateResult(document);
+            Assert(result.CanExport && !result.Model!.Metadata.GridEnabled && document.Values["grid.density"] is JObject,
+                "a disabled density affected generation or was overwritten");
+            document.Values["grid.enabled"] = true;
+            Assert(tests.GenerateResult(document).Issues.Any(i => i.ParameterPaths.Contains("grid.density")),
+                "invalid grid density was accepted after re-enabling it");
+        });
+
+        tests.Case("generation", "names must be writable as XML text before export is enabled", () =>
+        {
+            var document = tests.Create(tests.Catalog.Load("cbga_fc"), name: "A\u0001B");
+            var material = CustomMaterials.Copy(tests.Catalog.Materials, document, document.MaterialAssignments["group-substrate"])
+                with { Name = "Board\0" };
+            document.CustomMaterials.Add(material);
+            document.MaterialAssignments["group-substrate"] = material.Id;
+            var invalid = tests.GenerateResult(document);
+            Assert(!invalid.CanExport && invalid.Issues.Any(i => i.ParameterPaths.Contains("Name")) &&
+                invalid.Issues.Any(i => i.ParameterPaths.Contains("CustomMaterials." + material.Id)),
+                "export allowed an XML control character in a project or custom material name");
+            document.Name = "封装 <A> & \U0001F4A1";
+            document.CustomMaterials[0] = material with { Name = "Board & <test>" };
+            var valid = tests.GenerateResult(document);
+            Assert(valid.CanExport, string.Join(" ", valid.Issues.Select(i => i.Message)));
+            var xml = System.Xml.Linq.XDocument.Parse(ModelXmlExporter.Export(valid).ToString());
+            Assert(xml.Root!.Attribute("name")!.Value == document.Name &&
+                xml.Descendants("material").Any(m => m.Attribute("name")!.Value == document.CustomMaterials[0].Name),
+                "valid supplementary or escaped text was lost");
+        });
+
         tests.Case("generation", "invalid fields suppress dependent relations but preserve independent errors", () =>
         {
             var document = tests.Create(tests.Catalog.Load("sop"));
@@ -359,6 +393,14 @@ static class GenerationChecks
             document.Values["bga.removal_rows"] = document.Values["bga.removal_columns"] = JValue.CreateNull();
             var result = tests.GenerateResult(document);
             Assert(result.Model == null && result.Issues.Any(i => i.Stage == ValidationStage.Input && i.ParameterPaths.Contains("bga.removal_rows")), "missing removal counts reached the generator");
+        });
+
+        tests.Case("generation", "oversized JSON integer produces a field issue", () =>
+        {
+            var document = tests.Create(tests.Catalog.Load("cbga_fc"));
+            document.Values["bga.rows"] = JToken.Parse("123456789012345678901234567890");
+            var result = tests.GenerateResult(document);
+            Assert(result.Model == null && result.Issues.Any(i => i.ParameterPaths.Contains("bga.rows")), "invalid integer escaped validation");
         });
 
         tests.Case("generation", "invalid geometry is withheld from preview", () =>

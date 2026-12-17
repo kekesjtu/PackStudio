@@ -24,7 +24,7 @@ public static class JsonData
         return Read(path);
     }
 
-    public static double Number(this JToken? token, double fallback = 0) => token == null || token.Type == JTokenType.Null ? fallback : token.Value<double>();
+    public static double Number(this JToken? token, double fallback = 0) => token == null || token.Type == JTokenType.Null ? fallback : (double)token;
     public static string Text(this JToken? token, string fallback = "") => token == null || token.Type == JTokenType.Null ? fallback : token.Value<string>() ?? fallback;
     public static bool Flag(this JToken? token) => token?.Type == JTokenType.Boolean && token.Value<bool>();
     public static bool Matches(JObject? rules, JObject values) => rules == null || rules.Properties().All(p => JToken.DeepEquals(p.Value, values[p.Name]));

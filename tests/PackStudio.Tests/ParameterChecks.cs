@@ -6,6 +6,17 @@ static class ParameterChecks
 {
     public static void Run(TestSuite tests)
     {
+        foreach (string family in new[] { "cbga_fc", "pbga_fc" })
+            tests.Case("parameters", family + " malformed cover selection remains editable with slug enabled", () =>
+            {
+                var input = new JObject { ["cover.type"] = new JObject(), ["slug.enabled"] = true };
+                var document = tests.Create(tests.Catalog.Load(family), options: input);
+                var result = tests.GenerateResult(document);
+                Assert(document.Values["cover.type"] is JObject && document.Values["slug.enabled"].Flag() &&
+                    result.Model == null && result.Issues.Any(i => i.Stage == ValidationStage.Input && i.ParameterPaths.Contains("cover.type")),
+                    "a malformed cover should be retained and diagnosed on its own field");
+            });
+
         foreach (string family in new[] { "chip_array", "pbga_wb" })
         {
             tests.Case("parameters", family + " creation preserves a malformed branch selection", () =>

@@ -20,7 +20,7 @@ internal static class PackageInitializer
         }
         if (overrides?["slug.enabled"].Flag() == true &&
             (definition.Info.Id == "pbga_wb" || definition.Info.Id is "pbga_fc" or "cbga_fc" &&
-                (overrides["cover.type"] ?? values["cover.type"]).Text() == "encapsulant"))
+                (overrides["cover.type"] ?? values["cover.type"]) is JValue { Value: "encapsulant" }))
             InitializeSlug(values, definition.Info.Id == "pbga_wb" ? "encapsulant" : "cover");
         foreach (var property in overrides?.Properties() ?? [])
             values[property.Name] = property.Value.DeepClone();
