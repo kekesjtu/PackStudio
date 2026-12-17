@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using HelixToolkit.Wpf;
@@ -7,6 +8,9 @@ using PackStudio.Desktop;
 namespace PackStudio.Desktop.Tests;
 public static class Program
 {
+    internal static readonly string OutputDirectory = Environment.GetEnvironmentVariable("PACKSTUDIO_TEST_DIRECTORY")
+        ?? Path.GetFullPath("tmp/" + DateTime.Now.ToString("yyyy-MM-dd") + "-desktop-tests");
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -175,6 +179,7 @@ public static class Program
                     WorkspaceChecks.Run(window, vm);
                     await MaterialWindowChecks.Run(window, vm);
                     await ViewportScaleChecks.Run(window);
+                    await WorkspaceChecks.CheckExportAsync(window, vm);
                     await TableEditorChecks.EditingAsync(window, vm);
                     RemovalMatrixChecks.CheckScrolling(window, vm);
                 }

@@ -5,7 +5,7 @@ namespace PackStudio.Desktop;
 
 public partial class MainWindow
 {
-    bool CanSendToPta() => !workspace.IsBusy;
+    bool CanSendToPta() => !workspace.IsBusy && !workspace.IsExporting;
 
     [RelayCommand(CanExecute = nameof(CanSendToPta))]
     async Task SendToPtaAsync()
@@ -15,6 +15,7 @@ public partial class MainWindow
         {
             if (!CanSendToPta() || !CommitEdits()) return;
 
+            var document = workspace.Document;
             long revision = workspace.Revision;
             if (!workspace.IsCurrent)
                 await workspace.GenerateAsync();
@@ -33,7 +34,7 @@ public partial class MainWindow
             exportedPath = await Task.Run(() => PtaHandoff.Export(result));
             if (workspace.Revision != revision)
             {
-                if (!workspace.IsBusy)
+                if (workspace.Document == document && !workspace.IsBusy && !workspace.IsCurrent)
                     workspace.Status = "导出期间方案有修改，请重新交接 PTA 工程。";
                 return;
             }
@@ -42,7 +43,8 @@ public partial class MainWindow
             {
                 workspace.Status = "等待 PTA 确认打开工程…";
                 await PtaSession.SendAsync(session, exportedPath);
-                workspace.Status = "已传回 PTA 并打开工程：" + exportedPath;
+                if (workspace.Revision == revision && workspace.Result == result && !workspace.IsBusy)
+                    workspace.Status = "已传回 PTA 并打开工程：" + exportedPath;
             }
             else
             {

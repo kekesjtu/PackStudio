@@ -45,8 +45,9 @@ public partial class MainWindow : Window
         workspace.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Workspace.DesignName)) Title = workspace.DesignName + " — PackStudio";
-            if (e.PropertyName == nameof(Workspace.IsBusy)) SendToPtaCommand.NotifyCanExecuteChanged();
             if (e.PropertyName == nameof(Workspace.IsBusy)) GenerateCommand.NotifyCanExecuteChanged();
+            if (e.PropertyName is nameof(Workspace.IsBusy) or nameof(Workspace.IsExporting))
+                SendToPtaCommand.NotifyCanExecuteChanged();
         };
         InitializeViewportScale();
         BuildPaletteMenu();
@@ -208,25 +209,23 @@ public partial class MainWindow : Window
         }
     }
 
-    void Export_Click(object sender, RoutedEventArgs e) => ExportModel(pta: false);
-    void ExportPta_Click(object sender, RoutedEventArgs e) => ExportModel(pta: true);
+    async void Export_Click(object sender, RoutedEventArgs e) => await ExportModelAsync(pta: false);
+    async void ExportPta_Click(object sender, RoutedEventArgs e) => await ExportModelAsync(pta: true);
 
-    void ExportModel(bool pta)
+    async Task ExportModelAsync(bool pta)
     {
-        if (!workspace.CanExport || workspace.Result == null)
+        if (!CommitEdits() || !workspace.CanExport || workspace.Result is not { } result)
             return;
         var dialog = new SaveFileDialog
         {
             Filter = pta ? "PTA 工程 XML|*.xml" : "PackStudio XML|*.packstudio.xml",
             FileName = SafeName(workspace.Document.Name) + (pta ? ".pta.xml" : ".packstudio.xml")
         };
-        if (dialog.ShowDialog(this) != true)
+        if (dialog.ShowDialog(this) != true || !workspace.CanExport || workspace.Result != result)
             return;
         try
         {
-            if (pta) PtaProjectExporter.Save(workspace.Result, dialog.FileName);
-            else ModelXmlExporter.Save(workspace.Result, dialog.FileName);
-            workspace.Status = (pta ? "PTA 工程已导出：" : "模型 XML 已导出：") + dialog.FileName;
+            await workspace.ExportAsync(dialog.FileName, pta);
         }
         catch (Exception ex)
         {

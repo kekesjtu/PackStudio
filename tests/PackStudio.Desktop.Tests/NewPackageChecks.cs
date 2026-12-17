@@ -10,7 +10,6 @@ using PackStudio.Desktop;
 namespace PackStudio.Desktop.Tests;
 static class NewPackageChecks
 {
-    static readonly string PreviewDirectory = Environment.GetEnvironmentVariable("PACKSTUDIO_TEST_DIRECTORY") ?? Path.GetFullPath("tmp/" + DateTime.Now.ToString("yyyy-MM-dd") + "-desktop-tests");
     static T Control<T>(FrameworkElement window, string name)
         where T : FrameworkElement => (T)window.FindName(name);
     static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -231,8 +230,8 @@ static class NewPackageChecks
         bitmap.Render(background);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        Directory.CreateDirectory(PreviewDirectory);
-        using var output = File.Create(Path.Combine(PreviewDirectory, name));
+        Directory.CreateDirectory(Program.OutputDirectory);
+        using var output = File.Create(Path.Combine(Program.OutputDirectory, name));
         encoder.Save(output);
     }
     static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

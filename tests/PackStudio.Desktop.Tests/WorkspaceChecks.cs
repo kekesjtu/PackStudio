@@ -1,4 +1,6 @@
+using System.IO;
 using System.Reflection;
+using System.Xml.Linq;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -19,6 +21,35 @@ static class WorkspaceChecks
     static void Require(bool success, string message)
     {
         if (!success) throw new Exception(message);
+    }
+
+    public static async Task CheckExportAsync(MainWindow window, Workspace workspace)
+    {
+        workspace.Select("bare_die");
+        await workspace.GenerateAsync();
+        var button = Find<FrameworkElement>(window, "ExportButton");
+        var directory = Directory.CreateDirectory(Program.OutputDirectory);
+        string path = Path.Combine(directory.FullName, Guid.NewGuid() + ".packstudio.xml");
+        try
+        {
+            try
+            {
+                await workspace.ExportAsync(Path.Combine(path, "model.xml"), pta: false);
+                throw new Exception("export to a missing directory succeeded");
+            }
+            catch (DirectoryNotFoundException) { }
+            Require(workspace.CanExport && !workspace.IsExporting && button.IsEnabled, "failed export disabled retry");
+            int count = workspace.Model!.Blocks.Count;
+            var writing = workspace.ExportAsync(path, pta: false);
+            Require(writing.IsCompleted || workspace.IsExporting && !button.IsEnabled, "duplicate export remains enabled");
+            workspace.Select("qfn");
+            string status = workspace.Status;
+            await writing;
+            Require(XDocument.Load(path).Descendants("block").Count() == count, "export did not keep the chosen model");
+            Require(!workspace.IsExporting && !button.IsEnabled && workspace.Status == status, "old export changed the new project");
+            Console.WriteLine("PASS background XML export, retry and project isolation");
+        }
+        finally { File.Delete(path); }
     }
 
     public static async Task DiagnosticsAsync(MainWindow window, Workspace workspace)

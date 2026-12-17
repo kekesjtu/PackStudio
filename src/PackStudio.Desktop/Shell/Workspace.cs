@@ -12,6 +12,8 @@ public sealed partial class Workspace : ObservableObject
     string status = "选择封装，编辑参数，然后生成模型。";
     [ObservableProperty]
     bool isBusy;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanExport))]
+    bool isExporting;
     [ObservableProperty]
     bool isCurrent;
     [ObservableProperty]
@@ -20,7 +22,7 @@ public sealed partial class Workspace : ObservableObject
     bool materialColors;
     public GenerationResult? Result { get; private set; }
     public PackageModel? Model => Result is { CanPreview: true } ? Result.Model : null;
-    public bool CanExport => IsCurrent && Result is { CanExport: true };
+    public bool CanExport => !IsExporting && IsCurrent && Result is { CanExport: true };
     public IReadOnlyList<ValidationIssue> Issues => IsCurrent ? Result?.Issues ?? [] : [];
     public long Revision { get; private set; }
     public HashSet<string> Hidden { get; } = [];
@@ -114,6 +116,28 @@ public sealed partial class Workspace : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    public async Task ExportAsync(string path, bool pta)
+    {
+        if (!CanExport || Result is not { } result) return;
+        long revision = Revision;
+        string label = pta ? "PTA 工程" : "模型 XML";
+        IsExporting = true;
+        Status = $"正在导出{label}…";
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (pta) PtaProjectExporter.Save(result, path);
+                else ModelXmlExporter.Save(result, path);
+            });
+            if (Revision == revision && Result == result && !IsBusy) Status = $"{label}已导出：{path}";
+        }
+        finally
+        {
+            IsExporting = false;
         }
     }
 
