@@ -11,7 +11,8 @@ public sealed partial class ParameterPanel
     {
         string group = state.Key["$material:".Length..];
         var selection = workspace.Template.MaterialSelections.Single(s => s["key"].Text() == group);
-        var choices = MaterialSelection.Choices(workspace.Catalog.Materials, workspace.Document, selection);
+        var document = workspace.Document;
+        var choices = MaterialSelection.Choices(workspace.Catalog.Materials, document, selection);
         string id = choices.SelectedId;
         var allowed = choices.Items;
         var groups = new ComboBox
@@ -38,9 +39,9 @@ public sealed partial class ParameterPanel
         groups.SelectionChanged += (_, _) => Filter(true);
         box.SelectionChanged += (_, _) =>
         {
-            if (box.SelectedValue is string value)
+            if (workspace.Document == document && box.SelectedValue is string value && document.MaterialAssignments.GetValueOrDefault(group) != value)
             {
-                workspace.Document.MaterialAssignments[group] = value;
+                document.MaterialAssignments[group] = value;
                 workspace.Dirty();
             }
         };

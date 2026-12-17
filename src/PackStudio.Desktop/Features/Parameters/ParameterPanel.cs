@@ -21,7 +21,14 @@ public sealed partial class ParameterPanel
         Grid.SetIsSharedSizeScope(panel, true);
         workspace.IssuesChanged += () => SelectIssue(null);
     }
-    void FormChanged() => Changed?.Invoke();
+    void FormChanged(IReadOnlyList<(ParameterField Field, string Property)> affected)
+    {
+        // 尺寸图使用固定比例。仅选项、标注和建模示意随参数变化。
+        if (shownStep == "modeling" || affected.Any(change =>
+            change.Property == nameof(ParameterField.Symbol) ||
+            change.Property == nameof(ParameterField.Value) && change.Field.Type is "checkbox" or "combobox"))
+            Changed?.Invoke();
+    }
     public void Reset()
     {
         if (form != null) form.Changed -= FormChanged;

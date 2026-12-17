@@ -143,10 +143,15 @@ static class SchematicChecks
             schematic.Update(workspace.Template, workspace.Document, "flip_chip_bumps", "凸点");
             Require(HasUnderfill(schematic), "倒装凸点剖面应始终显示底填充");
         }
+        steps.SelectedValue = "solder_balls";
+        var ballFields = ((StackPanel)window.FindName("FieldsPanel")).Children.OfType<FrameworkElement>()
+            .Select(row => row.DataContext).OfType<ParameterField>().ToArray();
+        var fixedDrawing = DrawingOf(schematic);
+        ballFields.First(field => field.Key == "bga.pitch").TextValue = "0.95";
+        Require(ReferenceEquals(fixedDrawing, DrawingOf(schematic)), "编辑节距时重建了固定比例的阵列示意图");
         foreach (bool staggered in new[] { false, true })
         {
-            workspace.Document.Values["bga.staggered"] = staggered;
-            schematic.Update(workspace.Template, workspace.Document, "solder_balls", "BGA 焊球");
+            ballFields.First(field => field.Key == "bga.staggered").BooleanValue = staggered;
             Require(ColoredCircles(DrawingOf(schematic), schematic.Palette.Solder) == (staggered ? 23 + 5 : 45 + 9),
                 "交错主阵列未切换示意图");
             if (staggered) Preview(workspace, "solder_balls", "BGA 焊球", "cbga_fc-staggered");

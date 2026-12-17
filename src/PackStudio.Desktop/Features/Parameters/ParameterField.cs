@@ -13,7 +13,7 @@ public sealed class ParameterField : ObservableObject
     public ParameterField(ParameterForm form, JToken definition)
     {
         this.form = form; Definition = definition;
-        text = Display(Value);
+        text = Type is "number" or "integer" or "text" ? Display(Value) : "";
     }
     public string Key => Definition["key"].Text();
     internal static bool MatchesPath(string field, string issue) => issue == field || issue.StartsWith(field + "[");
@@ -60,10 +60,15 @@ public sealed class ParameterField : ObservableObject
         OnPropertyChanged(nameof(ChoiceValue));
         OnPropertyChanged(nameof(Error));
         OnPropertyChanged(nameof(HasError));
-        if (!JToken.DeepEquals(FieldValues.Parse(Definition, text), Value))
+        if (Type is "number" or "integer" or "text" && !JToken.DeepEquals(FieldValues.Parse(Definition, text), Value))
             SetProperty(ref text, Display(Value), nameof(TextValue));
     }
-    static string Display(JToken? value) => value?.Type is null or JTokenType.Null ? "" : value.ToString();
+    static string Display(JToken? value) => value switch
+    {
+        null or { Type: JTokenType.Null } => "",
+        JValue scalar => scalar.ToString(CultureInfo.InvariantCulture),
+        _ => value.ToString()
+    };
     internal static string Bounds(JToken definition)
     {
         static string? Format(JToken? token) => token?.Type is JTokenType.Integer or JTokenType.Float

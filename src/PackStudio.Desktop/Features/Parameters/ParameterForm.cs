@@ -8,28 +8,29 @@ namespace PackStudio.Desktop;
 public sealed class ParameterForm
 {
     const string DiscreteNotice = "显式去球或焊球坐标表需要离散建模，BGA 焊球建模方式已自动切换为 Discrete Cuboids（discrete）。";
-    readonly Func<JObject> values;
     readonly Func<string, JToken, IReadOnlySet<string>> update;
-    Func<IReadOnlyList<ValidationIssue>> issues = () => [];
-    HashSet<string> previousIssuePaths = [];
+    Dictionary<string, string> errors = [];
     readonly Dictionary<string, HashSet<(ParameterField Field, string Property)>> dependencies = [];
     public IReadOnlyList<ParameterField> Fields { get; }
     public IReadOnlyList<ParameterField> Materials { get; }
     public PackageDefinition Template { get; }
-    public JObject Values => values();
-    public event Action? Changed;
+    public JObject Values { get; }
+    internal event Action<IReadOnlyList<(ParameterField Field, string Property)>>? Changed;
 
-    public ParameterForm(Workspace workspace) : this(workspace.Template, () => workspace.Document.Values, (path, value) =>
+    public ParameterForm(Workspace workspace) : this(workspace, workspace.Document) { }
+
+    ParameterForm(Workspace workspace, ProjectDocument document) : this(workspace.Template, document.Values, (path, value) =>
     {
-        var target = workspace.Document.Values;
-        if (path == "bga.representation" && value.Text() != "discrete" && SolderBalls.RequiresDiscrete(target))
+        if (workspace.Document != document) return new HashSet<string>();
+        var target = document.Values;
+        if (path == "bga.representation" && value is not JValue { Value: "discrete" } && SolderBalls.RequiresDiscrete(target))
         {
             workspace.Status = "请先关闭显式去球和焊球坐标表，再选择其他 BGA 焊球建模方式。";
             return new HashSet<string>();
         }
         if (JToken.DeepEquals(target[path], value)) return new HashSet<string>();
-        bool clearSlug = path == "cover.type" && target["cover.type"].Text() == "encapsulant" &&
-            value.Text() != "encapsulant" && target["slug.enabled"].Flag();
+        bool clearSlug = path == "cover.type" && target["cover.type"] is JValue { Value: "encapsulant" } &&
+            value is not JValue { Value: "encapsulant" } && target["slug.enabled"].Flag();
         target[path] = value.DeepClone();
         HashSet<string> changed = [path];
         if (clearSlug)
@@ -37,7 +38,7 @@ public sealed class ParameterForm
             target["slug.enabled"] = false;
             changed.Add("slug.enabled");
         }
-        bool forceDiscrete = SolderBalls.RequiresDiscrete(target) && target["bga.representation"].Text() != "discrete";
+        bool forceDiscrete = SolderBalls.RequiresDiscrete(target) && target["bga.representation"] is not JValue { Value: "discrete" };
         if (forceDiscrete)
         {
             target["bga.representation"] = "discrete";
@@ -48,37 +49,53 @@ public sealed class ParameterForm
         return changed;
     })
     {
-        issues = () => workspace.Issues;
-        previousIssuePaths = issues().SelectMany(i => i.ParameterPaths).ToHashSet();
+        RefreshIssues(workspace.Issues);
         PropertyChangedEventManager.AddHandler(workspace, OnIssuesChanged, nameof(Workspace.Issues));
-        if (SolderBalls.RequiresDiscrete(Values) && Values["bga.representation"].Text() != "discrete")
+        if (SolderBalls.RequiresDiscrete(Values) && Values["bga.representation"] is not JValue { Value: "discrete" })
         {
             Set("bga.representation", new JValue("discrete"));
             workspace.Status = DiscreteNotice;
         }
     }
 
-    public ParameterForm(NewPackageViewModel draft) : this(draft.Template, () => draft.Values, draft.Set, forCreation: true) { }
+    public ParameterForm(NewPackageViewModel draft) : this(draft.Template, draft.Values, draft.Set, forCreation: true) { }
 
-    void RefreshIssues()
+    void RefreshIssues(IReadOnlyList<ValidationIssue> issues)
     {
-        var current = issues().SelectMany(i => i.ParameterPaths).ToHashSet();
-        var affected = previousIssuePaths.Union(current).ToList();
-        previousIssuePaths = current;
-        foreach (var field in Fields.Where(f => affected.Any(fieldPath => f.ContainsPath(fieldPath))))
+        var previous = errors;
+        errors = [];
+        foreach (var issue in issues)
         {
+            if (issue.Severity != IssueSeverity.Error) continue;
+            foreach (string path in issue.ParameterPaths)
+            {
+                int index = path.IndexOf('[');
+                string key = index < 0 ? path : path[..index];
+                if (key.StartsWith("MaterialAssignments.", StringComparison.Ordinal))
+                    key = "$material:" + key["MaterialAssignments.".Length..];
+                errors.TryAdd(key, issue.Message);
+            }
+        }
+        if (previous.Count == 0 && errors.Count == 0) return;
+        bool ChangedError(string key) => previous.GetValueOrDefault(key) != errors.GetValueOrDefault(key);
+        foreach (var field in Fields.Concat(Materials))
+        {
+            if (!ChangedError(field.Key) && !ChangedError(field.Definition["enabled_key"].Text())) continue;
             field.Notify(nameof(ParameterField.Error));
             field.Notify(nameof(ParameterField.HasError));
         }
     }
-    void OnIssuesChanged(object? sender, PropertyChangedEventArgs e) => RefreshIssues();
+    void OnIssuesChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is Workspace workspace && workspace.Document.Values == Values) RefreshIssues(workspace.Issues);
+    }
 
-    internal string? Error(string path) => issues().FirstOrDefault(i => i.Severity == IssueSeverity.Error && i.ParameterPaths.Any(p => ParameterField.MatchesPath(path, p)))?.Message;
+    internal string? Error(string path) => errors.GetValueOrDefault(path);
 
-    ParameterForm(PackageDefinition template, Func<JObject> values, Func<string, JToken, IReadOnlySet<string>> update, bool forCreation = false)
+    ParameterForm(PackageDefinition template, JObject values, Func<string, JToken, IReadOnlySet<string>> update, bool forCreation = false)
     {
         Template = template;
-        this.values = values;
+        Values = values;
         this.update = update;
         var definitions = forCreation ? template.CreationFields : template.DisplayFields.Where(f => !f["creation_only"].Flag());
         Fields = definitions.Select(f =>
@@ -130,6 +147,6 @@ public sealed class ParameterForm
         }
         var affected = changed.Where(dependencies.ContainsKey).SelectMany(key => dependencies[key]).Distinct().ToList();
         foreach (var (target, property) in affected) target.Notify(property);
-        Changed?.Invoke();
+        Changed?.Invoke(affected);
     }
 }

@@ -59,8 +59,9 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
         public static CoverState Read(ProjectDocument project)
         {
             var values = project.Values;
-            string type = project.TemplateId is "cbga_fc" or "pbga_fc" ? values["cover.type"].Text() : "";
-            bool mold = type == "plate" && project.TemplateId == "pbga_fc" && values["plate.underfill_mold"].Text() == "yes";
+            string type = project.TemplateId is "cbga_fc" or "pbga_fc" && values["cover.type"] is JValue { Value: string cover }
+                ? cover : "";
+            bool mold = type == "plate" && project.TemplateId == "pbga_fc" && values["plate.underfill_mold"] is JValue { Value: "yes" };
             return new(type, type == "lid" && values["stiffener.enabled"].Flag(), mold, mold && values["plate.adhesive_enabled"].Flag());
         }
     }
