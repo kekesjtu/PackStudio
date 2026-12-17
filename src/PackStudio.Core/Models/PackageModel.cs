@@ -15,6 +15,9 @@ public record Vector(double X, double Y, double Z)
 public record Block(string Id, string Name, string StructureType, Vector Origin, Vector Size, string MaterialId, string GroupId, string GroupName)
 {
     public Vector Maximum => Origin + Size;
+    internal bool HasValidGeometry => ValidAxis(Origin.X, Size.X) && ValidAxis(Origin.Y, Size.Y) && ValidAxis(Origin.Z, Size.Z);
+    static bool ValidAxis(double start, double length) =>
+        double.IsFinite(start) && length > 0 && double.IsFinite(start + length) && start + length > start;
 }
 
 public record HeatSource(string BlockId, double Power);

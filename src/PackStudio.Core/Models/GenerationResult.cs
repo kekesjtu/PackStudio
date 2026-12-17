@@ -1,12 +1,19 @@
 namespace PackStudio.Core;
 
-public sealed class GenerationResult(PackageModel? model, IEnumerable<ValidationIssue> issues)
+public sealed class GenerationResult
 {
-    public PackageModel? Model { get; } = model;
-    public IReadOnlyList<ValidationIssue> Issues { get; } = Array.AsReadOnly(issues.ToArray());
-    public bool HasErrors => Issues.Any(i => i.Severity == IssueSeverity.Error);
-    public bool CanPreview { get; } = model is { Blocks.Count: > 0 } && model.Blocks.All(b =>
-        b.Origin.Components.All(double.IsFinite) && b.Size.Components.All(v => double.IsFinite(v) && v > 0) &&
-        b.Maximum.Components.All(double.IsFinite) && model.Materials.ContainsKey(b.MaterialId) && model.Groups.ContainsKey(b.GroupId));
-    public bool CanExport => Model != null && CanPreview && !HasErrors;
+    public PackageModel? Model { get; }
+    public IReadOnlyList<ValidationIssue> Issues { get; }
+    public bool HasErrors { get; }
+    public bool CanPreview { get; }
+    public bool CanExport => CanPreview && !HasErrors;
+
+    public GenerationResult(PackageModel? model, IEnumerable<ValidationIssue> issues)
+    {
+        Model = model;
+        Issues = Array.AsReadOnly(issues.ToArray());
+        HasErrors = Issues.Any(i => i.Severity == IssueSeverity.Error);
+        CanPreview = model is { Blocks.Count: > 0 } && !Issues.Any(i => i.Code == "model.id") &&
+            model.Blocks.All(b => b.HasValidGeometry && model.Materials.ContainsKey(b.MaterialId) && model.Groups.ContainsKey(b.GroupId));
+    }
 }

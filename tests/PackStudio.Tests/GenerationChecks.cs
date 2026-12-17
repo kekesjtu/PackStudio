@@ -406,6 +406,14 @@ static class GenerationChecks
             }
         });
 
+        tests.Case("generation", "duplicate entity IDs cannot identify a preview target", () =>
+        {
+            var model = Model(tests, [Cube("a", new(0, 0, 0)), Cube("a", new(1, 0, 0))]);
+            var result = tests.Result(model);
+            Assert(result.Issues.Count(i => i.Code == "model.id") == 1 && !result.CanPreview && !result.CanExport,
+                "ambiguous block IDs reached the preview");
+        });
+
         tests.Case("generation", "oversized JSON integer produces a field issue", () =>
         {
             var document = tests.Create(tests.Catalog.Load("cbga_fc"));
