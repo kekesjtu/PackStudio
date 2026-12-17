@@ -7,6 +7,59 @@ using PackStudio.Core;
 namespace PackStudio.Desktop.Tests;
 static class RemovalMatrixChecks
 {
+    public static void CheckScrolling(MainWindow window, Workspace workspace)
+    {
+        var steps = (ListBox)window.FindName("StepList");
+        var fields = (StackPanel)window.FindName("FieldsPanel");
+        foreach (string id in new[] { "chip_array", "cbga_fc", "pbga_fc", "pbga_wb" })
+        {
+            workspace.Select(id);
+            Run(window, steps, fields, workspace);
+        }
+        var doc = workspace.Catalog.Create(workspace.Catalog.Load("chip_array"));
+        var values = doc.Values;
+        values["bga.rows"] = values["bga.columns"] = 300;
+        values["bga.explicit_removal_enabled"] = true;
+        values["bga.omitted_cells"] = new JArray(new JObject { ["row"] = 301, ["column"] = 1 });
+        workspace.Load(doc);
+        steps.SelectedValue = "solder_removal";
+        Pump(window);
+        var matrix = Matrix(fields, 300, 300) ?? throw new Exception("large array missing");
+        var scroll = Descendants<ScrollViewer>(fields).Single(v => v.Content is Border b && b.Child == matrix);
+        if (matrix.Children.Count > 1000 || scroll.ScrollableWidth <= 0 || scroll.ScrollableHeight <= 0)
+            throw new Exception("matrix cells are not limited to the visible region");
+        Click(matrix.Children.OfType<Border>().First());
+        scroll.ScrollToEnd();
+        scroll.ScrollToRightEnd();
+        Pump(window);
+        Click(matrix.Children.OfType<Border>().Single(cell => Grid.GetRow(cell) == 300 && Grid.GetColumn(cell) == 300));
+        var result = (JArray)values["bga.omitted_cells"]!;
+        if (result.Count != 3 || result[0]["row"]!.Value<int>() != 0 || result[1]["row"]!.Value<int>() != 299 ||
+            result[1]["column"]!.Value<int>() != 299 || result[2]["row"]!.Value<int>() != 301)
+            throw new Exception("scrolling changed the cell indices or discarded a retained out-of-range entry");
+        Descendants<Button>(fields).Single(b => Equals(b.Content, "清除无效项")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (((JArray)values["bga.omitted_cells"]!).Count != 2)
+            throw new Exception("clearing out-of-range cells removed valid selections");
+        var malformed = workspace.Catalog.Create(workspace.Catalog.Load("pbga_fc"));
+        malformed.Values["cover.type"] = new JObject();
+        malformed.Values["bga.explicit_removal_enabled"] = true;
+        malformed.Values["bga.omitted_cells"] = "bad array";
+        workspace.Load(malformed);
+        steps.SelectedValue = "solder_removal";
+        Pump(window);
+        var reset = Descendants<Button>(fields).Single(b => Equals(b.Content, "重置为空"));
+        if (!reset.IsEnabled || malformed.Values["bga.omitted_cells"]!.Text() != "bad array")
+            throw new Exception("a malformed removal list must remain editable until explicitly reset");
+        reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (malformed.Values["bga.omitted_cells"] is not JArray { Count: 0 } || malformed.Values["cover.type"] is not JObject)
+            throw new Exception("reset did not isolate the malformed removal list");
+        malformed.Values["bga.rows"] = 2.5;
+        var form = new ParameterForm(workspace);
+        if (form.Fields.Single(f => f.Key == "bga.omitted_cells").MatrixRows != 0)
+            throw new Exception("a fractional row count was truncated into an editable matrix");
+        Console.WriteLine($"PASS matrix editing, scrolling, retained inputs and 300×300 layout ({matrix.Children.Count} controls)");
+    }
+
     // 去球矩阵：框选矩形归一化、增删合并与写回顺序；界面按行列数生成格子并可单击切换。
     public static void Run(MainWindow window, ListBox steps, StackPanel fields, Workspace workspace)
     {
@@ -42,8 +95,10 @@ static class RemovalMatrixChecks
         Pump(window);
         var matrix = Matrix(fields, rows, columns) ?? throw new Exception("去球单元缺少行列数对应的矩阵");
         var cells = matrix.Children.OfType<Border>().Where(cell => cell.Tag != null).ToList();
-        if (cells.Count != rows * columns)
-            throw new Exception($"去球矩阵格子数 {cells.Count} 与 {rows}×{columns} 不一致");
+        int visibleRows = cells.Max(Grid.GetRow), visibleColumns = cells.Max(Grid.GetColumn);
+        if (visibleRows > rows || visibleColumns > columns ||
+            cells.Select(c => (Grid.GetRow(c), Grid.GetColumn(c))).Distinct().Count() != visibleRows * visibleColumns)
+            throw new Exception($"去球矩阵可见格子缺失或超出 {rows}×{columns} 范围");
         Click(cells[0]);
         if ((bga["bga.omitted_cells"] as JArray ?? []).Count != 1)
             throw new Exception("单击矩阵格子未写入去球单元");
@@ -92,7 +147,7 @@ static class RemovalMatrixChecks
         rowCount.Text = "3";
         window.UpdateLayout();
         var viaMatrix = Matrix(fields, 3, viaColumns);
-        if (viaMatrix == null || viaMatrix.Children.OfType<Border>().Count(cell => cell.Tag != null) != 3 * viaColumns)
+        if (viaMatrix == null || viaMatrix.Children.OfType<Border>().Max(Grid.GetRow) != 3)
             throw new Exception("去孔矩阵未随阵列行列数重建");
         Click(viaMatrix.Children.OfType<Border>().First(cell => cell.Tag != null));
         if ((workspace.Document.Values["vias.omitted_cells"] as JArray ?? []).Count != 1)

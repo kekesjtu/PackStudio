@@ -40,8 +40,12 @@ public sealed class ParameterField : ObservableObject
         ? "已启用显式去球或焊球坐标表，BGA 焊球固定使用 Discrete Cuboids（离散建模）。关闭这两项后可选择其他建模方式。" : "";
     public int MatrixRows => Count(Definition["rows_key"].Text());
     public int MatrixColumns => Count(Definition["columns_key"].Text());
-    int Count(string key) => form.Values[key]?.Type is JTokenType.Integer or JTokenType.Float &&
-        double.IsFinite(form.Values[key]!.Number()) && form.Values[key]!.Number() is >= 0 and <= 1000 ? (int)form.Values[key]!.Number() : 0;
+    int Count(string key)
+    {
+        if (form.Values[key] is not { Type: JTokenType.Integer or JTokenType.Float } value) return 0;
+        double count = value.Number();
+        return count is >= 1 and <= 1000 && count == Math.Truncate(count) ? (int)count : 0;
+    }
     public bool BooleanValue { get => Value.Flag(); set => Set(new JValue(value)); }
     public JToken? ChoiceValue { get => Value; set { if (value != null) Set(value); } }
     public string TextValue
