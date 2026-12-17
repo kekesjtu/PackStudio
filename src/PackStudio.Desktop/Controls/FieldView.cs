@@ -40,7 +40,7 @@ public static partial class FieldView
         {
             var editors = new StackPanel();
             var columns = ((JArray)f["columns"]!).Select(c => (c["key"].Text(), c["label"].Text(), c["type"].Text() switch { "checkbox" => typeof(bool), "text" => typeof(string), _ => typeof(double) }, ParameterField.Bounds(c))).ToArray();
-            editors.Children.Add(Table(field, field.Value is JArray table ? (JArray)table.DeepClone() : [], columns));
+            editors.Children.Add(Table(field, field.Value as JArray ?? [], columns));
             AddHelp(editors, field);
             view = HeaderBodyRow(Label(field.Label), editors);
         }

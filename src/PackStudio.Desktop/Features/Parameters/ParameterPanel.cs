@@ -86,7 +86,9 @@ public sealed partial class ParameterPanel
         Changed?.Invoke();
     }
 
-    public bool CommitTableEdits() => Descendants(FieldsPanel).OfType<DataGrid>().Where(table => table.IsVisible)
+    public bool CommitTableEdits() => FieldsPanel.Children.OfType<Grid>()
+        .Where(row => row.IsVisible && row.DataContext is ParameterField { Type: "table" })
+        .SelectMany(Descendants).OfType<DataGrid>()
         .All(table => table.CommitEdit(DataGridEditingUnit.Cell, true) && table.CommitEdit(DataGridEditingUnit.Row, true));
 
     static IEnumerable<DependencyObject> Descendants(DependencyObject view)

@@ -27,6 +27,11 @@ public static class Program
                 var vm = (Workspace)window.DataContext;
                 while (vm.IsBusy)
                     await Task.Delay(20);
+                if (args.Contains("editing", StringComparer.OrdinalIgnoreCase))
+                {
+                    await TableEditorChecks.EditingAsync(window, vm);
+                    return;
+                }
                 if (args.Contains("matrix", StringComparer.OrdinalIgnoreCase))
                 {
                     RemovalMatrixChecks.CheckScrolling(window, vm);
@@ -170,6 +175,7 @@ public static class Program
                     WorkspaceChecks.Run(window, vm);
                     await MaterialWindowChecks.Run(window, vm);
                     await ViewportScaleChecks.Run(window);
+                    await TableEditorChecks.EditingAsync(window, vm);
                     RemovalMatrixChecks.CheckScrolling(window, vm);
                 }
             }

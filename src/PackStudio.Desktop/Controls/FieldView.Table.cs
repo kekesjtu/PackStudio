@@ -1,17 +1,14 @@
 using System.Data;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Newtonsoft.Json.Linq;
-using PackStudio.Core;
 
 namespace PackStudio.Desktop;
 public static partial class FieldView
 {
     static FrameworkElement Table(ParameterField field, JArray rows, (string Key, string Label, Type Type, string Bounds)[] columns)
     {
-        var changed = field.Set;
         var table = new DataTable();
         foreach (var col in columns)
             table.Columns.Add(col.Key, typeof(object));
@@ -60,7 +57,7 @@ public static partial class FieldView
             grid.Columns.Add(column);
         }
 
-        void Update()
+        void Update(object? sender, DataRowChangeEventArgs e)
         {
             var array = new JArray();
             foreach (DataRow row in table.Rows)
@@ -72,20 +69,17 @@ public static partial class FieldView
                 {
                     object value = row[col.Key];
                     o[col.Key] = value is DBNull ? JValue.CreateNull() : col.Type == typeof(double) && value is string text
-                        ? FieldValues.Parse(new JObject { ["type"] = "number" }, text) : JToken.FromObject(value);
+                        ? FieldValues.ParseNumber(text) : JToken.FromObject(value);
                 }
                 array.Add(o);
             }
 
-            changed(array);
+            field.Set(array);
         }
 
-        grid.CellEditEnding += (_, _) => grid.Dispatcher.BeginInvoke(Update);
-        table.RowDeleted += (_, _) => Update();
-        table.ColumnChanged += (_, e) =>
-        {
-            if (columns.Any(c => c.Key == e.Column?.ColumnName && c.Type == typeof(bool))) grid.Dispatcher.BeginInvoke(Update);
-        };
+        // DataView 提交行后同步写回。取消编辑不会把临时值写入方案。
+        table.RowChanged += Update;
+        table.RowDeleted += Update;
         var panel = new StackPanel();
         panel.Children.Add(grid);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 6, 0, 0) };
@@ -93,21 +87,19 @@ public static partial class FieldView
         var remove = new Button { Content = "删除选中行", Padding = new(10, 3, 10, 3), Margin = new(8, 0, 0, 0), IsEnabled = false };
         add.Click += (_, _) =>
         {
-            grid.CommitEdit(DataGridEditingUnit.Row, true);
+            if (!grid.CommitEdit(DataGridEditingUnit.Row, true)) return;
             var row = table.NewRow();
             foreach (var col in columns)
                 row[col.Key] = col.Type == typeof(bool) ? false : col.Type == typeof(string) ? "" : 0;
             table.Rows.Add(row);
-            Update();
-            grid.SelectedItem = table.DefaultView[table.Rows.Count - 1];
+            grid.SelectedItem = table.DefaultView.Cast<DataRowView>().Single(view => view.Row == row);
             grid.ScrollIntoView(grid.SelectedItem);
         };
         remove.Click += (_, _) =>
         {
-            grid.CommitEdit(DataGridEditingUnit.Row, true);
+            if (!grid.CommitEdit(DataGridEditingUnit.Row, true)) return;
             foreach (var selected in grid.SelectedItems.Cast<DataRowView>().ToList())
                 table.Rows.Remove(selected.Row);
-            Update();
         };
         grid.SelectionChanged += (_, _) => remove.IsEnabled = grid.SelectedItems.Count > 0;
         buttons.Children.Add(add);

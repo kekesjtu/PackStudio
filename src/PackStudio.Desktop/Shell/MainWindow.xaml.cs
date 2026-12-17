@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using PackStudio.Core;
 
@@ -45,6 +46,7 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(Workspace.DesignName)) Title = workspace.DesignName + " — PackStudio";
             if (e.PropertyName == nameof(Workspace.IsBusy)) SendToPtaCommand.NotifyCanExecuteChanged();
+            if (e.PropertyName == nameof(Workspace.IsBusy)) GenerateCommand.NotifyCanExecuteChanged();
         };
         InitializeViewportScale();
         BuildPaletteMenu();
@@ -136,6 +138,21 @@ public partial class MainWindow : Window
     void MaterialColors_Click(object sender, RoutedEventArgs e) =>
         workspace.MaterialColors = MaterialColorsButton.IsChecked == true;
 
+    bool CommitEdits()
+    {
+        if (parameters.CommitTableEdits()) return true;
+        workspace.Status = "请先完成参数表格中的编辑。";
+        return false;
+    }
+
+    bool CanGenerate() => !workspace.IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanGenerate))]
+    async Task GenerateAsync()
+    {
+        if (CommitEdits()) await workspace.GenerateAsync();
+    }
+
     async void New_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new NewPackageWindow(workspace.Catalog, workspace.Document.TemplateId)
@@ -171,6 +188,7 @@ public partial class MainWindow : Window
 
     void Save_Click(object sender, RoutedEventArgs e)
     {
+        if (!CommitEdits()) return;
         var dialog = new SaveFileDialog
         {
             Filter = "PackStudio 方案|*.packstudio.json",

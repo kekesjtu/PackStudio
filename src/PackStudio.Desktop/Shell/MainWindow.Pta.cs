@@ -1,4 +1,3 @@
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 
@@ -14,15 +13,7 @@ public partial class MainWindow
         string? exportedPath = null;
         try
         {
-            if (!parameters.CommitTableEdits())
-            {
-                workspace.Status = "请完成参数表格中的编辑后再交接 PTA 工程。";
-                return;
-            }
-            // Apply the table's queued value update before capturing the workspace revision.
-            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
-            if (workspace.IsBusy)
-                return;
+            if (!CanSendToPta() || !CommitEdits()) return;
 
             long revision = workspace.Revision;
             if (!workspace.IsCurrent)

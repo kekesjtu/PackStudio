@@ -10,6 +10,48 @@ static class TableEditorChecks
     static bool issueCovered;
     static bool checkboxCovered;
 
+    public static async Task EditingAsync(MainWindow window, Workspace workspace)
+    {
+        var fields = (StackPanel)window.FindName("FieldsPanel");
+        var steps = (ListBox)window.FindName("StepList");
+        workspace.Select("pbga_wb");
+        await Run(window, steps, fields, workspace);
+        Verify();
+        steps.SelectedValue = "metal_layers";
+        window.UpdateLayout();
+        var grid = Descendants<DataGrid>(fields).Single(table => table.IsVisible);
+        var thickness = grid.Columns.Single(c => c.SortMemberPath == "thickness");
+        void Edit(string text)
+        {
+            grid.CurrentCell = new(grid.Items[0], thickness);
+            grid.ScrollIntoView(grid.Items[0], thickness);
+            window.UpdateLayout();
+            if (!grid.BeginEdit() || thickness.GetCellContent(grid.Items[0]) is not TextBox editor)
+                throw new Exception("cannot begin editing a layer");
+            editor.Text = text;
+        }
+        Edit("-1");
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        if (workspace.Document.Values["metal.layers"]![0]!["thickness"]!.Number() != -1 || workspace.CanExport)
+            throw new Exception("committed row must invalidate export and update the project synchronously");
+        Edit("-2");
+        grid.CancelEdit(DataGridEditingUnit.Cell);
+        grid.CancelEdit(DataGridEditingUnit.Row);
+        if (workspace.Document.Values["metal.layers"]![0]!["thickness"]!.Number() != -1)
+            throw new Exception("cancelled cell changed layer data");
+        Edit("-3");
+        await window.GenerateCommand.ExecuteAsync(null);
+        if (!workspace.IsCurrent || workspace.CanExport || workspace.Document.Values["metal.layers"]![0]!["thickness"]!.Number() != -3 ||
+            !workspace.Issues.Any(i => i.ParameterPaths.Contains("metal.layers[0].thickness")))
+            throw new Exception("generation did not validate the active editor's input");
+        var field = (ParameterField)grid.DataContext;
+        workspace.Select("bare_die");
+        field.Set(new JArray());
+        if (workspace.Document.Values.Property("metal.layers") != null)
+            throw new Exception("detached form changed a different project");
+        Console.WriteLine("PASS table commit, cancellation, immediate generation and project isolation");
+    }
+
     // 表格编辑器：没有选中行时删除按钮禁用，添加与删除都要写回数据。
     public static async Task Run(MainWindow window, ListBox steps, StackPanel fields, Workspace workspace)
     {
@@ -27,11 +69,9 @@ static class TableEditorChecks
                 var column = grid.Columns.OfType<DataGridTemplateColumn>().First();
                 bool originalChecked = box.IsChecked == true;
                 box.IsChecked = !originalChecked;
-                await Task.Delay(30);
                 if (booleanTable.Value![0]![column.SortMemberPath]!.Value<bool>() != !originalChecked)
                     throw new Exception("table checkbox did not write its toggled value");
                 box.IsChecked = originalChecked;
-                await Task.Delay(30);
                 if (booleanTable.Value![0]![column.SortMemberPath]!.Value<bool>() != originalChecked)
                     throw new Exception("table checkbox did not restore its original value");
                 checkboxCovered = true;
@@ -52,8 +92,6 @@ static class TableEditorChecks
             window.UpdateLayout();
             if (grid.Items.Count != before || StoredRows(workspace) != stored)
                 throw new Exception(step.Key + ": 删除选中行未写回数据");
-            // 表格编辑结束会排队一次写回，等它落盘再继续，避免生成期间参数变动。
-            await Task.Delay(50);
             if (!issueCovered && grid.DataContext is ParameterField { Key: "metal.layers", Value: JArray original } field && original.Count > 0)
             {
                 var invalid = (JArray)original.DeepClone();

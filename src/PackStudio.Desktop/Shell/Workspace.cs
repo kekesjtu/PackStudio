@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using PackStudio.Core;
 
 namespace PackStudio.Desktop;
@@ -72,11 +71,8 @@ public sealed partial class Workspace : ObservableObject
         Status = "参数有修改，请生成模型。";
     }
 
-    partial void OnIsBusyChanged(bool value) => GenerateCommand.NotifyCanExecuteChanged();
     partial void OnPaletteChanged(Palette value) => AppearanceChanged?.Invoke();
     partial void OnMaterialColorsChanged(bool value) => AppearanceChanged?.Invoke();
-    bool CanGenerate() => !IsBusy;
-    [RelayCommand(CanExecute = nameof(CanGenerate))]
     public async Task GenerateAsync()
     {
         var snapshot = Document.Clone();
