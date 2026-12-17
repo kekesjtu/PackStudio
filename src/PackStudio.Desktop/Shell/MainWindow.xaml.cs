@@ -37,7 +37,6 @@ public partial class MainWindow : Window
             }
             if (parameters.StepFor(path) is not { } step) return;
             StepList.SelectedValue = step;
-            StepList.ScrollIntoView(StepList.SelectedItem);
             parameters.Focus(path);
         };
         parameters.Changed += UpdateSchematic;
@@ -61,6 +60,7 @@ public partial class MainWindow : Window
     void RefreshDocument()
     {
         materialWindow?.Close();
+        FieldScroller.ScrollToTop();
         loading = true;
         parameters.Reset();
         var choice = workspace.Template.Info;
@@ -80,7 +80,11 @@ public partial class MainWindow : Window
     void Step_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (!loading)
+        {
+            StepList.ScrollIntoView(StepList.SelectedItem);
+            FieldScroller.ScrollToTop();
             RefreshFields();
+        }
     }
 
     void RefreshFields()

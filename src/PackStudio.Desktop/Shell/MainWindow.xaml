@@ -40,7 +40,7 @@
   </Grid.ColumnDefinitions>
   <ad:DockingManager x:Name="DockManager" Grid.Column="0"><layout:LayoutRoot><layout:LayoutPanel><layout:LayoutAnchorablePane><layout:LayoutAnchorable Title="封装向导" CanClose="False" CanHide="False" CanFloat="False">
 <Grid Margin="5,0,5,5" Background="#F1F1F1">
-  <Grid.RowDefinitions><RowDefinition Height="70"/><RowDefinition Height="*" MinHeight="190"/><RowDefinition Height="6"/><RowDefinition Height="420" MinHeight="180"/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="70"/><RowDefinition Height="3*" MinHeight="160"/><RowDefinition Height="6"/><RowDefinition Height="5*" MinHeight="180"/></Grid.RowDefinitions>
   <Grid Margin="8,8,5,8">
     <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <ContentControl x:Name="PackagePreview" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
@@ -87,7 +87,7 @@
   <GridSplitter ShowsPreview="False" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Grid.Row="2" Height="6" HorizontalAlignment="Stretch" Background="#E4E4E4"/>
   <DockPanel Grid.Row="3" Margin="5,6,3,0">
     <TextBlock x:Name="SectionTitle" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="2,0,0,9"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="FieldsPanel" Margin="0,0,7,0"/></ScrollViewer>
+    <ScrollViewer x:Name="FieldScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="FieldsPanel" Margin="0,0,7,0"/></ScrollViewer>
   </DockPanel>
 </Grid></layout:LayoutAnchorable></layout:LayoutAnchorablePane>
   </layout:LayoutPanel></layout:LayoutRoot></ad:DockingManager>

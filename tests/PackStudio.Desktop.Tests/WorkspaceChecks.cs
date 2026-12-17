@@ -23,6 +23,39 @@ static class WorkspaceChecks
         if (!success) throw new Exception(message);
     }
 
+    public static void CheckMinimumSize(MainWindow window, Workspace workspace)
+    {
+        var size = new Size(window.Width, window.Height);
+        try
+        {
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            workspace.Select("pbga_fc");
+            var steps = Find<ListBox>(window, "StepList");
+            var grid = Find<Grid>(window, "WorkspaceGrid");
+            steps.SelectedValue = "solder_removal";
+            window.UpdateLayout();
+            var fields = Find<StackPanel>(window, "FieldsPanel");
+            var scroll = Find<ScrollViewer>(window, "FieldScroller");
+            var bottom = scroll.TranslatePoint(new Point(0, scroll.ActualHeight), grid).Y;
+            Require(bottom <= grid.ActualHeight + 1, $"wizard extends below workspace: {bottom} > {grid.ActualHeight}");
+            scroll.ScrollToBottom();
+            window.UpdateLayout();
+            Require(fields.TranslatePoint(new Point(0, fields.ActualHeight), scroll).Y <= scroll.ActualHeight + 1,
+                "last parameter is inaccessible at minimum height");
+            steps.SelectedValue = "solder_balls";
+            window.UpdateLayout();
+            Require(scroll.VerticalOffset == 0, "changing steps retained the previous scroll position");
+            NewPackageChecks.Capture(window, "workspace-minimum.png");
+        }
+        finally
+        {
+            window.Width = size.Width;
+            window.Height = size.Height;
+            window.UpdateLayout();
+        }
+    }
+
     public static async Task CheckExportAsync(MainWindow window, Workspace workspace)
     {
         workspace.Select("bare_die");
