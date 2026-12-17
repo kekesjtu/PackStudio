@@ -28,71 +28,55 @@ public static class QfnGenerator
         return new(outline, grid, outline, outline, c.Blocks.Max(b => b.Maximum.Z), false);
     }
 
-    static void Leads(BuildContext c, QfnLeadLayout[] rows, double s, double h, double eh)
+    static void Leads(BuildContext c, QfnLeadLayout[] rows, double standoff, double thickness, double exposed)
     {
-        int first = c.Blocks.Count;
-        double width = c.N("leads.width"), length = c.N("leads.length"), etch = c.N("leads.etch");
-        foreach (var row in rows)
-            for (int i = 0; i < row.Count; i++)
-                foreach (int sign in new[]
-                {
-                    -1,
-                    1
-                }
-
-                )
-                {
-                    string axis = row.RadialAxis;
-                    double body = row.Body;
-                    double transverse = (i - (row.Count - 1) / 2.0) * row.Pitch - width / 2, radial = sign == 1 ? body / 2 - length : -body / 2, upper = sign == 1 ? radial - etch : radial;
-                    string side = axis == "x" ? (sign == 1 ? "right" : "left") : (sign == 1 ? "upper" : "lower");
-                    void Add(string level, double start, double len, double z, double height, string type, string mat, string group) => c.Add($"{level}-{side}-{i + 1}", type, axis == "x" ? start : transverse, axis == "x" ? transverse : start, z, axis == "x" ? len : width, axis == "x" ? width : len, height, mat, group);
-                    Add("solder", radial, length, 0, s, "solder", "solder-sn63", "solder");
-                    Add("lead-lower", radial, length, s, eh, "lead_frame", "leadframe-c194", "lead-frame");
-                    Add("lead-upper", upper, length + etch, s + eh, h - eh, "lead_frame", "leadframe-c194", "lead-frame");
-                }
-
-        if (c.T("leads.modeling") == "discreteLeads")
-            return;
-        var drafts = c.Blocks.Skip(first).ToList();
-        c.Blocks.RemoveRange(first, drafts.Count);
-        foreach (var row in rows.Reverse())
+        bool discrete = c.T("leads.modeling") == "discreteLeads";
+        double width = c.N("leads.width"), length = c.N("leads.length"), upperLength = length + c.N("leads.etch");
+        foreach (var row in discrete ? rows : rows.Reverse())
         {
-            string axis = row.RadialAxis;
-            string[] sides = axis == "x" ? ["left", "right"] : ["lower", "upper"];
-            double f = row.Count * width / row.Extent;
-            foreach (string kind in new[]
+            bool x = row.RadialAxis == "x";
+            void Add(string level, bool positive, double radial, double z, double height, string material, int? pin = null)
             {
-                "lead",
-                "solder"
+                string side = x ? (positive ? "right" : "left") : (positive ? "upper" : "lower");
+                string id = pin.HasValue ? $"{level}-{side}-{pin + 1}" : $"{level}-{side}";
+                double span = pin.HasValue ? width : row.Extent;
+                double along = pin is int index ? (index - (row.Count - 1) / 2.0) * row.Pitch - width / 2 : -row.Extent / 2;
+                double across = positive ? row.Body / 2 - radial : -row.Body / 2;
+                bool solder = level == "solder";
+                c.Add(id, solder ? "solder" : "lead_frame", x ? across : along, x ? along : across, z,
+                    x ? radial : span, x ? span : radial, height, material, solder ? "solder" : "lead-frame", derived: !discrete);
             }
 
-            )
+            if (discrete)
             {
-                string group = kind == "lead" ? "group-lead-frame" : "group-solder", id = $"qfn-{kind}-{axis}";
-                c.Derived(MaterialMixer.Mix(id, c.Component(group, kind == "lead" ? "leadframe-c194" : "solder-sn63"), kind == "lead" ? c.Component("group-encapsulant", "eme-7730lf") : c.M("static-air"), f, axis + "z"));
-                foreach (string level in kind == "lead" ? new[]
-                {
-                    "lead-lower",
-                    "lead-upper"
-                }
-
-                : new[]
-                {
-                    "solder"
-                }
-
-                )
-                    foreach (string side in sides)
+                for (int i = 0; i < row.Count; i++)
+                    foreach (bool positive in (ReadOnlySpan<bool>)[false, true])
                     {
-                        var selected = drafts.Where(d => d.Id.StartsWith($"{level}-{side}-", StringComparison.Ordinal)).ToList();
-                        var low = new Vector(selected.Min(d => d.Origin.X), selected.Min(d => d.Origin.Y), selected.Min(d => d.Origin.Z));
-                        var high = new Vector(selected.Max(d => d.Maximum.X), selected.Max(d => d.Maximum.Y), selected.Max(d => d.Maximum.Z));
-                        c.Add($"{level}-{side}", selected[0].StructureType, low.X, low.Y, low.Z, high.X - low.X, high.Y - low.Y, high.Z - low.Z, id, group, derived: true);
+                        Add("solder", positive, length, 0, standoff, "solder-sn63", i);
+                        Add("lead-lower", positive, length, standoff, exposed, "leadframe-c194", i);
+                        Add("lead-upper", positive, upperLength, standoff + exposed, thickness - exposed, "leadframe-c194", i);
                     }
+                continue;
             }
+
+            // 等效块的横向跨度就是整排引脚的外缘距离。
+            double fraction = row.Count * width / row.Extent;
+            string lead = $"qfn-lead-{row.RadialAxis}", solder = $"qfn-solder-{row.RadialAxis}";
+            c.Derived(MaterialMixer.Mix(lead, c.Component("group-lead-frame", "leadframe-c194"),
+                c.Component("group-encapsulant", "eme-7730lf"), fraction, row.RadialAxis + "z"));
+            c.Derived(MaterialMixer.Mix(solder, c.Component("group-solder", "solder-sn63"),
+                c.M("static-air"), fraction, row.RadialAxis + "z"));
+            void Pair(string level, double radial, double z, double height, string material)
+            {
+                Add(level, false, radial, z, height, material);
+                Add(level, true, radial, z, height, material);
+            }
+            Pair("lead-lower", length, standoff, exposed, lead);
+            Pair("lead-upper", upperLength, standoff + exposed, thickness - exposed, lead);
+            Pair("solder", length, 0, standoff, solder);
         }
     }
+
     static void BondWires(BuildContext c, QfnLeadLayout[] rows, double dieTop, double leadTop)
     {
         double d = c.N("bond_wire.diameter");
@@ -106,13 +90,7 @@ public static class QfnGenerator
             double die = row.Die, dt = row.TransverseDie, extent = row.Extent, end = row.End, span = row.WireSpan;
             void Pair(string id, double start, double radial, double transverse, double z, double height, string mat)
             {
-                foreach (int sign in new[]
-                {
-                    -1,
-                    1
-                }
-
-                )
+                foreach (int sign in new[] { -1, 1 })
                 {
                     double p = sign == 1 ? start : -start - radial;
                     c.Add($"{id}-{sign}", "bond_wire", axis == "x" ? p : -transverse / 2, axis == "x" ? -transverse / 2 : p, z, axis == "x" ? radial : transverse, axis == "x" ? transverse : radial, height, mat, "bond-wires", derived: true);
@@ -137,7 +115,7 @@ public static class QfnGenerator
     {
         if (!c.B("vias.enabled"))
             return;
-        var matrix = c.M("static-air")with
+        var matrix = c.M("static-air") with
         {
             Conductivity = new(0.32, 0.32, 0.32),
             Density = 1200,

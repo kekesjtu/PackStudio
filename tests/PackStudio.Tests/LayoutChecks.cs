@@ -238,6 +238,33 @@ static class LayoutChecks
                 document.Values["vias.omitted_cells"] = new JValue("invalid");
                 Assert(InputValidator.Validate(document, template, tests.Catalog.Materials).Any(i => i.ParameterPaths.Contains("vias.omitted_cells")), "invalid via list accepted");
             });
+        tests.Case("layout", "QFN equivalent rows cover the corresponding discrete lead and solder envelopes", () =>
+        {
+            var doc = tests.Create(tests.Catalog.Load("qfn"));
+            doc.Values["leads.count_x"] = 17;
+            doc.Values["leads.count_y"] = 9;
+            doc.Values["leads.pitch_y"] = 0.55;
+            doc.Values["leads.modeling"] = "discreteLeads";
+            var discrete = tests.Generate(doc);
+            doc.Values["leads.modeling"] = "orthotropicCuboid";
+            var equiv = tests.Generate(doc);
+            var rows = equiv.Blocks.Where(b => b.GroupId == "group-lead-frame" ||
+                b.GroupId == "group-solder" && b.Id != "center-solder-part-1").ToArray();
+            Assert(rows.Length == 12, "each side requires two lead levels and solder");
+            foreach (var row in rows)
+            {
+                string prefix = row.Id[..^"part-1".Length];
+                var pins = discrete.Blocks.Where(b => b.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                Assert(pins.Length == (prefix.Contains("left") || prefix.Contains("right") ? 9 : 17), "wrong transverse pin count");
+                Near(row.Origin.X, pins.Min(p => p.Origin.X), row.Id + " left");
+                Near(row.Origin.Y, pins.Min(p => p.Origin.Y), row.Id + " bottom");
+                Near(row.Origin.Z, pins.Min(p => p.Origin.Z), row.Id + " z");
+                Near(row.Maximum.X, pins.Max(p => p.Maximum.X), row.Id + " right");
+                Near(row.Maximum.Y, pins.Max(p => p.Maximum.Y), row.Id + " top");
+                Near(row.Maximum.Z, pins.Max(p => p.Maximum.Z), row.Id + " height");
+                Assert(equiv.Materials[row.MaterialId].ConductType == 2, "equivalent lead lost directional material");
+            }
+        });
         tests.Case("layout", "QFN vias form a full rectangular array", () =>
         {
             var document = tests.Create(tests.Catalog.Load("qfn"));
