@@ -13,26 +13,58 @@ public partial class MaterialWindow : Window
     readonly Workspace workspace;
     ProjectDocument Document => workspace.Document;
     Material? selected;
+    HashSet<string>? expandedBeforeSearch;
+    bool filtering;
     public event Action? MaterialApplied;
 
     public MaterialWindow(Workspace workspace)
     {
         this.workspace = workspace;
         InitializeComponent();
-        Filter.TextChanged += (_, _) => Populate();
+        Filter.TextChanged += (_, _) => ApplyFilter();
         Activated += (_, _) => UpdateDeletion();
         Populate();
     }
 
+    HashSet<string> ExpandedCategories() => MaterialTree.Items.Cast<TreeViewItem>()
+        .Where(item => item.IsExpanded).Select(item => (string)item.Tag).ToHashSet();
+
+    void ApplyFilter()
+    {
+        string query = Filter.Text.Trim();
+        bool searching = query.Length > 0;
+        if (searching) expandedBeforeSearch ??= ExpandedCategories();
+        filtering = true;
+        try
+        {
+            foreach (TreeViewItem category in MaterialTree.Items)
+            {
+                string key = (string)category.Tag;
+                bool showGroup = !searching || key.Contains(query, StringComparison.OrdinalIgnoreCase);
+                int count = 0;
+                foreach (TreeViewItem item in category.Items)
+                {
+                    bool match = showGroup || ((Material)item.Tag).Name.Contains(query, StringComparison.OrdinalIgnoreCase);
+                    item.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    if (match) count++;
+                }
+                category.Visibility = count > 0 || key == CustomMaterials.Category ? Visibility.Visible : Visibility.Collapsed;
+                if (searching) category.IsExpanded = count > 0;
+                else if (expandedBeforeSearch != null) category.IsExpanded = expandedBeforeSearch.Contains(key);
+                ((TreeRow)category.Header).SetCount(count.ToString());
+                System.Windows.Automation.AutomationProperties.SetName(category, $"{key} ({count})");
+            }
+            if (!searching) expandedBeforeSearch = null;
+        }
+        finally { filtering = false; }
+    }
+
     void Populate()
     {
-        var expanded = MaterialTree.Items.Cast<TreeViewItem>().Where(i => i.IsExpanded).Select(i => (string)i.Tag).ToHashSet();
+        var expanded = ExpandedCategories();
         MaterialTree.Items.Clear();
         HideEditor();
-        var items = MaterialSelection.Available(workspace.Catalog.Materials, Document)
-            .Where(m => m.Name.Contains(Filter.Text, StringComparison.OrdinalIgnoreCase) ||
-                        m.Category.Contains(Filter.Text, StringComparison.OrdinalIgnoreCase))
-            .ToLookup(m => m.Category);
+        var items = MaterialSelection.Available(workspace.Catalog.Materials, Document).ToLookup(m => m.Category);
         var categories = items.Select(g => g.Key).Where(c => c != CustomMaterials.Category).Order();
         foreach (string key in categories.Append(CustomMaterials.Category))
         {
@@ -42,7 +74,7 @@ public partial class MaterialWindow : Window
                 Header = new TreeRow(key, true, group.Count.ToString()),
                 Tag = key,
                 Style = (Style)FindResource("ExplorerTreeItem"),
-                IsExpanded = Filter.Text.Length > 0 || expanded.Contains(key)
+                IsExpanded = expanded.Contains(key)
             };
             foreach (var material in group)
             {
@@ -59,6 +91,7 @@ public partial class MaterialWindow : Window
             System.Windows.Automation.AutomationProperties.SetName(category, $"{key} ({group.Count})");
             MaterialTree.Items.Add(category);
         }
+        if (Filter.Text.Length > 0) ApplyFilter();
     }
 
     void TreeClick(object sender, MouseButtonEventArgs e)
@@ -98,6 +131,7 @@ public partial class MaterialWindow : Window
 
     void SelectionChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
+        if (filtering) return;
         if (e.NewValue is TreeViewItem { Tag: Material m }) Edit(m);
         else HideEditor();
     }
@@ -194,8 +228,7 @@ public partial class MaterialWindow : Window
                 Density = Number(Density), SpecificHeat = Number(SpecificHeat)
             };
             CustomMaterials.Save(Document, material);
-            if (Filter.Text.Length > 0) Filter.Clear();
-            else Populate();
+            Populate();
             SelectMaterial(material.Id);
             MaterialApplied?.Invoke();
         }

@@ -33,6 +33,19 @@ static class MaterialWindowChecks
             Check(!density.IsReadOnly && type.SelectedIndex == 1, "copy changed type");
             density.Text = "1";
             name.Text = "Test silicon";
+            var filter = Find<TextBox>("Filter");
+            var expanded = tree.Items.Cast<TreeViewItem>().Where(t => t.IsExpanded).ToArray();
+            filter.Text = "no such material 91042";
+            Check(tree.Items.Cast<TreeViewItem>().Where(t => !Equals(t.Tag, CustomMaterials.Category))
+                .All(t => t.Visibility == Visibility.Collapsed), "search left unrelated materials visible");
+            filter.Text = "Silicon";
+            Check(tree.Items.Cast<TreeViewItem>().SelectMany(t => t.Items.Cast<TreeViewItem>())
+                .Any(t => ((Material)t.Tag).Id == "silicon" && t.Visibility == Visibility.Visible), "matching material hidden");
+            filter.Clear();
+            Check(Find<StackPanel>("Editor").IsVisible && name.Text == "Test silicon" && density.Text == "1",
+                "filter discarded the unsaved material");
+            Check(tree.Items.Contains(folder) && tree.Items.Cast<TreeViewItem>().Where(t => t.IsExpanded).SequenceEqual(expanded),
+                "filter rebuilt the tree or changed expanded categories");
             Click("SaveButton");
             var custom = workspace.Document.CustomMaterials.Single();
             Check(custom.Id != "silicon" && custom.ConductType == 1 && custom.Density == 1 && !workspace.IsCurrent,
