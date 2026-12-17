@@ -9,6 +9,17 @@ namespace PackStudio.Desktop;
 
 public sealed partial class ModelPresenter
 {
+    static readonly MaterialGroup Selection = CreateSelection();
+
+    static MaterialGroup CreateSelection()
+    {
+        // 先绘制有明暗的蓝色表面，再补一层蓝光，避免单独自发光叠在浅色背景上发白。
+        var blue = new SolidColorBrush(Color.FromRgb(31, 79, 127));
+        var material = new MaterialGroup { Children = { new DiffuseMaterial(blue), new EmissiveMaterial(blue) } };
+        material.Freeze();
+        return material;
+    }
+
     readonly Workspace workspace;
     readonly TreeView ModelTree;
     readonly HelixViewport3D Viewport;
@@ -60,11 +71,12 @@ public sealed partial class ModelPresenter
         }
 
         BuildTree(scene);
+        var moldAccent = Fill(Color.FromArgb(65, 61, 158, 255));
         foreach (var mesh in scene.Meshes)
         {
             hasDenseBatches |= mesh.Dense;
             var block = mesh.Blocks[0];
-            var batch = new BlockBatch(mesh, MaterialFor(block), MaterialFor(block, selected: true));
+            var batch = new BlockBatch(mesh, MaterialFor(block), block.StructureType == "encapsulant" ? moldAccent : Selection);
             batches.Add(batch);
             Viewport.Children.Add(batch);
         }
@@ -162,17 +174,20 @@ public sealed partial class ModelPresenter
         foreach (var batch in batches) batch.SetMaterial(MaterialFor(batch.Representative));
     }
 
-    DiffuseMaterial MaterialFor(Block block, bool selected = false)
+    DiffuseMaterial MaterialFor(Block block)
     {
         Color color;
-        if (selected)
-            color = Color.FromRgb(61, 158, 255);
-        else if (!workspace.MaterialColors)
+        if (!workspace.MaterialColors)
             color = workspace.Palette.ForGroup(block.GroupId, workspace.Template.Info.Schematic.Ceramic);
         else if (!materialColors.TryGetValue(block.MaterialId, out color))
             materialColors[block.MaterialId] = color = MaterialPresentation.Swatch(workspace.Model!.Materials[block.MaterialId]);
         color.A = block.StructureType == "encapsulant" ? (byte)65 : (byte)240;
 
+        return Fill(color);
+    }
+
+    DiffuseMaterial Fill(Color color)
+    {
         if (!fills.TryGetValue(color, out var fill))
         {
             fill = new DiffuseMaterial(new SolidColorBrush(color));

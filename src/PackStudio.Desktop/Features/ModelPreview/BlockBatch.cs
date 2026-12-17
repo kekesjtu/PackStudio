@@ -1,7 +1,7 @@
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using HelixToolkit.Wpf;
-using PackStudio.Core;
+using Block = PackStudio.Core.Block;
 
 namespace PackStudio.Desktop;
 
@@ -23,7 +23,7 @@ internal sealed class BlockBatch : ModelVisual3D
     public int VisibleCount => (normal?.Blocks.Length ?? 0) + (selected?.Blocks.Length ?? 0);
     public bool Visible => VisibleCount > 0;
 
-    public BlockBatch(BlockMesh mesh, DiffuseMaterial material, DiffuseMaterial accent)
+    public BlockBatch(BlockMesh mesh, DiffuseMaterial material, Material accent)
     {
         full = normal = mesh;
         size = mesh.Blocks.Max(b => Math.Max(b.Size.X, b.Size.Y));

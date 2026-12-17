@@ -213,7 +213,7 @@ static class NewPackageChecks
         }
     }
 
-    internal static void Capture(Window window, string name)
+    internal static BitmapSource Capture(Window window, string name)
     {
         window.UpdateLayout();
         var content = (FrameworkElement)window.Content;
@@ -233,6 +233,7 @@ static class NewPackageChecks
         Directory.CreateDirectory(Program.OutputDirectory);
         using var output = File.Create(Path.Combine(Program.OutputDirectory, name));
         encoder.Save(output);
+        return bitmap;
     }
     static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {

@@ -36,9 +36,47 @@ static class ModelTreeChecks
 
     static string Id(TreeViewItem item) => ((ModelNode)item.Tag).Id;
 
+    static async Task CheckSolderHighlightAsync(MainWindow window, Workspace workspace)
+    {
+        workspace.Select("pbga_fc", "PBGAFC_49_6X6mm");
+        await workspace.GenerateAsync();
+        Require(workspace.CanExport, workspace.Status);
+        var tree = (TreeView)window.FindName("ModelTree");
+        var view = (HelixViewport3D)window.FindName("Viewport");
+        var previous = view.Camera;
+        view.Camera = new PerspectiveCamera(new(5, 17, 5), new(-5, -17, -4), new(0, 0, 1), 40);
+        view.ZoomExtents(0);
+        await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ContextIdle);
+
+        var solder = Items((TreeViewItem)tree.Items[0]).Single(item => item.Tag is ModelNode { Block.StructureType: "solder_ball" });
+        var block = ((ModelNode)solder.Tag).Block!;
+        var original = Surfaces(view).Select(surface => surface.Material).ToArray();
+        Click(solder);
+        Require(workspace.Selected.SetEquals([block.Id]), "tree selected a different block");
+        var image = NewPackageChecks.Capture(window, "model-solder-highlight.png");
+
+        // 检查受光面的实际显示颜色，避免材质的画刷是蓝色、渲染结果却发白。
+        var face = new Point3D(block.Origin.X + block.Size.X / 2, block.Origin.Y + block.Size.Y,
+            block.Origin.Z + block.Size.Z / 2);
+        var projected = view.Viewport.GetTotalTransform().Transform(face);
+        var content = (FrameworkElement)window.Content;
+        var point = view.Viewport.TranslatePoint(new Point(projected.X, projected.Y), content);
+        point.Offset(content.Margin.Left, content.Margin.Top);
+        var pixel = new byte[4];
+        image.CopyPixels(new Int32Rect((int)point.X, (int)point.Y, 1, 1), pixel, 4, 0);
+        Require(pixel[0] > pixel[2] + 60 && pixel[1] > pixel[2],
+            $"selected solder must render blue, got RGB({pixel[2]}, {pixel[1]}, {pixel[0]})");
+
+        Click(solder);
+        Require(Surfaces(view).Select(surface => surface.Material).SequenceEqual(original),
+            "deselecting the solder did not restore the original materials");
+        view.Camera = previous;
+    }
+
     public static async Task PreviewAsync(MainWindow window, Workspace workspace)
     {
         WorkspaceChecks.CheckMinimumSize(window, workspace);
+        await CheckSolderHighlightAsync(window, workspace);
         workspace.Select("chip_array");
         var hint = (TextBlock)window.FindName("ViewportHint");
         var scale = (Border)window.FindName("ViewportScaleOverlay");
