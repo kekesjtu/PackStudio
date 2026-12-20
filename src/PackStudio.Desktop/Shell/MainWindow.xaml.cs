@@ -22,7 +22,7 @@ public partial class MainWindow : Window
         this.ptaSessionId = ptaSessionId;
         InitializeComponent();
         PtaButton.Header = ptaSessionId.HasValue ? "传回\u00A0PTA" : "在\u00A0PTA\u00A0中打开";
-        PtaButton.ToolTip = ptaSessionId.HasValue ? "将当前模型作为独立工程传回发起会话的 PTA" : "在本机 PTA 中打开当前模型的独立工程";
+        PtaButton.ToolTip = ptaSessionId.HasValue ? "传回发起会话的 PTA，在 PTA 中首次保存时选择工程位置" : "在本机 PTA 中打开当前模型的独立工程";
         models = new(workspace, ModelTree, Viewport, Inspector);
         parameters = new(workspace, FieldsPanel);
         Diagnostics.Connect(workspace);

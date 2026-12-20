@@ -1,3 +1,4 @@
+using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 
@@ -10,41 +11,45 @@ public partial class MainWindow
     [RelayCommand(CanExecute = nameof(CanSendToPta))]
     async Task SendToPtaAsync()
     {
+        if (!CanSendToPta() || !CommitEdits()) return;
+
+        var document = workspace.Document;
+        string name = document.Name;
+        long revision = workspace.Revision;
+        if (!workspace.IsCurrent)
+            await workspace.GenerateAsync();
+        if (workspace.Revision != revision || !workspace.CanExport || workspace.Result is not { } result)
+            return;
+
+        bool IsSourceCurrent() => workspace.Document == document && workspace.Revision == revision
+            && workspace.Result == result && !workspace.IsBusy;
+
         string? exportedPath = null;
         try
         {
-            if (!CanSendToPta() || !CommitEdits()) return;
-
-            var document = workspace.Document;
-            long revision = workspace.Revision;
-            if (!workspace.IsCurrent)
-                await workspace.GenerateAsync();
-            if (workspace.Revision != revision || !workspace.CanExport || workspace.Result is not { } result)
-                return;
-
             string? executable = null;
             if (!ptaSessionId.HasValue)
             {
                 executable = FindOrSelectPta();
-                if (executable == null || workspace.Revision != revision)
+                if (executable == null || !IsSourceCurrent())
                     return;
             }
 
             workspace.Status = "正在导出 PTA 工程…";
-            exportedPath = await Task.Run(() => PtaHandoff.Export(result));
-            if (workspace.Revision != revision)
+            exportedPath = await Task.Run(() => PtaHandoff.Export(result, forSession: ptaSessionId.HasValue));
+            if (!IsSourceCurrent())
             {
-                if (workspace.Document == document && !workspace.IsBusy && !workspace.IsCurrent)
-                    workspace.Status = "导出期间方案有修改，请重新交接 PTA 工程。";
+                PtaHandoff.DiscardExport(exportedPath);
                 return;
             }
 
             if (ptaSessionId is { } session)
             {
-                workspace.Status = "等待 PTA 确认打开工程…";
+                workspace.Status = "等待 PTA 确认接收工程…";
                 await PtaSession.SendAsync(session, exportedPath);
-                if (workspace.Revision == revision && workspace.Result == result && !workspace.IsBusy)
-                    workspace.Status = "已传回 PTA 并打开工程：" + exportedPath;
+                PtaHandoff.DiscardExport(exportedPath);
+                if (IsSourceCurrent())
+                    workspace.Status = "PTA 已接收工程，请在 PTA 中另存为正式工程。";
             }
             else
             {
@@ -54,10 +59,24 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            ShowError(exportedPath == null
-                ? $"无法准备 PTA 工程。\n{ex.Message}"
-                : $"PTA 工程交接未完成。\n{ex.Message}\n\n已导出的工程：\n{exportedPath}");
+            string message = exportedPath == null
+                ? $"无法为方案「{name}」准备 PTA 工程。\n{ex.Message}"
+                : $"{ex.Message}\n\n方案「{name}」的工程文件保留在\n{exportedPath}";
+            if (IsSourceCurrent())
+                ShowError(message);
+            else
+            {
+                PtaNoticeTitle.Text = $"查看先前的 PTA 交接提示（{name}）";
+                PtaNotice.ToolTip = message;
+                PtaNotice.Visibility = Visibility.Visible;
+            }
         }
+    }
+
+    void PtaNotice_Click(object sender, RoutedEventArgs e)
+    {
+        PtaNotice.Visibility = Visibility.Collapsed;
+        MessageBox.Show(this, (string)PtaNotice.ToolTip, "PTA 交接", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     string? FindOrSelectPta()

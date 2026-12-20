@@ -31,7 +31,17 @@
 </fluent:RibbonGroupBox>
 </fluent:RibbonTabItem>
 </fluent:Ribbon>
-<StatusBar x:Name="OperationStatusBar" DockPanel.Dock="Bottom" Background="#E8EDF2"><StatusBarItem><TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis"/></StatusBarItem></StatusBar>
+<StatusBar x:Name="OperationStatusBar" DockPanel.Dock="Bottom" Background="#E8EDF2">
+  <StatusBarItem HorizontalContentAlignment="Stretch">
+    <DockPanel>
+      <Button x:Name="PtaNotice" DockPanel.Dock="Right" Visibility="Collapsed" Click="PtaNotice_Click"
+              Background="Transparent" BorderThickness="0" Padding="4,0" Foreground="#895000">
+        <TextBlock x:Name="PtaNoticeTitle" MaxWidth="300" TextTrimming="CharacterEllipsis" TextDecorations="Underline"/>
+      </Button>
+      <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+  </StatusBarItem>
+</StatusBar>
 <Grid x:Name="WorkspaceGrid">
   <Grid.ColumnDefinitions>
     <ColumnDefinition Width="425" MinWidth="350"/><ColumnDefinition Width="6"/>

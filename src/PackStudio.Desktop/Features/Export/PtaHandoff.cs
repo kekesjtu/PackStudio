@@ -32,14 +32,26 @@ internal static class PtaHandoff
         File.WriteAllText(ExecutableSetting, path);
     }
 
-    public static string Export(GenerationResult result)
+    public static string Export(GenerationResult result, bool forSession)
     {
-        string directory = Path.Combine(DataDirectory, "Projects");
+        string directory = Path.Combine(DataDirectory, forSession ? "Transfers" : "Projects");
         Directory.CreateDirectory(directory);
         string fileName = FormattableString.Invariant($"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.pta.xml");
         string path = Path.Combine(directory, fileName);
         PtaProjectExporter.Save(result, path);
         return path;
+    }
+
+    public static void DiscardExport(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            NLog.LogManager.GetCurrentClassLogger().Warn(ex, $"无法清理 PTA 交接文件 {path}");
+        }
     }
 
     public static void Open(string executable, string projectPath)
