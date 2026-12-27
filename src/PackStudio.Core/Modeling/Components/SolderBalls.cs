@@ -29,6 +29,10 @@ public static class SolderBalls
     internal static double BlockSide(double diameter) => Math.Sqrt(Math.PI) * diameter / 2;
     internal static double Position(int index, int count, double pitch) => (index - (count - 1) / 2.0) * pitch;
 
+    // 去除矩阵以俯视图左上角为 (0, 0)，模型以阵列中心为原点，+Y 向上。
+    internal static (double X, double Y) MatrixCenter(int row, int column, int rows, int columns, double pitch) =>
+        (Position(column, columns, pitch), Position(rows - 1 - row, rows, pitch));
+
     internal static IEnumerable<(string Id, double X, double Y, string? Label)> MainPositions(JObject values)
     {
         if (values["bga.ball_map_enabled"].Flag())

@@ -28,8 +28,11 @@ public static class Vias
     {
         for (int row = 0; row < rows; row++)
             for (int column = 0; column < columns; column++)
-                if (!omitted.Contains((row, column)))
-                    yield return (row, column, SolderBalls.Position(column, columns, pitch), -SolderBalls.Position(row, rows, pitch));
+            {
+                if (omitted.Contains((row, column))) continue;
+                var center = SolderBalls.MatrixCenter(row, column, rows, columns, pitch);
+                yield return (row, column, center.X, center.Y);
+            }
     }
 
     internal static Footprint ArrayFootprint(int rows, int columns, double pitch, double side)
@@ -53,10 +56,11 @@ public static class Vias
         if (mode is "discrete" or "discreteCuboids")
         {
             c.Derived(via);
+            c.Blocks.EnsureCapacity(c.Blocks.Count + nr * nc - omitted.Count);
             string prefix = fc ? "core-via" : "thermal-via";
             double side = SolderBalls.BlockSide(diameter);
             foreach (var p in DiscretePositions(nr, nc, pitch, omitted))
-                c.Center($"{prefix}-r{p.Row + 1}-c{p.Column + 1}", "via", side, side, height, z, id, "vias", derived: true, cx: p.X, cy: p.Y);
+                c.Center($"{prefix}-r{p.Row + 1}-c{p.Column + 1}", "via", side, side, height, z, id, "group-vias", derived: true, cx: p.X, cy: p.Y);
             return;
         }
 

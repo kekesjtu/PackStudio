@@ -6,6 +6,38 @@ static class LayoutChecks
 {
     public static void Run(TestSuite tests)
     {
+        tests.Case("layout", "PACK retained positions use the top left origin and row-major complement", () =>
+        {
+            var doc = tests.CreateForGeneration(tests.Catalog.Load("chip_array"));
+            var v = doc.Values;
+            v["bga.rows"] = v["bga.columns"] = 5;
+            v["bga.pitch"] = 0.8;
+            v["bga.explicit_removal_enabled"] = true;
+            v["bga.center_solder_enabled"] = v["bga.ball_map_enabled"] = false;
+            var omitted = PackBallList.Parse("0x0:1x0:4x1:2x3:0x4\r\n", 5, 5);
+            v["bga.omitted_cells"] = omitted;
+            Assert(omitted.Count == 20 && omitted[0]["row"]!.Value<int>() == 0 && omitted[0]["column"]!.Value<int>() == 2,
+                "the first omitted cell should be the third position of the first row");
+            var model = tests.Generate(doc);
+            var centers = model.Blocks.Where(b => b.StructureType == "solder_ball").Select(b =>
+                (Math.Round(b.Origin.X + b.Size.X / 2, 8), Math.Round(b.Origin.Y + b.Size.Y / 2, 8))).ToHashSet();
+            Assert(model.Metadata.SolderBallCount == 5 && centers.SetEquals([(-1.6, 1.6), (-0.8, 1.6), (1.6, 0.8), (0, -0.8), (-1.6, -1.6)]),
+                "retained balls do not match native FloXML centers");
+            Assert(PackBallList.Parse("0x1:1x0:3x2", 3, 4).Count == 9 && PackBallList.Parse("0x0:1x0", 1, 2).Count == 0,
+                "non-square or fully retained array");
+        });
+        tests.Case("layout", "PACK position lists reject malformed, repeated and out-of-bounds entries", () =>
+        {
+            foreach (var (value, error) in new[] { ("", "为空"), ("0x0:00x0", "重复"), ("4x0", "越界"), ("1x3", "越界"),
+                         ("0x0\n1x0", "单行"), ("1,0,1", "格式"), ("0X0", "格式"), ("1x-1", "格式"), ("0x0:", "格式"),
+                         ("balls|0x1", "格式"), ("0x0::1x0", "格式"), ("0x0 1x0", "格式"), ("010", "格式") })
+            {
+                try { PackBallList.Parse(value, 3, 4); }
+                catch (FormatException ex) when (ex.Message.Contains(error)) { continue; }
+                throw new Exception("incorrectly accepted list " + value);
+            }
+        });
+
         foreach (string family in new[] { "chip_array", "cbga_fc", "pbga_fc", "pbga_wb" })
         {
             tests.Case("layout", family + " explicit removals and central balls", () =>
@@ -253,6 +285,10 @@ static class LayoutChecks
                 document.Values["vias.modeling"] = family == "pbga_wb" ? "discreteCuboids" : "discrete";
                 var retained = tests.Generate(document).Blocks.Where(b => b.GroupId == "group-vias").ToList();
                 Assert(retained.Count == 24 && retained.All(b => !b.Id.Contains("-r1-c1-")), "selected via was not removed from generated geometry");
+                var centers = retained.Select(b => (Math.Round(b.Origin.X + b.Size.X / 2, 8),
+                    Math.Round(b.Origin.Y + b.Size.Y / 2, 8))).ToHashSet();
+                Assert(!centers.Contains((-1, 1)) && centers.Contains((-1, -1)) && centers.Contains((1, 1)),
+                    "the first via cell must be at negative X and positive Y");
                 document.Values["vias.removal_enabled"] = false;
                 Assert(tests.Generate(document).Blocks.Count(b => b.GroupId == "group-vias") == 25, "disabled via removal changed geometry");
                 document.Values["vias.removal_enabled"] = true;
