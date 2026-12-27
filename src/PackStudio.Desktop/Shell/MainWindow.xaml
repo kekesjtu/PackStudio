@@ -185,7 +185,7 @@
                   <GridSplitter ShowsPreview="False" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Grid.Row="2" Height="6" HorizontalAlignment="Stretch"/>
                   <DockPanel Grid.Row="3" Margin="12,9,4,0">
                     <TextBlock x:Name="SectionTitle" DockPanel.Dock="Top" FontWeight="SemiBold" Foreground="{StaticResource TextInk}" FontSize="14" Margin="0,0,0,10"/>
-                    <ScrollViewer x:Name="FieldScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="FieldsPanel" Margin="0,0,7,0"/></ScrollViewer>
+                    <ScrollViewer x:Name="FieldScroller" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="FieldsPanel" Margin="0,0,7,0"/></ScrollViewer>
                   </DockPanel>
                 </Grid>
               </layout:LayoutAnchorable>

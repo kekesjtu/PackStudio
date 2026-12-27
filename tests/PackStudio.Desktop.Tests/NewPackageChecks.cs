@@ -42,6 +42,7 @@ static class NewPackageChecks
             await OpenCustomize(dialog);
             if (Control<FrameworkElement>(dialog, "CustomizePage").Visibility != Visibility.Visible)
                 throw new Exception("customization page did not open");
+            FieldLayoutChecks.CheckSwitchPositions(dialog, Control<StackPanel>(dialog, "CreationOptions"), family, "creation");
             if (family is "pbga_fc" or "cbga_fc" or "pbga_wb") CheckSlugCreation(dialog, family);
             var name = Control<TextBox>(dialog, "DesignNameBox");
             name.Text = " ";

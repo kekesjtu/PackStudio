@@ -134,6 +134,10 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="HasContent" Value="False"><Setter TargetName="Label" Property="Margin" Value="0"/></Trigger>
+            <Trigger Property="HasContent" Value="True">
+              <Setter TargetName="Surface" Property="Background" Value="{x:Null}"/>
+              <Setter TargetName="Label" Property="IsHitTestVisible" Value="False"/>
+            </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Glyph" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
             </Trigger>

@@ -12,6 +12,7 @@ static class FieldLayoutChecks
     static int hinted;
     static int matrices;
     static int checkboxes;
+    static int switches;
     // 数值输入框（含整数上下调节按钮）与下拉框高度一致，避免同列控件参差不齐。
     public static void Run(MainWindow window, ListBox steps, StackPanel fields, Workspace workspace)
     {
@@ -23,6 +24,7 @@ static class FieldLayoutChecks
             window.UpdateLayout();
             CheckRows(fields, family + "/" + step.Key);
             CheckBoxes(fields);
+            CheckSwitchPositions(window, fields, family, step.Key);
             CheckMatrices(window, fields, workspace);
             if (family == "pbga_fc" && step.Key is "central_solder_balls" or "solder_removal")
                 NewPackageChecks.Capture(window, "field-layout-" + step.Key + ".png");
@@ -80,7 +82,7 @@ static class FieldLayoutChecks
             throw new Exception("没有任何字段显示定义中的取值范围");
         if (matrices == 0 || checkboxes == 0)
             throw new Exception("没有覆盖矩阵头部或正方形勾选框");
-        Console.WriteLine("PASS field spacing, square checkboxes and matrix expansion with discrete switching");
+        Console.WriteLine($"PASS field spacing, square checkboxes, {switches} stable switches and matrix expansion with discrete switching");
     }
 
     static void CheckRows(StackPanel fields, string context)
@@ -117,9 +119,97 @@ static class FieldLayoutChecks
                 (mixed.Visibility == Visibility.Visible) != (box.IsChecked == null))
                 throw new Exception("勾选框标记与当前状态不符");
             if (box.FocusVisualStyle == null) throw new Exception("勾选框缺少键盘焦点提示");
+            if (box.HasContent && box.IsEnabled)
+            {
+                var label = (FrameworkElement)box.Template.FindName("Label", box);
+                Point Center(FrameworkElement part) => part.TranslatePoint(new Point(part.ActualWidth / 2, part.ActualHeight / 2), box);
+                if (box.InputHitTest(Center(glyph)) == null || box.InputHitTest(Center(label)) != null ||
+                    box.InputHitTest(new Point(box.ActualWidth - 1, box.ActualHeight / 2)) != null ||
+                    box.InputHitTest(new Point(Center(glyph).X, 1)) != null)
+                    throw new Exception("参数行应仅允许点击小方框切换勾选：" + box.Content);
+                if (!box.Focusable || !box.IsTabStop) throw new Exception("勾选框无法使用键盘聚焦：" + box.Content);
+            }
             checkboxes++;
         }
         return boxes;
+    }
+
+    internal static void CheckSwitchPositions(Window window, StackPanel fields, string family, string step)
+    {
+        window.UpdateLayout();
+        var rows = fields.Children.OfType<Grid>().Where(g => g.DataContext is ParameterField).ToArray();
+        var parents = new HashSet<string>();
+        for (int i = 0; i < rows.Length; i++)
+        {
+            var field = (ParameterField)rows[i].DataContext;
+            if (field.Definition["visible_when"] is not JObject visible) continue;
+            foreach (var rule in visible.Properties())
+            {
+                if (rows.Skip(i + 1).Any(r => ((ParameterField)r.DataContext).Key == rule.Name))
+                    throw new Exception($"{family}/{step} 的 {rule.Name} 位于它控制的 {field.Key} 下方");
+                parents.Add(rule.Name);
+            }
+        }
+        // 切换每一种取值时，检查由它展开的下级开关。相同控件只需验证一次。
+        var controllers = rows.Where(row => parents.Contains(((ParameterField)row.DataContext).Key)).ToArray();
+        foreach (var row in controllers) Check(row);
+
+        void Check(Grid row)
+        {
+            var field = (ParameterField)row.DataContext;
+            if (!row.IsVisible || !row.IsEnabled || !parents.Remove(field.Key)) return;
+            var control = Descendants<Control>(row).First(c => c is CheckBox or ComboBox);
+            var previous = field.Value!.DeepClone();
+            var point = control.TranslatePoint(new Point(), window);
+            double width = control.ActualWidth;
+            void VerifyPosition()
+            {
+                window.UpdateLayout();
+                var moved = control.TranslatePoint(new Point(), window);
+                if (!control.IsVisible || (point - moved).Length > 0.5 || Math.Abs(width - control.ActualWidth) > 0.5)
+                    throw new Exception($"{family}/{step}/{field.Key} 从 {point} 跳到 {moved}，宽度 {width:F1} → {control.ActualWidth:F1}");
+                if (step == "slug" && family == "pbga_wb" && field.Key == "slug.enabled")
+                    NewPackageChecks.Capture(window, field.BooleanValue ? "wirebond-slug-on.png" : "wirebond-slug-off.png");
+            }
+            if (control is CheckBox box)
+            {
+                box.IsChecked = !box.IsChecked;
+                VerifyPosition();
+                foreach (var child in controllers) Check(child);
+            }
+            else if (control is ComboBox combo)
+            {
+                int original = combo.SelectedIndex;
+                for (int index = 0; index < combo.Items.Count; index++)
+                {
+                    if (index == original) continue;
+                    combo.SelectedIndex = index;
+                    VerifyPosition();
+                    foreach (var child in controllers) Check(child);
+                }
+            }
+            if (family == "pbga_wb" && field.Key == "slug.adhesive_enabled")
+            {
+                var scroller = (ScrollViewer)window.FindName("FieldScroller");
+                scroller.ScrollToBottom();
+                window.UpdateLayout();
+                point = control.TranslatePoint(new Point(), window);
+                if (scroller.VerticalOffset <= 0 || control.TranslatePoint(new Point(), scroller).Y < 0)
+                    throw new Exception("应在已滚动的参数区内检查支脚粘接层开关");
+                field.Set(previous);
+                VerifyPosition();
+                scroller.ScrollToTop();
+                window.UpdateLayout();
+                if (scroller.VerticalOffset != 0 || scroller.ExtentHeight > fields.Children.OfType<UIElement>().Sum(row => row.DesiredSize.Height) + 1)
+                    throw new Exception("向上滚动后仍有额外的空白区域");
+            }
+            else
+            {
+                field.Set(previous);
+                VerifyPosition();
+            }
+            switches++;
+        }
     }
 
     static void CheckMatrices(Window window, StackPanel fields, Workspace workspace)

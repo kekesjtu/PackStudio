@@ -213,6 +213,22 @@
       }
     },
     {
+      "key": "vias.filled",
+      "type": "checkbox",
+      "label": "填充通孔",
+      "step": "thermal_vias",
+      "visible_when": {
+        "vias.enabled": true
+      },
+      "active_when": {
+        "all": [
+          {
+            "vias.enabled": true
+          }
+        ]
+      }
+    },
+    {
       "key": "vias.plating",
       "unit": "mm",
       "type": "number",
@@ -420,22 +436,6 @@
       "type": "checkbox",
       "label": "包含键合线",
       "step": "modeling"
-    },
-    {
-      "key": "vias.filled",
-      "type": "checkbox",
-      "label": "填充通孔",
-      "step": "thermal_vias",
-      "visible_when": {
-        "vias.enabled": true
-      },
-      "active_when": {
-        "all": [
-          {
-            "vias.enabled": true
-          }
-        ]
-      }
     },
     {
       "key": "vias.modeling",

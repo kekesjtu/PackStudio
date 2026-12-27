@@ -82,25 +82,6 @@
       "maximum": 1000
     },
     {
-      "key": "bumps.total",
-      "type": "integer",
-      "step": "flip_chip_bumps",
-      "label": "凸点总数",
-      "visible_when": {
-        "bumps.array_type": "non_regular"
-      },
-      "des_symbol": "MNC4",
-      "minimum": 1,
-      "maximum": 10000,
-      "active_when": {
-        "all": [
-          {
-            "bumps.array_type": "non_regular"
-          }
-        ]
-      }
-    },
-    {
       "key": "bumps.diameter",
       "unit": "mm",
       "type": "number",
@@ -561,6 +542,25 @@
       "type": "combobox",
       "label": "凸点阵列类型",
       "step": "flip_chip_bumps"
+    },
+    {
+      "key": "bumps.total",
+      "type": "integer",
+      "step": "flip_chip_bumps",
+      "label": "凸点总数",
+      "visible_when": {
+        "bumps.array_type": "non_regular"
+      },
+      "des_symbol": "MNC4",
+      "minimum": 1,
+      "maximum": 10000,
+      "active_when": {
+        "all": [
+          {
+            "bumps.array_type": "non_regular"
+          }
+        ]
+      }
     },
     {
       "key": "bumps.columns",

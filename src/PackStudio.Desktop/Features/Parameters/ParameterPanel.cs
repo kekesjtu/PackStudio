@@ -95,6 +95,8 @@ public sealed partial class ParameterPanel
                 AddRow(field, FieldView.Create(field));
         }
         foreach (var field in fields.Where(Footer)) FieldsPanel.Children.Add(FieldView.Create(field));
+        if (fields.Concat(materials).Any(f => f.Definition["visible_when"] != null))
+            FieldLayout.ReserveLabelWidth(FieldsPanel);
         var empty = new TextBlock { Text = "当前封装配置未启用此组件。", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SlateGray, Margin = new(0, 8, 0, 14) };
         var visibility = new MultiBinding { Converter = new EmptySectionVisibility() };
         foreach (var field in fields.Concat(materials)) visibility.Bindings.Add(new Binding(nameof(ParameterField.Visible)) { Source = field });

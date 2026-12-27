@@ -26,6 +26,7 @@ public partial class MainWindow : Window
         PtaButton.ToolTip = ptaSessionId.HasValue ? "传回发起会话的 PTA，在 PTA 中首次保存时选择工程位置" : "在本机 PTA 中打开当前模型的独立工程";
         models = new(workspace, ModelTree, Viewport, Inspector);
         parameters = new(workspace, FieldsPanel);
+        FieldScroller.ScrollChanged += FieldLayout.KeepScrollPosition;
         Diagnostics.Connect(workspace);
         workspace.IssueLocated += issue =>
         {

@@ -23,6 +23,7 @@ public partial class NewPackageWindow : Window
         this.catalog = catalog;
         Palette = palette ?? Palettes.Default;
         InitializeComponent();
+        CustomizePage.ScrollChanged += FieldLayout.KeepScrollPosition;
         DesignNameBox.TextChanged += (_, _) => { if (Draft != null) Draft.Name = DesignNameBox.Text; };
         Closed += (_, _) => closed = true;
         var choices = new ListCollectionView(catalog.Families.ToList());
@@ -69,6 +70,7 @@ public partial class NewPackageWindow : Window
 
     void InitializeTemplate(PackageDefinition loaded)
     {
+        CustomizePage.ScrollToTop();
         template = loaded;
         SelectedTemplate.DataContext = template.Info;
         syncing = true;
@@ -119,6 +121,7 @@ public partial class NewPackageWindow : Window
         CreationOptions.Children.Clear();
         foreach (var field in creationForm.Fields)
             CreationOptions.Children.Add(FieldView.Create(field, CheckBoxPlacement.EditorColumn));
+        FieldLayout.ReserveLabelWidth(CreationOptions);
     }
 
     async void Next_Click(object sender, RoutedEventArgs e)
