@@ -13,9 +13,9 @@ public static class Palettes
         Bump: Rgb(0x9477FF), Wire: Rgb(0xD600C7), Cover: Rgb(0x00B8D9), Accent: Rgb(0x0057D9));
 
     public static Palette Soft { get; } = new("soft", "柔和",
-        Die: Rgb(0xE88098), Substrate: Rgb(0x8CC9A8), Ceramic: Rgb(0x7FBFA0), SolderMask: Rgb(0x5E9B7C),
+        Die: Rgb(0xE88098), Substrate: Rgb(0x8CC9A8), Ceramic: Rgb(0x97C8C5), SolderMask: Rgb(0x528674),
         Metal: Rgb(0xE7BB74), Mold: Rgb(0x93BAE3), Solder: Rgb(0x9C93DE), Attach: Rgb(0xAC8A6C),
-        Bump: Rgb(0xBCAEE7), Wire: Rgb(0xD494CE), Cover: Rgb(0x8DC4D2), Accent: Rgb(0x5F86C0));
+        Bump: Rgb(0xBCAEE7), Wire: Rgb(0x9D4681), Cover: Rgb(0x66ACBD), Accent: Rgb(0x4076B6));
 
     public static Palette Morandi { get; } = new("morandi", "莫兰迪",
         Die: Rgb(0xAC5264), Substrate: Rgb(0x77966B), Ceramic: Rgb(0xA6B584), SolderMask: Rgb(0x36574B),

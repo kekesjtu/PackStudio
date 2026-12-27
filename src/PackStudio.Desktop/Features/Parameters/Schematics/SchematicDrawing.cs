@@ -18,7 +18,8 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
     const double BoardRight = BoardLeft + BoardWidth, BoardBottom = BoardTop + BoardHeight;
     const double PlanLeadSpacing = 30, PlanLeadInner = 20, PlanLeadOuter = 20;
     const double FlipBumpRadius = 7.5;
-    const double LabelSize = 14.5;
+    const double LabelSize = 15;
+    internal const double MarginX = 20, DrawingOffsetY = -72;
     static readonly Brush Ink = Brushes.Black, Outline = Brush(Color.FromRgb(38, 51, 64));
     static readonly Brush Muted = Brush(Color.FromRgb(73, 92, 111)), Symbol = Brush(Color.FromRgb(17, 65, 98));
     static readonly Brush Guide = Brush(Color.FromRgb(103, 119, 133)), Rule = Brush(Color.FromRgb(208, 219, 227));
@@ -32,6 +33,11 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
     readonly Brush Cover = Brush(palette.Cover), Accent = Brush(palette.Accent);
     DrawingContext dc = null!;
     readonly HashSet<Brush> componentBrushes = [];
+    readonly Dictionary<string, string> dimensions = [];
+    internal readonly List<(string Key, Rect Bounds)> Targets = [];
+    readonly Dictionary<string, JToken> stepFields = template.DisplayFields
+        .Where(f => f["step"].Text() == step && !f["creation_only"].Flag())
+        .ToDictionary(f => f["key"].Text());
     SchematicProfile Profile => template.Info.Schematic;
     bool Bga => Profile.Bga;
     bool Flip => Profile.Flip;
@@ -69,14 +75,15 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
     internal CoverState Top { get; } = CoverState.Read(document);
     internal bool HasLocalPackageScene => BumpedDie || ThermalLand || SpreaderSection || QfnBottomView;
     string CoverType => Top.Type;
-    JToken? Field(string key) => template.DisplayFields.FirstOrDefault(f =>
-        f["key"].Text() == key && f["step"].Text() == step && !f["creation_only"].Flag());
+    JToken? Field(string key) => stepFields.GetValueOrDefault(key);
 
     string? Dimension(string key, string? name = null)
     {
         if (Field(key) is not { } field) return null;
         string symbol = TemplateSymbols.Resolve(field, document.Values);
-        return (name ?? field["label"].Text()) + (symbol.Length == 0 ? "" : "  " + symbol);
+        string label = (name ?? field["label"].Text()) + (symbol.Length == 0 ? "" : "  " + symbol);
+        dimensions[label] = key;
+        return label;
     }
 
     internal DrawingGroup CreatePackageScene()
@@ -100,7 +107,7 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
         var group = new DrawingGroup();
         using (dc = group.Open())
         {
-            dc.PushTransform(new TranslateTransform(20, diagram == "modeling" ? 0 : -72));
+            dc.PushTransform(new TranslateTransform(MarginX, diagram == "modeling" ? 0 : DrawingOffsetY));
             if (diagram == "modeling") ModelingComparison(activeModelingKey);
             else PackageViews(diagram, scene);
             dc.Pop();
@@ -155,16 +162,24 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
 
     void ViewCaption(string label, double y, double x = 0)
     {
-        Text(label, x, y, 13, Muted, bold: true);
-        Line(x, y + 22, x + 52, y + 22, Rule, 1.5);
+        dc.DrawLine(new Pen(Accent, 4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round },
+            new(x + 2, y + 4), new(x + 2, y + 17));
+        Text(label, x + 11, y, 14.5, Muted, bold: true);
     }
 
     void Text(string text, double x, double y, double size = LabelSize, Brush? color = null,
         TextAlignment align = TextAlignment.Left, bool bold = false)
     {
         var formatted = FormatText(text, size, color ?? Outline, bold);
-        dc.DrawText(formatted, new(x - (align == TextAlignment.Center ? formatted.Width / 2 :
+        DrawLabel(text, formatted, new(x - (align == TextAlignment.Center ? formatted.Width / 2 :
             align == TextAlignment.Right ? formatted.Width : 0), y));
+    }
+
+    void DrawLabel(string label, FormattedText text, Point at)
+    {
+        dc.DrawText(text, at);
+        if (dimensions.TryGetValue(label, out string? key))
+            Targets.Add((key, new Rect(at.X + MarginX - 4, at.Y + DrawingOffsetY - 1, text.Width + 8, text.Height + 2)));
     }
     static FormattedText FormatText(string text, double size, Brush color, bool bold = false)
     {
@@ -228,12 +243,12 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
         if (text.Width > room)
             text = FormatText(label, Math.Max(12.5, (LabelSize - 0.2) * room / text.Width), Outline);
         double mid = (y1 + y2) / 2;
-        dc.DrawText(text, new(left ? x - 11 - text.Width : x + 11, mid - text.Height / 2 + labelOffsetY));
+        DrawLabel(label, text, new(left ? x - 11 - text.Width : x + 11, mid - text.Height / 2 + labelOffsetY));
     }
     void Callout(string label, double x, double y, double targetX, double targetY, bool arrow = false)
     {
         var text = FormatText(label, LabelSize, Outline);
-        dc.DrawText(text, new(x, y));
+        DrawLabel(label, text, new(x, y));
         const double gap = 6;
         double right = x + text.Width, bottom = y + text.Height;
         bool side = targetY >= y - 12 && targetY <= bottom + 12 && (targetX < x || targetX > right);
@@ -250,14 +265,16 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
 
     void DetailLink(double x, double y, double radius, double detailX, double detailY, string label)
     {
-        Ellipse(null, x, y, radius, radius);
-        var pen = new Pen(Muted, 1) { DashStyle = DashStyles.Dash };
+        var detail = new Pen(Accent, 1.8);
+        dc.DrawEllipse(null, new Pen(Brushes.White, 3), new(x, y), radius, radius);
+        dc.DrawEllipse(null, detail, new(x, y), radius, radius);
+        var pen = new Pen(Accent, 1.35) { DashStyle = DashStyles.Dash };
         // Turn below the ball row, never through it.
         double elbowY = Math.Max(304, (y + radius + detailY) / 2);
         dc.DrawLine(pen, new(x, y + radius), new(x, elbowY));
         dc.DrawLine(pen, new(x, elbowY), new(detailX, elbowY));
         dc.DrawLine(pen, new(detailX, elbowY), new(detailX, detailY));
-        Text(label, detailX, detailY + 7, 14, Muted, TextAlignment.Center, bold: true);
+        Text(label, detailX, detailY + 7, 14, Symbol, TextAlignment.Center, bold: true);
     }
     void DimensionText(string key, double x, double y, TextAlignment align = TextAlignment.Left)
     {
@@ -286,12 +303,12 @@ internal sealed partial class SchematicDrawing(PackageDefinition template, Proje
     void Legend(params (Brush Color, string Label)[] entries)
     {
         entries = entries.Where(entry => componentBrushes.Contains(entry.Color)).ToArray();
-        const double swatchWidth = 15, labelGap = 7, itemGap = 25;
-        var labels = entries.Select(e => FormatText(e.Label, 13.5, Muted)).ToArray();
+        const double swatchWidth = 15, labelGap = 7, itemGap = 22;
+        var labels = entries.Select(e => FormatText(e.Label, 14, Muted)).ToArray();
         double RowWidth(IEnumerable<FormattedText> row) =>
             row.Sum(label => swatchWidth + labelGap + label.Width + itemGap) - itemGap;
         int columns = RowWidth(labels) <= 655 ? entries.Length : (entries.Length + 1) / 2;
-        Line(15, 644, 685, 644, Rule);
+        Line(0, 644, 700, 644, Rule);
         for (int start = 0; start < entries.Length; start += columns)
         {
             var row = labels.Skip(start).Take(columns).ToArray();

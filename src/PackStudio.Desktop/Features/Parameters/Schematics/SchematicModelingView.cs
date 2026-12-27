@@ -11,8 +11,8 @@ internal sealed partial class SchematicDrawing
 
     void ModelingComparison(string? activeKey)
     {
-        var fields = template.DisplayFields.Where(f => f["step"].Text() == step && !f["creation_only"].Flag() &&
-            f["placement"].Text() != "footer" && JsonData.Matches(f["visible_when"] as JObject, document.Values)).ToArray();
+        var fields = stepFields.Values.Where(f => f["placement"].Text() != "footer" &&
+            JsonData.Matches(f["visible_when"] as JObject, document.Values)).ToArray();
         if (fields.Length == 0)
         {
             Text("当前未启用凸点", 350, 286, 17, Outline, TextAlignment.Center, bold: true);
@@ -22,12 +22,14 @@ internal sealed partial class SchematicDrawing
 
         double height = Math.Min(260, 558.0 / fields.Length);
         double top = (Height - height * fields.Length + 36) / 2;
-        ViewCaption("实际结构", top - 39);
-        ViewCaption("热模型", top - 39, 366);
+        Text("实际结构", 160, top - 39, 16, Symbol, TextAlignment.Center, bold: true);
+        Text("热模型", 540, top - 39, 16, Symbol, TextAlignment.Center, bold: true);
+        Line(0, top - 5, 700, top - 5, Rule, 1.5);
         for (int i = 0; i < fields.Length; i++)
         {
             var field = fields[i];
             double y = top + i * height;
+            Targets.Add((field["key"].Text(), new Rect(MarginX, y, 700, height)));
             if (i > 0) Line(0, y, 700, y, Rule);
             if (field["key"].Text() == activeKey)
             {
@@ -54,9 +56,8 @@ internal sealed partial class SchematicDrawing
         }
         Draw(left, false);
         Text(row.Component, left, caption + 10, 16, Outline, TextAlignment.Center, bold: true);
-        Line(328, y, 372, y, Muted, 1.5);
-        Line(364, y - 5, 372, y, Muted, 1.5);
-        Line(364, y + 5, 372, y, Muted, 1.5);
+        Line(330, y, 370, y, Accent, 2);
+        Arrow(370, y, -1, 0, Accent, 10);
         if (row.Mode.Length == 0)
         {
             Text("请填写有效的建模参数", right, y - 10, 15, Muted, TextAlignment.Center);

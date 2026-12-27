@@ -207,7 +207,8 @@ internal sealed partial class SchematicDrawing
             return;
         }
         DimV(215, 230, 415, 555, "bumps.height");
-        DimH(292.5, 307.5, 222.5, 313, "bumps.diameter");
+        // 第三个凸点的两条延长线从下方焊球之间穿过。
+        DimH(330 - FlipBumpRadius, 330 + FlipBumpRadius, 222.5, 313, "bumps.diameter");
         Line(300, PlanCenterY + 25, 300, PlanBottom + 20);
         Line(400, PlanCenterY + 25, 400, PlanBottom + 20);
         BracketH(300, 400, PlanBottom + 15, "bumps.columns");

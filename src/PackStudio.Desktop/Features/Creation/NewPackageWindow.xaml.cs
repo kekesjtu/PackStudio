@@ -17,9 +17,11 @@ public partial class NewPackageWindow : Window
     ParameterForm creationForm = null!;
     public ProjectDocument? CreatedDocument { get; private set; }
 
-    public NewPackageWindow(RuntimeDataCatalog catalog, string? initialFamily = null)
+    public Palette Palette { get; }
+    public NewPackageWindow(RuntimeDataCatalog catalog, string? initialFamily = null, Palette? palette = null)
     {
         this.catalog = catalog;
+        Palette = palette ?? Palettes.Default;
         InitializeComponent();
         DesignNameBox.TextChanged += (_, _) => { if (Draft != null) Draft.Name = DesignNameBox.Text; };
         Closed += (_, _) => closed = true;
@@ -60,7 +62,7 @@ public partial class NewPackageWindow : Window
             if (!closed)
             {
                 NextButton.IsEnabled = TemplateList.IsEnabled = true;
-                NextButton.Content = "下一步 >";
+                NextButton.Content = "下一步";
             }
         }
     }
@@ -68,6 +70,7 @@ public partial class NewPackageWindow : Window
     void InitializeTemplate(PackageDefinition loaded)
     {
         template = loaded;
+        SelectedTemplate.DataContext = template.Info;
         syncing = true;
         DesignNameBox.Text = template.Info.Name;
         var available = template.Presets.Select(p => p.Variant).ToHashSet();
@@ -114,7 +117,7 @@ public partial class NewPackageWindow : Window
         creationForm = new(draft);
         CreationError.Text = "";
         CreationOptions.Children.Clear();
-        foreach (var field in creationForm.Fields.Where(f => f.Definition["creation_option"].Flag()))
+        foreach (var field in creationForm.Fields)
             CreationOptions.Children.Add(FieldView.Create(field, CheckBoxPlacement.EditorColumn));
     }
 
@@ -126,7 +129,8 @@ public partial class NewPackageWindow : Window
             customizing = true;
             TemplateList.Visibility = Visibility.Collapsed;
             CustomizePage.Visibility = Visibility.Visible;
-            StageTitle.Text = "自定义模板";
+            StageTitle.Text = "设置封装参数";
+            StageNumber.Text = "2 / 2";
             BackButton.IsEnabled = true;
             NextButton.Content = "完成";
             DesignNameBox.Focus();
@@ -142,8 +146,9 @@ public partial class NewPackageWindow : Window
         TemplateList.Visibility = Visibility.Visible;
         CustomizePage.Visibility = Visibility.Collapsed;
         StageTitle.Text = "选择起始模板";
+        StageNumber.Text = "1 / 2";
         BackButton.IsEnabled = false;
-        NextButton.Content = "下一步 >";
+        NextButton.Content = "下一步";
     }
 
     public bool TryCreate()

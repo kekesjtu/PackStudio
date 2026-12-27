@@ -193,7 +193,38 @@ static class SchematicChecks
         workspace.Select("cbga_fc");
         steps.SelectedValue = "die";
         diagramTab.IsSelected = true;
+        window.UpdateLayout();
+        var die = DrawingOf(schematic);
+        var fieldsPanel = (StackPanel)window.FindName("FieldsPanel");
+        var length = WorkspaceChecks.Descendants(fieldsPanel).OfType<NumericEditor>()
+            .Single(e => e.DataContext is ParameterField { Key: "die.length" });
+        length.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = UIElement.PreviewMouseDownEvent });
         NewPackageChecks.Capture(window, "schematic-workspace.png");
+        void CheckHit()
+        {
+            double scale = Math.Min(schematic.ActualWidth / 740, schematic.ActualHeight / 630) * schematic.Zoom;
+            var center = new Point(schematic.ActualWidth / 2, schematic.ActualHeight / 2);
+            length.Select(0, 0);
+            Require(schematic.LocateParameter(new Point(center.X, center.Y - 73 * scale)) &&
+                length.SelectedText.Length > 0 && length.SelectedText == length.Text &&
+                !schematic.LocateParameter(center), "点击芯片长度尺寸标注未定位并选中对应参数");
+        }
+        CheckHit();
+        schematic.ZoomBy(2);
+        Require(schematic.Zoom == 2 && ReferenceEquals(die, DrawingOf(schematic)), "缩放时重建了尺寸图");
+        CheckHit();
+        steps.SelectedValue = "summary";
+        steps.SelectedValue = "die";
+        Require(schematic.Zoom == 1 && ReferenceEquals(die, DrawingOf(schematic)), "返回同栏未复用尺寸图或未重置缩放");
+        Require(WorkspaceChecks.Descendants(fieldsPanel).Contains(length), "返回同栏时重建了直接绑定的输入框");
+        schematic.ZoomBy(30);
+        Require(schematic.Zoom == 5, "示意图放大超出上限");
+        ((Fluent.Button)window.FindName("FitButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Require(schematic.Zoom == 1 && diagramTab.IsSelected, "功能区没有适配当前示意图");
+        schematic.ZoomBy(2);
+        schematic.ContextMenu.Items.OfType<MenuItem>().Single().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Require(schematic.Zoom == 1 && diagramTab.IsSelected, "右键菜单没有恢复示意图全览");
         Console.WriteLine($"PASS {count} wizard schematics, modeling comparisons, shared diagrams and model tab switching");
     }
 

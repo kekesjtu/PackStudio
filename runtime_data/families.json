@@ -4,7 +4,7 @@
     "name": "Flip Chip CBGA",
     "group": "球栅阵列封装",
     "description": "陶瓷基板倒装芯片封装",
-    "icon": "flip_bga",
+    "icon": "ceramic_flip_bga",
     "schematic": {
       "bga": true,
       "flip": true,
@@ -56,7 +56,7 @@
     "name": "Chip Array",
     "group": "芯片级封装",
     "description": "Fine Pitch BGA（FBGA）、FSBGA",
-    "icon": "wire_bga",
+    "icon": "chip_array",
     "schematic": {
       "bga": true,
       "flip": false,
@@ -90,7 +90,7 @@
     "name": "PQFP",
     "group": "周边引脚封装",
     "description": "PQFP、LQFP、MQFP、TQFP",
-    "icon": "leadframe",
+    "icon": "pqfp",
     "schematic": {
       "bga": false,
       "flip": false,
@@ -107,7 +107,7 @@
     "name": "SOP",
     "group": "周边引脚封装",
     "description": "SOIC、SOP、TSOP、TSSOP",
-    "icon": "leadframe",
+    "icon": "sop",
     "schematic": {
       "bga": false,
       "flip": false,

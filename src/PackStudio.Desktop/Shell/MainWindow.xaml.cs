@@ -41,6 +41,8 @@ public partial class MainWindow : Window
             parameters.Focus(path);
         };
         parameters.Changed += UpdateSchematic;
+        Schematic.CanLocate = parameters.CanLocate;
+        Schematic.ParameterRequested += parameters.Focus;
         workspace.AppearanceChanged += RefreshAppearance;
         workspace.SelectionChanged += InspectorScroller.ScrollToTop;
         workspace.ModelChanged += InspectorScroller.ScrollToTop;
@@ -87,13 +89,11 @@ public partial class MainWindow : Window
         var choice = workspace.Template.Info;
         PackageTitle.Text = choice.Name;
         PackageSubtitle.Text = choice.Description;
-        PackagePreview.Content = new PackageIcon
-        {
-            Profile = choice.Icon
-        };
+        PackagePreview.Profile = choice.Icon;
         Title = workspace.Document.Name + " — PackStudio";
         StepList.ItemsSource = parameters.Steps;
         StepList.SelectedIndex = 0;
+        StepList.ScrollIntoView(StepList.SelectedItem);
         loading = false;
         RefreshFields();
     }
@@ -112,7 +112,7 @@ public partial class MainWindow : Window
     void RefreshFields()
     {
         if (StepList.SelectedValue is not string step) return;
-        SectionTitle.Text = workspace.Template.Steps.Single(s => s["key"].Text() == step)["label"].Text();
+        SectionTitle.Text = ((WizardStep)StepList.SelectedItem).Label;
         parameters.Show(step);
         UpdateSchematic();
     }
@@ -122,14 +122,14 @@ public partial class MainWindow : Window
         if (StepList.SelectedValue is string step)
         {
             Schematic.Palette = workspace.Palette;
-            Schematic.Update(workspace.Template, workspace.Document, step, SectionTitle.Text, parameters.ActiveModelingKey);
+            Schematic.Update(workspace.Template, workspace.Document, step, SectionTitle.Text, parameters.ActiveParameterKey);
         }
     }
 
     void RefreshAppearance()
     {
         models.RefreshColors();
-        UpdateSchematic();
+        if (Schematic.Palette != workspace.Palette) UpdateSchematic();
     }
 
     void BuildPaletteMenu()
@@ -213,7 +213,7 @@ public partial class MainWindow : Window
 
     async void New_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new NewPackageWindow(workspace.Catalog, workspace.Document.TemplateId)
+        var dialog = new NewPackageWindow(workspace.Catalog, workspace.Document.TemplateId, workspace.Palette)
         {
             Owner = this
         };
@@ -320,7 +320,11 @@ public partial class MainWindow : Window
         MessageBox.Show(this, message, "PackStudio", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    void Fit_Click(object sender, RoutedEventArgs e) => models.FitView();
+    void Fit_Click(object sender, RoutedEventArgs e)
+    {
+        if (SchematicDocument.IsSelected) Schematic.ZoomToFit();
+        else models.FitView();
+    }
     void Expand_Click(object sender, RoutedEventArgs e) => models.ExpandTree(true);
     void Collapse_Click(object sender, RoutedEventArgs e) => models.ExpandTree(false);
 }

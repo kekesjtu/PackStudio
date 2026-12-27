@@ -14,7 +14,7 @@ public sealed partial class ParameterPanel
     ParameterForm form = null!;
     public IReadOnlyList<WizardStep> Steps { get; private set; } = [];
     string shownStep = "";
-    public string? ActiveModelingKey { get; private set; }
+    public string? ActiveParameterKey { get; private set; }
     public event Action? Changed;
     public ParameterPanel(Workspace workspace, StackPanel panel)
     {
@@ -26,9 +26,13 @@ public sealed partial class ParameterPanel
     void FormChanged(IReadOnlyList<(ParameterField Field, string Property)> affected)
     {
         // 尺寸图使用固定比例。仅选项、标注和建模示意随参数变化。
-        if (shownStep == "modeling" || affected.Any(change =>
+        bool clearSelection = ActiveParameterKey != null && !CanLocate(ActiveParameterKey);
+        if (clearSelection) ActiveParameterKey = null;
+        if (clearSelection || shownStep == "modeling" || affected.Any(change =>
             change.Property == nameof(ParameterField.Symbol) ||
-            change.Property == nameof(ParameterField.Value) && change.Field.Type is "checkbox" or "combobox"))
+            change.Property == nameof(ParameterField.Value) && change.Field.Key is
+                "cover.type" or "stiffener.enabled" or "plate.underfill_mold" or "plate.adhesive_enabled"
+                or "bga.staggered" or "bga.center_staggered"))
             Changed?.Invoke();
     }
     public void Reset()
@@ -42,7 +46,7 @@ public sealed partial class ParameterPanel
     public void Show(string step)
     {
         shownStep = step;
-        ActiveModelingKey = null;
+        ActiveParameterKey = null;
         FieldsPanel.Children.Clear();
         if (pages.TryGetValue(step, out var page))
         {
@@ -82,18 +86,13 @@ public sealed partial class ParameterPanel
             var row = field.Key == "bga.ball_map_enabled"
                 ? FieldView.BallMapRow(field, fields.Single(f => f.Key == "bga.ball_map"))
                 : FieldView.Create(field);
-            if (step == "modeling")
-            {
-                row.GotKeyboardFocus += (_, _) => HighlightModelingRow(field.Key);
-                row.PreviewMouseDown += (_, _) => HighlightModelingRow(field.Key);
-            }
-            FieldsPanel.Children.Add(row);
+            AddRow(field, row);
         }
         foreach (var material in materials)
         {
             AddMaterial(material);
             foreach (var field in byMaterial[material.Key["$material:".Length..]])
-                FieldsPanel.Children.Add(FieldView.Create(field));
+                AddRow(field, FieldView.Create(field));
         }
         foreach (var field in fields.Where(Footer)) FieldsPanel.Children.Add(FieldView.Create(field));
         var empty = new TextBlock { Text = "当前封装配置未启用此组件。", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SlateGray, Margin = new(0, 8, 0, 14) };
@@ -103,10 +102,23 @@ public sealed partial class ParameterPanel
         FieldsPanel.Children.Add(empty);
     }
 
-    void HighlightModelingRow(string key)
+    void AddRow(ParameterField field, FrameworkElement row)
     {
-        if (ActiveModelingKey == key) return;
-        ActiveModelingKey = key;
+        if (shownStep == "modeling" || field.Type is "integer" or "number")
+        {
+            row.GotKeyboardFocus += (_, _) => Highlight(field.Key);
+            row.PreviewMouseDown += (_, _) => Highlight(field.Key);
+        }
+        FieldsPanel.Children.Add(row);
+    }
+
+    internal bool CanLocate(string key) => FieldsPanel.Children.OfType<Grid>()
+        .Any(row => row.IsVisible && row.IsEnabled && row.DataContext is ParameterField field && field.Key == key);
+
+    void Highlight(string key)
+    {
+        if (ActiveParameterKey == key) return;
+        ActiveParameterKey = key;
         Changed?.Invoke();
     }
 

@@ -108,35 +108,6 @@
                VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling">
         <ListBox.Resources>
           <sys:Double x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">48</sys:Double>
-          <Style TargetType="ScrollBar">
-            <Setter Property="Width" Value="9"/>
-            <Setter Property="Template">
-              <Setter.Value>
-                <ControlTemplate TargetType="ScrollBar">
-                  <Track x:Name="PART_Track" Width="6" IsDirectionReversed="True" Margin="2,1,1,1">
-                    <Track.DecreaseRepeatButton>
-                      <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False"/>
-                    </Track.DecreaseRepeatButton>
-                    <Track.Thumb>
-                      <Thumb>
-                        <Thumb.Template>
-                          <ControlTemplate TargetType="Thumb">
-                            <Border x:Name="Grip" Background="#C4CFDB" CornerRadius="3"/>
-                            <ControlTemplate.Triggers>
-                              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Background" Value="#8396AD"/></Trigger>
-                            </ControlTemplate.Triggers>
-                          </ControlTemplate>
-                        </Thumb.Template>
-                      </Thumb>
-                    </Track.Thumb>
-                    <Track.IncreaseRepeatButton>
-                      <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" Focusable="False"/>
-                    </Track.IncreaseRepeatButton>
-                  </Track>
-                </ControlTemplate>
-              </Setter.Value>
-            </Setter>
-          </Style>
         </ListBox.Resources>
         <ListBox.ItemContainerStyle>
           <Style TargetType="ListBoxItem">
