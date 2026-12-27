@@ -55,12 +55,15 @@ static class LayoutChecks
                 document.Values["bga.pitch"] = "unused";
                 document.Values["bga.rows"] = document.Values["bga.columns"] = JValue.CreateNull();
                 var ball = tests.Generate(document).Blocks.Single(b => b.StructureType == "solder_ball");
+                Assert(ball.Name == "A1" && ball.Id == "solder-map-1-part-1", "ball ID was discarded or used as the internal key");
                 Near(ball.Origin.X + ball.Size.X / 2, -0.1, "map x");
                 Near(ball.Origin.Y + ball.Size.Y / 2, 0.2, "map y");
                 ((JArray)document.Values["bga.ball_map"]!).Add(new JObject { ["id"] = "B1", ["x"] = -0.1, ["y"] = 0.2 });
                 var duplicate = tests.GenerateResult(document);
                 Assert(duplicate.CanExport && duplicate.Issues.Any(i => i.Code == "input.bga.map.duplicate" &&
                     i.ParameterPaths.Contains("bga.ball_map[1].x")), "duplicate positions should locate the duplicate and allow export");
+                Assert(duplicate.Issues.Any(i => i.Code == "model.overlap" && i.Message.Contains("A1") && i.Message.Contains("B1")),
+                    "overlap diagnostics lost the input ball names");
                 document.Values["bga.ball_map"] = new JArray();
                 var empty = tests.GenerateResult(document);
                 Assert(empty.CanExport && empty.Model!.Metadata.SolderBallCount == 0 && empty.Issues.Any(i => i.Code == "input.bga.map.empty"),
@@ -69,6 +72,26 @@ static class LayoutChecks
                 document.Values["bga.ball_map_enabled"] = false;
                 document.Values["bga.ball_map"] = new JArray(new JObject { ["id"] = "invalid", ["x"] = "unused", ["y"] = "unused" });
                 tests.Generate(document);
+            });
+            tests.Case("layout", family + " preserves coordinate IDs in both model formats", () =>
+            {
+                var doc = tests.CreateForGeneration(tests.Catalog.Load(family));
+                var values = doc.Values;
+                values["bga.representation"] = "discrete";
+                values["bga.ball_map_enabled"] = true;
+                string[] labels = ["B&<2>", "芯片_A", "die-part-1"];
+                var points = new JArray(labels.Select((label, i) => new JObject { ["id"] = label, ["x"] = i - 1, ["y"] = 0 }));
+                values["bga.ball_map"] = points;
+                var result = tests.GenerateResult(doc);
+                Assert(result.CanExport, "named solder balls failed validation");
+                var xml = ModelXmlExporter.Export(result);
+                var pta = PtaProjectExporter.Export(result);
+                var names = pta.Descendants().Where(e => e.Name.LocalName == "Rect")
+                    .SelectMany(e => e.Elements().Where(f => f.Name.LocalName == "Name").Select(f => f.Value)).ToHashSet();
+                Assert(labels.All(label => xml.Descendants("block").Any(b => (string?)b.Attribute("name") == label) && names.Contains(label)),
+                    "export discarded a coordinate ID");
+                points[0]["id"] = "a\u0001b";
+                Assert(tests.GenerateResult(doc).Issues.Any(i => i.ParameterPaths.Contains("bga.ball_map[0].id")), "invalid XML identifier not reported");
             });
             if (family != "chip_array")
                 tests.Case("layout", family + " independent removals require discrete representation", () =>

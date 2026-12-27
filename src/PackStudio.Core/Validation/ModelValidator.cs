@@ -38,7 +38,7 @@ public static class ModelValidator
             {
                 bool central = (a.GroupId, b.GroupId) is ("group-solder-ball", "group-center-solder-ball")
                     or ("group-center-solder-ball", "group-solder-ball");
-                string message = central ? "中央焊球与主阵列重叠，请核对中心去球范围。" : "矩形块存在正体积重叠。";
+                string message = central ? "中央焊球与主阵列重叠，请核对中心去球范围。" : $"「{a.Name}」与「{b.Name}」存在正体积重叠。";
                 issues.Add(new("model.overlap", IssueSeverity.Warning, ValidationStage.Model, message, [], [a.Id, b.Id]));
             }
         return issues.AsReadOnly();

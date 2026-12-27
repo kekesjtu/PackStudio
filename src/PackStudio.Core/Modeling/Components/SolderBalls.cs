@@ -29,19 +29,19 @@ public static class SolderBalls
     internal static double BlockSide(double diameter) => Math.Sqrt(Math.PI) * diameter / 2;
     internal static double Position(int index, int count, double pitch) => (index - (count - 1) / 2.0) * pitch;
 
-    internal static IEnumerable<(string Id, double X, double Y)> MainPositions(JObject values)
+    internal static IEnumerable<(string Id, double X, double Y, string? Label)> MainPositions(JObject values)
     {
         if (values["bga.ball_map_enabled"].Flag())
         {
             var points = (JArray)values["bga.ball_map"]!;
             for (int i = 0; i < points.Count; i++)
-                yield return ($"solder-map-{i + 1}", points[i]["x"].Number(), points[i]["y"].Number());
+                yield return ($"solder-map-{i + 1}", points[i]["x"].Number(), points[i]["y"].Number(), points[i]["id"].Text());
             yield break;
         }
         int rows = values["bga.rows"]!.Value<int>(), columns = values["bga.columns"]!.Value<int>();
         double pitch = values["bga.pitch"].Number();
         foreach (var (row, column) in Cells(values, rows, columns))
-            yield return ($"solder-ball-r{row + 1}-c{column + 1}", Position(column, columns, pitch), Position(row, rows, pitch));
+            yield return ($"solder-ball-r{row + 1}-c{column + 1}", Position(column, columns, pitch), Position(row, rows, pitch), null);
     }
 
     public static int WireCount(BuildContext c) => Count(c.Values);
@@ -96,13 +96,15 @@ public static class SolderBalls
         var air = c.M("static-air");
         bool equivalent = representation != "discrete";
         int count = 0;
-        void Block(string id, double x, double y, double lx, double ly, string mat, bool center = false) => c.Center(id, "solder_ball", lx, ly, h, 0, mat, center ? "center-solder-ball" : "solder-ball", derived: true, cx: x, cy: y);
+        void Block(string id, double x, double y, double lx, double ly, string mat, bool center = false, string? label = null) =>
+            c.Center(id, "solder_ball", lx, ly, h, 0, mat, center ? "group-center-solder-ball" : "group-solder-ball", label, derived: true, cx: x, cy: y);
         void Region(string id, int nr, int nc, bool staggered, bool center = false)
         {
             double pitch = c.N("bga.pitch");
             double lx = Span(nc, pitch, diameter), ly = Span(nr, pitch, diameter);
             if (!equivalent)
             {
+                c.Blocks.EnsureCapacity(c.Blocks.Count + nr * nc);
                 double side = BlockSide(diameter);
                 var cells = center ? Cells(nr, nc, nr, nc, staggered) : Cells(c.Values, nr, nc);
                 foreach (var (r, col) in cells)
@@ -135,10 +137,11 @@ public static class SolderBalls
 
         if (b["bga.ball_map_enabled"].Flag())
         {
+            c.Blocks.EnsureCapacity(c.Blocks.Count + ((JArray)b["bga.ball_map"]!).Count);
             double side = BlockSide(diameter);
             foreach (var position in MainPositions(c.Values))
             {
-                Block(position.Id, position.X, position.Y, side, side, solder.Id);
+                Block(position.Id, position.X, position.Y, side, side, solder.Id, label: position.Label);
                 count++;
             }
         }

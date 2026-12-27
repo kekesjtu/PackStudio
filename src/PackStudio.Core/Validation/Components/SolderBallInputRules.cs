@@ -94,11 +94,16 @@ internal static class SolderBallInputRules
         for (int i = 0; i < map.Count; i++)
         {
             if (map[i] is not JObject point) continue;
-            if (point["id"] is JValue { Value: string id } && (string.IsNullOrWhiteSpace(id) || !ids.Add(id)))
-                c.Check(true, "input.bga.map.id", "Ball Map ID 不能为空或重复。", $"bga.ball_map[{i}].id");
+            if (point["id"] is JValue { Value: string id })
+            {
+                if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
+                    c.Check(true, "input.bga.map.id", "焊球 ID 不能为空或重复。", $"bga.ball_map[{i}].id");
+                else if (!FieldRules.IsXmlText(id))
+                    c.Check(true, "input.bga.map.id", "焊球 ID 含有 XML 不支持的字符。", $"bga.ball_map[{i}].id");
+            }
             double x = InputChecks.Number(point["x"]), y = InputChecks.Number(point["y"]);
             if (double.IsFinite(x) && double.IsFinite(y) && !locations.TryAdd((x, y), i))
-                c.Warn(true, "input.bga.map.duplicate", "两行焊球坐标相同，将在同一位置生成焊球。",
+                c.Warn(true, "input.bga.map.duplicate", $"焊球「{map[locations[(x, y)]]["id"]}」与「{point["id"]}」坐标相同，将在同一位置生成焊球。",
                     $"bga.ball_map[{i}].x", $"bga.ball_map[{locations[(x, y)]}].x");
             CheckFit(i, "x", x, length, lengthKey);
             CheckFit(i, "y", y, width, widthKey);
