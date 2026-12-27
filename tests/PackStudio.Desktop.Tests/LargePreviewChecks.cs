@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
+using System.Xml;
 using System.Windows.Input;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,6 +10,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using HelixToolkit.Wpf;
+using PackStudio.Core;
 using static PackStudio.Desktop.Tests.PreviewGeometryChecks;
 
 namespace PackStudio.Desktop.Tests;
@@ -20,7 +23,7 @@ static class LargePreviewChecks
     }
 
     // 用正常的建模入口构造完整离散阵列。记录耗时以便同机比较，不依赖机器速度判定通过与否。
-    public static async Task RunAsync(MainWindow window, Workspace workspace, int side)
+    static ProjectDocument ArrayProject(Workspace workspace, int side)
     {
         if (side is < 2 or > 300) throw new ArgumentOutOfRangeException(nameof(side));
         var doc = workspace.Catalog.Create(workspace.Catalog.Load("pbga_wb"));
@@ -33,7 +36,61 @@ static class LargePreviewChecks
         values["bga.representation"] = "discrete";
         values["bga.staggered"] = values["bga.solder_removal_enabled"] = values["bga.center_solder_enabled"] = false;
         values["bga.explicit_removal_enabled"] = values["bga.ball_map_enabled"] = false;
-        workspace.Load(doc);
+        return doc;
+    }
+
+    // 与预览使用相同的密集阵列，独立测量 Core 和文件导出。流式读取结果，避免测量中再构建一份 XML 树。
+    public static void CheckExports(Workspace workspace, int side)
+    {
+        var project = ArrayProject(workspace, side);
+        var catalog = workspace.Catalog;
+        var template = catalog.Load(project.TemplateId);
+        Directory.CreateDirectory(Program.OutputDirectory);
+        var timer = new Stopwatch();
+        long allocated = 0;
+        void Start()
+        {
+            allocated = GC.GetAllocatedBytesForCurrentThread();
+            timer.Restart();
+        }
+        void Report(string label)
+        {
+            timer.Stop();
+            long delta = GC.GetAllocatedBytesForCurrentThread() - allocated;
+            Console.WriteLine($"PBGA {side}×{side} {label}: {timer.Elapsed.TotalMilliseconds:F0} ms, {delta / 1048576.0:F1} MiB allocated");
+        }
+
+        Start();
+        var result = ModelBuilder.Generate(project, template, catalog.Materials, catalog.Groups);
+        Report("Core");
+        Require(result.CanExport && result.Model!.Blocks.Count >= side * side, "large array generation failed");
+        foreach (bool pta in new[] { false, true })
+        {
+            string format = pta ? "pta" : "packstudio";
+            string file = Path.Combine(Program.OutputDirectory, $"discrete-{side}.{format}.xml");
+            Start();
+            if (pta) PtaProjectExporter.Save(result, file);
+            else ModelXmlExporter.Save(result, file);
+            Report(format);
+            int balls = 0;
+            using var reader = XmlReader.Create(file);
+            bool inRect = false;
+            while (reader.Read())
+            {
+                if (reader.LocalName == "Rect") inRect = reader.NodeType == XmlNodeType.Element;
+                if (reader.NodeType != XmlNodeType.Element) continue;
+                string? name = pta
+                    ? inRect && reader.LocalName == "Name" ? reader.ReadString() : null
+                    : reader.LocalName == "block" ? reader.GetAttribute("name") : null;
+                if (name?.StartsWith("solder-ball-r", StringComparison.Ordinal) == true) balls++;
+            }
+            Require(balls == side * side, $"{format} solder ball count {balls}");
+        }
+    }
+
+    public static async Task RunAsync(MainWindow window, Workspace workspace, int side)
+    {
+        workspace.Load(ArrayProject(workspace, side));
         var view = (HelixViewport3D)window.FindName("Viewport");
         var tree = (TreeView)window.FindName("ModelTree");
         async Task Idle() => await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), DispatcherPriority.ContextIdle);

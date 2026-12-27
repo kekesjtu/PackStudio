@@ -11,13 +11,21 @@ internal static class XmlExport
         ? value == 0 ? "0" : value.ToString("G12", CultureInfo.InvariantCulture)
         : throw new ArgumentException("模型 XML 需要有限数值。");
 
-    internal static void Save(XDocument document, string path)
+    internal static XDocument Document(Action<XmlWriter> write)
+    {
+        var document = new XDocument(new XDeclaration("1.0", "utf-8", null));
+        using var writer = document.CreateWriter();
+        write(writer);
+        return document;
+    }
+
+    internal static void Save(string path, Action<XmlWriter> write)
     {
         string absolute = Path.GetFullPath(path), temporary = absolute + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             using (var writer = XmlWriter.Create(temporary, new XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(false) }))
-                document.Save(writer);
+                write(writer);
             File.Move(temporary, absolute, true);
         }
         finally

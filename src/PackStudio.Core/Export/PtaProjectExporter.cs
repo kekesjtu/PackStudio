@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml;
 using System.Xml.Linq;
 using static PackStudio.Core.XmlExport;
 
@@ -11,9 +12,10 @@ public static class PtaProjectExporter
     static readonly XNamespace Media = "http://schemas.datacontract.org/2004/07/System.Windows.Media";
     static readonly XNamespace Instance = "http://www.w3.org/2001/XMLSchema-instance";
 
-    public static void Save(GenerationResult result, string path) => XmlExport.Save(Export(result), path);
+    public static void Save(GenerationResult result, string path) => XmlExport.Save(path, writer => Write(result, writer));
+    public static XDocument Export(GenerationResult result) => Document(writer => Write(result, writer));
 
-    public static XDocument Export(GenerationResult result)
+    static void Write(GenerationResult result, XmlWriter writer)
     {
         if (!result.CanExport) throw new ArgumentException("生成结果包含阻断问题，不能导出。");
         var model = result.Model!;
@@ -38,15 +40,23 @@ public static class PtaProjectExporter
                     new XElement(Model + "ThermalConductivity", Conductivity(material)))));
         }
 
-        var blocks = new XElement(Model + "Blocks");
+        writer.WriteStartElement("Structure", Model.NamespaceName);
+        writer.WriteAttributeString("xmlns", "a", null, Arrays.NamespaceName);
+        writer.WriteAttributeString("xmlns", "i", null, Instance.NamespaceName);
+        writer.WriteAttributeString("xmlns", "w", null, Media.NamespaceName);
+        void Field(string name, string? text = null) => writer.WriteElementString(name, Model.NamespaceName, text);
+        Field("AmbientTemperature", "300");
+        Field("BasicGeometries");
+        writer.WriteStartElement("Blocks", Model.NamespaceName);
         var sources = new XElement(Model + "HeatSources");
         var powerByBlock = model.Sources.GroupBy(s => s.BlockId).ToDictionary(g => g.Key, g => g.Sum(s => s.Power));
-        var candidates = new List<PtaSlice>();
-        var allocated = model.Blocks.Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
+        var candidates = new List<PtaSlice>(model.Blocks.Count);
+        HashSet<string>? allocated = null;
         foreach (var block in model.Blocks)
         {
-            var parts = slices[block.Id].ToArray();
-            if (parts.Length == 0)
+            var parts = slices[block.Id];
+            int count = parts.Count();
+            if (count == 0)
             {
                 if (powerByBlock.GetValueOrDefault(block.Id) > 0)
                     throw new ArgumentException($"热源块 {block.Id} 被完全覆盖，无法保留其功率。");
@@ -62,85 +72,115 @@ public static class PtaProjectExporter
                     new XElement(Model + "Name", block.Name),
                     new XElement(Model + "PowerDensity", Format(power / volumeM3))));
             }
-            if (sourceId == null && parts.Length == 1 && parts[0].Holes.Length == 0)
-                candidates.Add(parts[0]);
+            var first = parts.First();
+            if (sourceId == null && count == 1 && first.Holes.Length == 0)
+                candidates.Add(first);
             else
             {
                 int suffix = 2;
                 foreach (var part in parts)
                 {
                     string id = block.Id;
-                    if (part != parts[0])
+                    if (!ReferenceEquals(part, first))
+                    {
+                        allocated ??= model.Blocks.Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
                         do { id = FormattableString.Invariant($"{block.Id}-pta-{suffix++}"); } while (!allocated.Add(id));
-                    blocks.Add(WriteBlock(part, id, materialNames[block.MaterialId], model.Materials[block.MaterialId].Color, sourceId));
+                    }
+                    WriteBlock(part, id, sourceId);
                 }
             }
         }
         foreach (var array in PtaArrays.Layout(candidates))
         {
             var seed = array.Members[0];
-            var owner = seed.Owner;
-            var block = WriteBlock(seed, owner.Id, materialNames[owner.MaterialId], model.Materials[owner.MaterialId].Color, null);
-            if (array.Members.Length > 1)
+            WriteBlock(seed, seed.Owner.Id, null, array.Members.Length > 1 ? array : null);
+        }
+        writer.WriteEndElement();
+
+        // PTA 的数据契约要求按声明顺序读取字段，包括字典条目。
+        Field("Boundaries");
+        Field("Dimension", "Dimension3D");
+        Field("EnabledPhysics", "HeatTransfer");
+        Field("Functions");
+        sources.WriteTo(writer);
+        Field("InitialTemperature", "300");
+        Field("Layers");
+        Field("LengthUnit", "Mm");
+        materials.WriteTo(writer);
+        Field("MeshSettings");
+        Field("ObservePoints2D");
+        Field("ObservePoints3D");
+        Field("SoftwareMode", "PTA");
+        Field("SolverType", "FDM");
+        Field("StudyType", "Steady");
+        Field("TopoGeometries");
+        Field("TopoLayers");
+        Field("TransientStudyTimeStep", "1");
+        Field("TransientTimeUnit", "S");
+        Field("UseBlockBuildMode", "true");
+        Field("Variables");
+        writer.WriteEndElement();
+
+        void WriteBlock(PtaSlice slice, string id, string? sourceId, PtaArray? array = null)
+        {
+            var block = slice.Owner;
+            string name = id == block.Id ? block.Name : id;
+            writer.WriteStartElement("Block", Model.NamespaceName);
+            writer.WriteStartElement("AllRects", Model.NamespaceName);
+            WriteRect(slice.Face, slice.Face, block.Name, add: true, seed: array != null);
+            foreach (var hole in slice.Holes)
+                WriteRect(hole, slice.Face, "扣除矩形", add: false);
+            if (array != null)
             {
-                var rects = block.Element(Model + "AllRects")!;
-                rects.Elements().First().Element(Model + "NotOccupiedByArray")!.Value = "false";
-                rects.Add(new XElement(Model + "Rect", new XElement(Model + "ArrayDisguise", true),
-                    new XElement(Model + "Name", "阵列"), new XElement(Model + "NotOccupiedByArray", true),
-                    new XElement(Model + "XIntervalExpression", array.PitchX), new XElement(Model + "XSizeExpression", array.Columns),
-                    new XElement(Model + "YIntervalExpression", array.PitchY), new XElement(Model + "YSizeExpression", array.Rows)));
-                foreach (var member in array.Members.Skip(1))
-                    rects.Add(Rect(member.Face, seed.Face, member.Owner.Name, true, true));
+                writer.WriteStartElement("Rect", Model.NamespaceName);
+                Field("ArrayDisguise", "true");
+                Field("Name", "阵列");
+                Field("NotOccupiedByArray", "true");
+                Field("XIntervalExpression", XmlConvert.ToString(array.PitchX));
+                Field("XSizeExpression", XmlConvert.ToString(array.Columns));
+                Field("YIntervalExpression", XmlConvert.ToString(array.PitchY));
+                Field("YSizeExpression", XmlConvert.ToString(array.Rows));
+                writer.WriteEndElement();
+                for (int i = 1; i < array.Members.Length; i++)
+                {
+                    var member = array.Members[i];
+                    WriteRect(member.Face, slice.Face, member.Owner.Name, add: true, arrayMember: true);
+                }
             }
-            blocks.Add(block);
+            writer.WriteEndElement();
+            Field("CanCreateArray", "true");
+            BlockColor(model.Materials[block.MaterialId].Color).WriteTo(writer);
+            if (sourceId != null) Field("HeatSourceId", sourceId);
+            Field("Id", id);
+            Field("InitialName", name);
+            Field("IsVisible", "true");
+            Field("MaterialName", materialNames[block.MaterialId]);
+            Field("Name", name);
+            Field("ThicknessExpression", XmlConvert.ToString(slice.Top - slice.Bottom));
+            Field("XOffsetExpression", XmlConvert.ToString(slice.Face.Left));
+            Field("YOffsetExpression", XmlConvert.ToString(slice.Face.Bottom));
+            Field("ZOffsetExpression", XmlConvert.ToString(slice.Bottom));
+            writer.WriteEndElement();
         }
 
-        // PTA's data contract reads fields in declaration order, including dictionary entries.
-        var root = new XElement(Model + "Structure",
-            new XAttribute(XNamespace.Xmlns + "a", Arrays),
-            new XAttribute(XNamespace.Xmlns + "i", Instance), new XAttribute(XNamespace.Xmlns + "w", Media),
-            new XElement(Model + "AmbientTemperature", "300"), new XElement(Model + "BasicGeometries"),
-            blocks, new XElement(Model + "Boundaries"),
-            new XElement(Model + "Dimension", "Dimension3D"), new XElement(Model + "EnabledPhysics", "HeatTransfer"),
-            new XElement(Model + "Functions"), sources, new XElement(Model + "InitialTemperature", 300),
-            new XElement(Model + "Layers"), new XElement(Model + "LengthUnit", "Mm"), materials,
-            new XElement(Model + "MeshSettings"), new XElement(Model + "ObservePoints2D"), new XElement(Model + "ObservePoints3D"),
-            new XElement(Model + "SoftwareMode", "PTA"), new XElement(Model + "SolverType", "FDM"),
-            new XElement(Model + "StudyType", "Steady"), new XElement(Model + "TopoGeometries"), new XElement(Model + "TopoLayers"),
-            new XElement(Model + "TransientStudyTimeStep", 1), new XElement(Model + "TransientTimeUnit", "S"),
-            new XElement(Model + "UseBlockBuildMode", true),
-            new XElement(Model + "Variables"));
-        return new(new XDeclaration("1.0", "utf-8", null), root);
+        void WriteRect(PtaRect face, PtaRect origin, string name, bool add, bool seed = false, bool arrayMember = false)
+        {
+            writer.WriteStartElement("Rect", Model.NamespaceName);
+            Field("Add_sub", XmlConvert.ToString(add));
+            if (arrayMember) Field("CreatedByArray", "true");
+            Field("HeightExpression", XmlConvert.ToString(face.Height));
+            Field("Name", name);
+            Field("NotOccupiedByArray", XmlConvert.ToString(!seed));
+            Field("WidthExpression", XmlConvert.ToString(face.Width));
+            Field("XExpression", XmlConvert.ToString(face.Left - origin.Left));
+            Field("YExpression", XmlConvert.ToString(face.Bottom - origin.Bottom));
+            writer.WriteEndElement();
+        }
     }
 
     static string Conductivity(Material material) => material.ConductType == 2
         ? string.Join(",", material.Conductivity.Components.Select(Format))
         : Format(material.Conductivity.X);
-
-    static XElement Rect(PtaRect face, PtaRect origin, string name, bool add, bool arrayMember = false) =>
-        new(Model + "Rect", new XElement(Model + "Add_sub", add),
-            arrayMember ? new XElement(Model + "CreatedByArray", true) : null,
-            new XElement(Model + "HeightExpression", face.Height), new XElement(Model + "Name", name),
-            new XElement(Model + "NotOccupiedByArray", true), new XElement(Model + "WidthExpression", face.Width),
-            new XElement(Model + "XExpression", face.Left - origin.Left),
-            new XElement(Model + "YExpression", face.Bottom - origin.Bottom));
-
-    static XElement WriteBlock(PtaSlice slice, string id, string material, string color, string? sourceId)
-    {
-        var block = slice.Owner;
-        string name = id == block.Id ? block.Name : id;
-        var rects = new XElement(Model + "AllRects", Rect(slice.Face, slice.Face, block.Name, true),
-            slice.Holes.Select(h => Rect(h, slice.Face, "扣除矩形", false)));
-        return new XElement(Model + "Block", rects,
-            new XElement(Model + "CanCreateArray", true), BlockColor(color),
-            sourceId == null ? null : new XElement(Model + "HeatSourceId", sourceId),
-            new XElement(Model + "Id", id), new XElement(Model + "InitialName", name),
-            new XElement(Model + "IsVisible", true), new XElement(Model + "MaterialName", material),
-            new XElement(Model + "Name", name), new XElement(Model + "ThicknessExpression", slice.Top - slice.Bottom),
-            new XElement(Model + "XOffsetExpression", slice.Face.Left),
-            new XElement(Model + "YOffsetExpression", slice.Face.Bottom),
-            new XElement(Model + "ZOffsetExpression", slice.Bottom));
-    }
 
     static XElement BlockColor(string color)
     {

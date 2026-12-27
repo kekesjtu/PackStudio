@@ -31,9 +31,11 @@ public static class Program
                 var vm = (Workspace)window.DataContext;
                 while (vm.IsBusy)
                     await Task.Delay(20);
-                if (args is ["large-preview", ..])
+                if (args is ["large-preview" or "large-export", ..])
                 {
-                    await LargePreviewChecks.RunAsync(window, vm, args.Length > 1 ? int.Parse(args[1]) : 300);
+                    int side = args.Length > 1 ? int.Parse(args[1]) : 300;
+                    if (args[0] == "large-export") LargePreviewChecks.CheckExports(vm, side);
+                    else await LargePreviewChecks.RunAsync(window, vm, side);
                     return;
                 }
                 if (args.Contains("preview", StringComparer.OrdinalIgnoreCase))

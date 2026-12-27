@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml;
 using System.Xml.Linq;
 using static PackStudio.Core.XmlExport;
 
@@ -6,45 +7,84 @@ namespace PackStudio.Core;
 
 public static class ModelXmlExporter
 {
-    static XAttribute Number(string name, double value) => new(name, Format(value));
+    public static XDocument Export(GenerationResult result) => Document(writer => Write(result, writer));
+    public static void Save(GenerationResult result, string path) => XmlExport.Save(path, writer => Write(result, writer));
 
-    public static XDocument Export(GenerationResult result)
+    static void Write(GenerationResult result, XmlWriter writer)
     {
         if (!result.CanExport) throw new ArgumentException("生成结果包含阻断问题，不能导出。");
         var model = result.Model!;
         var used = model.Blocks.Select(b => b.MaterialId).ToHashSet(StringComparer.Ordinal);
-        var materials = model.Materials.Values.Where(m => used.Contains(m.Id)).OrderBy(m => m.Id, StringComparer.Ordinal).ToArray();
-        var references = materials.Select((m, i) => (m.Id, Reference: "m" + (i + 1).ToString(CultureInfo.InvariantCulture)))
-            .ToDictionary(p => p.Id, p => p.Reference, StringComparer.Ordinal);
-        var definitions = new XElement("materials");
-        foreach (var material in materials)
+        var references = new Dictionary<string, string>(StringComparer.Ordinal);
+        writer.WriteStartElement("model");
+        writer.WriteAttributeString("version", "1");
+        writer.WriteAttributeString("name", model.Name);
+        writer.WriteStartElement("materials");
+        foreach (var material in model.Materials.Values.Where(m => used.Contains(m.Id)).OrderBy(m => m.Id, StringComparer.Ordinal))
         {
             var k = material.EffectiveConductivity;
-            var definition = new XElement("material", new XAttribute("id", references[material.Id]), new XAttribute("name", material.Name),
-                new XAttribute("type", material.ConductType switch { 0 or 1 => "isotropic", 2 => "orthotropic", _ => throw new ArgumentException("未知导热类型。") }),
-                new XElement("density", Format(material.Density)), new XElement("specific_heat", Format(material.SpecificHeat)),
-                new XElement("conductivity", Number("x", k.X), Number("y", k.Y), Number("z", k.Z)));
-            definitions.Add(definition);
+            string id = "m" + (references.Count + 1).ToString(CultureInfo.InvariantCulture);
+            references.Add(material.Id, id);
+            writer.WriteStartElement("material");
+            writer.WriteAttributeString("id", id);
+            writer.WriteAttributeString("name", material.Name);
+            writer.WriteAttributeString("type", material.ConductType switch
+            {
+                0 or 1 => "isotropic", 2 => "orthotropic", _ => throw new ArgumentException("未知导热类型。")
+            });
+            writer.WriteElementString("density", Format(material.Density));
+            writer.WriteElementString("specific_heat", Format(material.SpecificHeat));
+            writer.WriteStartElement("conductivity");
+            writer.WriteAttributeString("x", Format(k.X));
+            writer.WriteAttributeString("y", Format(k.Y));
+            writer.WriteAttributeString("z", Format(k.Z));
+            writer.WriteEndElement();
+            writer.WriteEndElement();
+        }
+        writer.WriteEndElement();
+
+        writer.WriteStartElement("sources");
+        foreach (var source in model.Sources.GroupBy(s => s.BlockId))
+        {
+            writer.WriteStartElement("source");
+            writer.WriteAttributeString("block", source.Key);
+            writer.WriteAttributeString("power", Format(source.Sum(s => s.Power)));
+            writer.WriteEndElement();
+        }
+        writer.WriteEndElement();
+
+        // 规则阵列的各轴坐标和边长高度重复。对任意坐标表限定缓存大小。
+        var lengths = new Dictionary<double, string>();
+        string Meters(double mm)
+        {
+            if (lengths.TryGetValue(mm, out string? text)) return text;
+            text = Format(mm * 0.001);
+            if (lengths.Count < 4096) lengths.Add(mm, text);
+            return text;
         }
 
-        var sources = new XElement("sources");
-        foreach (var source in model.Sources.GroupBy(s => s.BlockId))
-            sources.Add(new XElement("source", new XAttribute("block", source.Key), Number("power", source.Sum(s => s.Power))));
-        var root = new XElement("model", new XAttribute("version", "1"), new XAttribute("name", model.Name), definitions, sources);
         int groupNumber = 0;
         foreach (var group in model.Blocks.GroupBy(b => (b.GroupId, b.MaterialId)))
         {
-            var element = new XElement("group", new XAttribute("id", "g" + (++groupNumber).ToString(CultureInfo.InvariantCulture)),
-                new XAttribute("name", group.First().GroupName));
+            writer.WriteStartElement("group");
+            writer.WriteAttributeString("id", "g" + (++groupNumber).ToString(CultureInfo.InvariantCulture));
+            writer.WriteAttributeString("name", group.First().GroupName);
             foreach (var block in group)
-                element.Add(new XElement("block", new XAttribute("id", block.Id), new XAttribute("name", block.Name),
-                    Number("x", block.Origin.X * 0.001), Number("y", block.Origin.Y * 0.001), Number("z", block.Origin.Z * 0.001),
-                    Number("dx", block.Size.X * 0.001), Number("dy", block.Size.Y * 0.001), Number("dz", block.Size.Z * 0.001)));
-            element.Add(new XElement("material", references[group.Key.MaterialId]));
-            root.Add(element);
+            {
+                writer.WriteStartElement("block");
+                writer.WriteAttributeString("id", block.Id);
+                writer.WriteAttributeString("name", block.Name);
+                writer.WriteAttributeString("x", Meters(block.Origin.X));
+                writer.WriteAttributeString("y", Meters(block.Origin.Y));
+                writer.WriteAttributeString("z", Meters(block.Origin.Z));
+                writer.WriteAttributeString("dx", Meters(block.Size.X));
+                writer.WriteAttributeString("dy", Meters(block.Size.Y));
+                writer.WriteAttributeString("dz", Meters(block.Size.Z));
+                writer.WriteEndElement();
+            }
+            writer.WriteElementString("material", references[group.Key.MaterialId]);
+            writer.WriteEndElement();
         }
-        return new(new XDeclaration("1.0", "utf-8", null), root);
+        writer.WriteEndElement();
     }
-
-    public static void Save(GenerationResult result, string path) => XmlExport.Save(Export(result), path);
 }
