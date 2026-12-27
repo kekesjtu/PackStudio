@@ -95,10 +95,13 @@ public sealed class ParameterForm
             Watch(field, nameof(ParameterField.Visible), field.RuleDependencies("visible_when"));
             Watch(field, nameof(ParameterField.Enabled), field.RuleDependencies("enabled_when"));
             Watch(field, nameof(ParameterField.Symbol), TemplateSymbols.Dependencies(field.Definition));
-            Watch(field, nameof(ParameterField.MatrixRows), [field.Definition["rows_key"].Text()]);
-            Watch(field, nameof(ParameterField.MatrixColumns), [field.Definition["columns_key"].Text()]);
-            Watch(field, nameof(ParameterField.MatrixEnabled), [field.Definition["enabled_key"].Text()]);
-            if (field.Key is "bga.omitted_cells" or "bga.ball_map_enabled" or "bga.representation")
+            if (field.Type == "removal_matrix")
+            {
+                string enabled = field.Definition["enabled_key"].Text();
+                Watch(field, nameof(ParameterField.MatrixEnabled), [enabled]);
+                Watch(field, nameof(ParameterField.Notice), [field.Key, enabled]);
+            }
+            if (field.Key is "bga.ball_map_enabled" or "bga.representation")
                 Watch(field, nameof(ParameterField.Notice), ["bga.explicit_removal_enabled", "bga.ball_map_enabled"]);
         }
     }
@@ -155,6 +158,26 @@ public sealed class ParameterForm
             return;
         }
         Notify(changed);
+    }
+
+    static readonly string[] BallImportSwitches = ["bga.ball_map_enabled", "bga.staggered", "bga.solder_removal_enabled"];
+    internal IEnumerable<string> ActiveBallImportOptions => Fields
+        .Where(f => BallImportSwitches.Contains(f.Key) && f.BooleanValue).Select(f => f.Label);
+
+    internal void ImportBalls(JArray omitted)
+    {
+        if (workspace?.Document.Values != Values) return;
+        // 空补集表示全部保留。关闭会改变主阵列的规则，同时保留原坐标表和中心去球参数。
+        Dictionary<string, JToken> changes = new()
+        {
+            ["bga.explicit_removal_enabled"] = true,
+            ["bga.omitted_cells"] = omitted,
+            ["bga.representation"] = "discrete"
+        };
+        foreach (string key in BallImportSwitches) changes[key] = false;
+        var changed = workspace.SetParameters("bga.omitted_cells", changes, label: "导入焊球保留名单");
+        Notify(changed);
+        workspace.Status = $"已导入主阵列保留名单，去除 {omitted.Count} 个位置。";
     }
 
     internal void Notify(IEnumerable<string> changed)

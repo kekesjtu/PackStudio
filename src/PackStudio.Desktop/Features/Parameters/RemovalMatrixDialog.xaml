@@ -1,0 +1,136 @@
+<Window x:Class="PackStudio.Desktop.RemovalMatrixDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        MinWidth="504" MinHeight="334" Width="534" Height="350"
+        MaxWidth="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Width}"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True"
+        FontFamily="Microsoft YaHei UI" FontSize="13" Background="White" Foreground="{StaticResource TextInk}">
+  <Window.Resources>
+    <Style x:Key="ViewChoice" TargetType="RadioButton">
+      <Setter Property="Width" Value="71"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="Foreground" Value="{StaticResource MutedInk}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Face" CornerRadius="3" Background="Transparent">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path x:Name="Direction" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Data="M1 12.5 H15 M8 1 V9 M4.5 5.5 L8 9 L11.5 5.5" Margin="0,0,6,0"
+                      RenderTransformOrigin="0.5,0.5" VerticalAlignment="Center"/>
+                <ContentPresenter/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="bottom">
+                <Setter TargetName="Direction" Property="RenderTransform">
+                  <Setter.Value><ScaleTransform ScaleY="-1"/></Setter.Value>
+                </Setter>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource SelectedSurface}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource AccentInk}"/>
+                <Setter Property="Foreground" Value="White"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Face" Property="Opacity" Value="0.5"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="AxisLabel" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="TextAlignment" Value="Center"/>
+    </Style>
+    <SolidColorBrush x:Key="XInk" Color="#B74034"/>
+    <SolidColorBrush x:Key="YInk" Color="#147457"/>
+  </Window.Resources>
+  <Grid Margin="18,14">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel>
+      <Border x:Name="ViewSide" DockPanel.Dock="Right" CornerRadius="5" Padding="2"
+              BorderBrush="{StaticResource Divider}" BorderThickness="1" Background="{StaticResource SubtleSurface}">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="TopView" Content="俯视" Style="{StaticResource ViewChoice}" IsChecked="True"
+                       ToolTip="从模型 +Z 侧观察，行号从上向下递增"/>
+          <RadioButton x:Name="BottomView" Content="底视" Style="{StaticResource ViewChoice}" Tag="bottom"
+                       ToolTip="从模型 −Z 侧观察，行号从下向上递增"/>
+        </StackPanel>
+      </Border>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,20,0">
+        <Border BorderBrush="{StaticResource EditorLine}" BorderThickness="1" Width="16" Height="16">
+          <Path Data="M0 4 L3 7 L10 0" Stroke="{StaticResource AccentInk}" StrokeThickness="1.7" StrokeLineJoin="Round"
+                VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </Border>
+        <TextBlock Text="保留" Margin="5,0,14,0"/>
+        <Border Width="16" Height="16" Background="#6F7F8E"/>
+        <TextBlock Text="去除" Margin="5,0,0,0"/>
+      </StackPanel>
+      <WrapPanel VerticalAlignment="Center" TextElement.FontSize="15" TextElement.FontWeight="SemiBold">
+        <TextBlock x:Name="MatrixTitle" Margin="0,0,12,0"/>
+        <TextBlock x:Name="MatrixSize"/>
+      </WrapPanel>
+    </DockPanel>
+    <Grid x:Name="Plot" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12,18,16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="34"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="32"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top">
+        <TextBlock Text="+X" Style="{StaticResource AxisLabel}" Foreground="{StaticResource XInk}" Margin="0,0,7,0"/>
+        <Path x:Name="AxisX" Data="M1 6 H46 M40 1 L46 6 L40 11" Stroke="{StaticResource XInk}" StrokeThickness="1.8"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+      </StackPanel>
+      <DockPanel Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Center">
+        <TextBlock x:Name="YLabel" DockPanel.Dock="Bottom" Text="+Y" Style="{StaticResource AxisLabel}"
+                   Foreground="{StaticResource YInk}" Margin="0,3"/>
+        <Path x:Name="AxisY" Data="M6 46 V1 M1 7 L6 1 L11 7" Stroke="{StaticResource YInk}" StrokeThickness="1.8"
+              HorizontalAlignment="Center" VerticalAlignment="Center" StrokeLineJoin="Round"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+          <Path.RenderTransform><ScaleTransform x:Name="YDirection"/></Path.RenderTransform>
+        </Path>
+      </DockPanel>
+      <ScrollViewer x:Name="MatrixScroll" Grid.Row="1" Grid.Column="1"
+                    HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Border x:Name="MatrixFrame" BorderBrush="{StaticResource EditorLine}" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </ScrollViewer>
+    </Grid>
+    <StackPanel Grid.Row="2">
+      <DockPanel x:Name="InvalidItems" Visibility="Collapsed" Margin="0,0,0,10">
+        <Button x:Name="ClearButton" DockPanel.Dock="Right" Content="清除无效项" Margin="10,0,0,0" Click="ClearInvalid"/>
+        <TextBlock x:Name="InvalidText" Foreground="#9C4D0A" VerticalAlignment="Center" TextWrapping="Wrap"/>
+      </DockPanel>
+      <TextBlock x:Name="ImportSummary" Foreground="{StaticResource AccentInk}" TextWrapping="Wrap"
+                 Margin="0,0,0,10" Visibility="Collapsed"/>
+      <TextBlock x:Name="ErrorText" Foreground="#B42318" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed"/>
+    </StackPanel>
+    <Border Grid.Row="3" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+      <DockPanel LastChildFill="False">
+        <Button x:Name="ImportButton" DockPanel.Dock="Left" Content="导入保留名单…" Click="ChooseFile" Margin="0,0,8,0"
+                ToolTip="PACK 单行 TXT / CSV，例如 0x0:1x0:4x1。文件列出保留的焊球，未列出的位置去除。"/>
+        <Button x:Name="ResetButton" DockPanel.Dock="Left" Content="重置为空" Margin="0" Click="Reset"/>
+        <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="取消" IsCancel="True" MinWidth="76" Margin="8,0,0,0"/>
+        <Button x:Name="OkButton" DockPanel.Dock="Right" Content="确定" IsDefault="True" MinWidth="76" Margin="0"
+                Style="{StaticResource PrimaryButton}" Click="Accept"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

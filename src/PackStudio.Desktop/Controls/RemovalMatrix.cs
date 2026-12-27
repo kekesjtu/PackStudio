@@ -6,198 +6,280 @@ using Newtonsoft.Json.Linq;
 
 namespace PackStudio.Desktop;
 
-public static class RemovalMatrix
+public sealed class RemovalMatrix : Grid
 {
-    const double CellSize = 17;
-    static readonly SolidColorBrush Line = new(Color.FromRgb(0x9A, 0xA3, 0xAE));
+    internal int CellSize { get; }
+    static readonly Geometry Tick = Geometry.Parse("M0 4 L3.5 7.5 L10.5 0");
+    static readonly SolidColorBrush Line = new(Color.FromRgb(0xB2, 0xC3, 0xD3));
     static readonly SolidColorBrush Taken = new(Color.FromRgb(0x6F, 0x7F, 0x8E));
     static readonly SolidColorBrush AddPreview = new(Color.FromRgb(0x9E, 0xC2, 0xE8));
     static readonly SolidColorBrush RemovePreview = new(Color.FromRgb(0xD5, 0xD9, 0xDD));
 
-    public static FrameworkElement Build(JArray cells, int rows, int columns, Action<JArray> apply)
+    readonly ScrollViewer scroll;
+    readonly int rows, columns;
+    readonly HashSet<(int Row, int Column)> taken = [];
+    readonly List<JToken> invalid = [];
+    readonly List<TextBlock> headers = [];
+    readonly List<Border> body = [];
+    readonly TranslateTransform cursor = new();
+    readonly System.Windows.Shapes.Rectangle outline = new()
     {
-        if (rows <= 0 || columns <= 0)
-            return new TextBlock { Text = "先填写阵列行列数。", Foreground = Brushes.SlateGray, TextWrapping = TextWrapping.Wrap };
+        IsHitTestVisible = false, StrokeThickness = 2, Visibility = Visibility.Hidden
+    };
+    JArray? currentCells;
+    (int Row, int Column) anchor, corner;
+    bool adding, dragging, bottomView;
 
-        var taken = new HashSet<(int Row, int Column)>();
-        var invalid = new List<JToken>();
-        var anchor = (Row: 0, Column: 0);
-        var corner = anchor;
-        bool adding = true, dragging = false;
-        var caption = new TextBlock { Foreground = Brushes.DimGray, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
-        var reset = new Button { Content = "重置为空", Padding = new(8, 3, 8, 3), Margin = new(8, 0, 0, 6) };
-        var clearInvalid = new Button { Content = "清除无效项", Padding = new(8, 3, 8, 3), Margin = new(8, 0, 0, 6) };
-        var head = new DockPanel { Margin = new(0, 0, 0, 5) };
-        DockPanel.SetDock(reset, Dock.Right);
-        DockPanel.SetDock(clearInvalid, Dock.Right);
-        head.Children.Add(reset);
-        head.Children.Add(clearInvalid);
-        head.Children.Add(caption);
+    internal int OmittedCount => taken.Count;
+    internal int InvalidCount => invalid.Count;
+    internal event Action? Changed;
 
-        var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent };
-        var body = new List<Border>();
+    internal RemovalMatrix(ScrollViewer scroll, int rows, int columns)
+    {
+        this.scroll = scroll;
+        this.rows = rows;
+        this.columns = columns;
+        CellSize = Math.Max(rows, columns) <= 10 ? 34 : 26;
+        Background = Brushes.Transparent;
         for (int column = 0; column <= columns; column++)
-            grid.ColumnDefinitions.Add(new() { Width = new GridLength(CellSize) });
+            ColumnDefinitions.Add(new() { Width = new GridLength(CellSize) });
         for (int row = 0; row <= rows; row++)
-            grid.RowDefinitions.Add(new() { Height = new GridLength(CellSize) });
-        var scroll = new ScrollViewer
-        {
-            Content = new Border { BorderBrush = Line, BorderThickness = new(1), HorizontalAlignment = HorizontalAlignment.Left, Child = grid },
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            MaxHeight = 240,
-            ToolTip = "单击切换单个格子，按住左键拖动可框选整块。"
-        };
-
-        void Report()
-        {
-            caption.Text = $"已去除 {taken.Count} / {rows * columns} 格" +
-                (invalid.Count > 0 ? $"（{invalid.Count} 项超出范围、重复或无效）" : "");
-            reset.IsEnabled = taken.Count > 0 || invalid.Count > 0;
-            clearInvalid.Visibility = invalid.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        void ReadCells(JArray source)
-        {
-            taken.Clear();
-            invalid.Clear();
-            foreach (var cell in source)
-            {
-                if (cell is not JObject coordinate || !Index(coordinate["row"], rows, out int row) ||
-                    !Index(coordinate["column"], columns, out int column) || !taken.Add((row, column)))
-                    invalid.Add(cell);
-            }
-            Report();
-            Repaint();
-        }
-
-        void Save()
-        {
-            Report();
-            Repaint();
-            var values = ToJson(taken);
-            // 临时缩小阵列后，编辑其他位置仍保留超出范围的原始输入。
-            foreach (var cell in invalid) values.Add(cell);
-            apply(values);
-        }
-
-        void Repaint()
-        {
-            foreach (var cell in body)
-            {
-                var key = ((int Row, int Column))cell.Tag;
-                bool preview = dragging && key.Row >= Math.Min(anchor.Row, corner.Row) && key.Row <= Math.Max(anchor.Row, corner.Row)
-                    && key.Column >= Math.Min(anchor.Column, corner.Column) && key.Column <= Math.Max(anchor.Column, corner.Column);
-                cell.Background = preview ? adding ? AddPreview : RemovePreview : taken.Contains(key) ? Taken : Brushes.White;
-            }
-        }
-
-        // 只为视口和边缘的单元分配控件，滚动时复用；行列标题固定在视口上方和左侧。
-        var headers = new List<TextBlock>();
-        void LayoutCells()
-        {
-            if (scroll.ViewportWidth <= 0 || scroll.ViewportHeight <= 0) return;
-            int firstRow = (int)(scroll.VerticalOffset / CellSize);
-            int firstColumn = (int)(scroll.HorizontalOffset / CellSize);
-            int endRow = Math.Min(rows, firstRow + (int)Math.Ceiling(scroll.ViewportHeight / CellSize));
-            int endColumn = Math.Min(columns, firstColumn + (int)Math.Ceiling(scroll.ViewportWidth / CellSize));
-            int headerCount = 0, cellCount = 0;
-
-            void Header(int row, int column, string text)
-            {
-                if (headerCount == headers.Count)
-                {
-                    var label = new TextBlock
-                    {
-                        FontSize = 8, Foreground = Brushes.DimGray, Background = Brushes.White,
-                        TextAlignment = TextAlignment.Center, Padding = new(0, 2, 0, 0)
-                    };
-                    Panel.SetZIndex(label, 1);
-                    grid.Children.Add(label);
-                    headers.Add(label);
-                }
-                var header = headers[headerCount++];
-                header.Text = text;
-                Grid.SetRow(header, row);
-                Grid.SetColumn(header, column);
-                header.RenderTransform = new TranslateTransform(column == firstColumn ? scroll.HorizontalOffset % CellSize : 0,
-                    row == firstRow ? scroll.VerticalOffset % CellSize : 0);
-            }
-            for (int col = firstColumn; col < endColumn; col++)
-                Header(firstRow, col + 1, (col + 1).ToString());
-            for (int row = firstRow; row < endRow; row++)
-            {
-                Header(row + 1, firstColumn, (row + 1).ToString());
-                for (int col = firstColumn; col < endColumn; col++)
-                {
-                    if (cellCount == body.Count)
-                    {
-                        var border = new Border { BorderBrush = Line, BorderThickness = new(0, 0, 1, 1) };
-                        border.MouseLeftButtonDown += Begin;
-                        border.MouseLeftButtonUp += End;
-                        grid.Children.Add(border);
-                        body.Add(border);
-                    }
-                    var cell = body[cellCount++];
-                    Grid.SetRow(cell, row + 1);
-                    Grid.SetColumn(cell, col + 1);
-                    cell.Tag = (row, col);
-                    cell.ToolTip = $"第 {row + 1} 行 第 {col + 1} 列";
-                }
-            }
-            Header(firstRow, firstColumn, "");
-            Trim(headers, headerCount);
-            Trim(body, cellCount);
-            Repaint();
-        }
-
-        void Trim<T>(List<T> elements, int count) where T : UIElement
-        {
-            while (elements.Count > count)
-            {
-                grid.Children.Remove(elements[^1]);
-                elements.RemoveAt(elements.Count - 1);
-            }
-        }
-
-        void Commit()
-        {
-            if (!dragging) return;
-            dragging = false;
-            taken = Merge(taken, Rectangle(anchor, corner), adding);
-            Save();
-        }
-
-        void Begin(object sender, MouseButtonEventArgs e)
-        {
-            var cell = (Border)sender;
-            anchor = corner = ((int, int))cell.Tag;
-            adding = !taken.Contains(anchor);
-            dragging = true;
-            cell.CaptureMouse();
-            Repaint();
-        }
-        void End(object sender, MouseButtonEventArgs e)
-        {
-            Commit();
-            ((Border)sender).ReleaseMouseCapture();
-        }
-
+            RowDefinitions.Add(new() { Height = new GridLength(CellSize) });
+        outline.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "AccentInk");
+        outline.RenderTransform = cursor;
+        SetZIndex(outline, 1);
+        Children.Add(outline);
         scroll.ScrollChanged += (_, _) => LayoutCells();
-        grid.MouseMove += (_, e) =>
+        Loaded += (_, _) => LayoutCells();
+        MouseMove += Drag;
+        LostMouseCapture += (_, _) => Commit();
+    }
+
+    internal void SetBottomView(bool fromBottom)
+    {
+        if (bottomView == fromBottom) return;
+        bottomView = fromBottom;
+        // 绕 X 轴翻转视图。列号、原始行号和存储的去除位置不变。
+        scroll.ScrollToVerticalOffset(scroll.ScrollableHeight - scroll.VerticalOffset);
+        LayoutCells();
+    }
+
+    internal void ReadCells(JArray source)
+    {
+        currentCells = source;
+        taken.Clear();
+        invalid.Clear();
+        foreach (var cell in source)
         {
-            if (!dragging || e.LeftButton != MouseButtonState.Pressed) return;
-            if (grid.InputHitTest(e.GetPosition(grid)) is Border { Tag: ValueTuple<int, int> key } && key != corner)
+            if (cell is not JObject coordinate || !Index(coordinate["row"], rows, out int row) ||
+                !Index(coordinate["column"], columns, out int column) || !taken.Add((row, column)))
+                invalid.Add(cell);
+        }
+        Repaint();
+        Changed?.Invoke();
+    }
+
+    // 弹窗只编辑选择集合，确认时才构造一次完整名单。缩小阵列后保留越界项，直到用户主动清除。
+    internal JArray Cells
+    {
+        get
+        {
+            if (currentCells != null) return currentCells;
+            currentCells = ToJson(taken);
+            foreach (var cell in invalid) currentCells.Add(cell);
+            return currentCells;
+        }
+    }
+
+    internal void ClearInvalid()
+    {
+        invalid.Clear();
+        SelectionChanged();
+    }
+
+    void SelectionChanged()
+    {
+        currentCells = null;
+        Repaint();
+        Changed?.Invoke();
+    }
+
+    void Repaint()
+    {
+        int top = Math.Min(anchor.Row, corner.Row), bottom = Math.Max(anchor.Row, corner.Row);
+        int left = Math.Min(anchor.Column, corner.Column), right = Math.Max(anchor.Column, corner.Column);
+        foreach (var cell in body)
+        {
+            var key = ((int Row, int Column))cell.Tag;
+            bool preview = dragging && key.Row >= top && key.Row <= bottom && key.Column >= left && key.Column <= right;
+            bool omitted = preview ? adding : taken.Contains(key);
+            var fill = preview ? adding ? AddPreview : RemovePreview : omitted ? Taken : Brushes.White;
+            cell.Child.Visibility = omitted ? Visibility.Hidden : Visibility.Visible;
+            if (cell.Background != fill) cell.Background = fill;
+        }
+    }
+
+    // 只实例化视口和边缘的格子。网格中的第 0 行和第 0 列留给固定表头。
+    void LayoutCells()
+    {
+        if (scroll.ViewportWidth <= 0 || scroll.ViewportHeight <= 0) return;
+        int firstRow = (int)(scroll.VerticalOffset / CellSize);
+        int firstColumn = (int)(scroll.HorizontalOffset / CellSize);
+        int endRow = Math.Min(rows, firstRow + (int)Math.Ceiling(scroll.ViewportHeight / CellSize));
+        int endColumn = Math.Min(columns, firstColumn + (int)Math.Ceiling(scroll.ViewportWidth / CellSize));
+        int headerCount = 0, cellCount = 0;
+        Border? hovered = null;
+
+        void Header(int row, int column, string text)
+        {
+            if (headerCount == headers.Count)
             {
-                corner = key;
-                Repaint();
+                var label = new TextBlock
+                {
+                    FontFamily = new("Segoe UI"), FontSize = 13, TextAlignment = TextAlignment.Center,
+                    RenderTransform = new TranslateTransform()
+                };
+                label.SetResourceReference(TextBlock.ForegroundProperty, "MutedInk");
+                label.SetResourceReference(TextBlock.BackgroundProperty, "SubtleSurface");
+                SetZIndex(label, 2);
+                Children.Add(label);
+                headers.Add(label);
             }
+            var header = headers[headerCount++];
+            // 滚动边缘的行列号在可见部分内居中，空间不足时隐藏，避免将残缺的尾数误读为另一列。
+            bool across = row == firstRow;
+            double start = across ? column * CellSize - scroll.HorizontalOffset : row * CellSize - scroll.VerticalOffset;
+            double viewport = across ? scroll.ViewportWidth : scroll.ViewportHeight;
+            double leading = Math.Max(0, CellSize - start);
+            double trailing = Math.Max(0, start + CellSize - viewport + 1);
+            const double lineHeight = 18;
+            if (CellSize - leading - trailing < (across ? text.Length * 8 : lineHeight)) text = "";
+            header.Padding = text.Length == 0 ? new Thickness() : across
+                ? new(leading, (CellSize - lineHeight) / 2, trailing, 0)
+                : new(0, Math.Max(0, (CellSize - lineHeight + leading - trailing) / 2), 0, 0);
+            header.Text = text;
+            SetRow(header, row);
+            SetColumn(header, column);
+            var position = (TranslateTransform)header.RenderTransform;
+            position.X = column == firstColumn ? scroll.HorizontalOffset % CellSize : 0;
+            position.Y = row == firstRow ? scroll.VerticalOffset % CellSize : 0;
+        }
+
+        for (int col = firstColumn; col < endColumn; col++)
+            Header(firstRow, col + 1, col.ToString());
+        for (int line = firstRow; line < endRow; line++)
+        {
+            int row = bottomView ? rows - 1 - line : line;
+            Header(line + 1, firstColumn, row.ToString());
+            for (int col = firstColumn; col < endColumn; col++)
+            {
+                if (cellCount == body.Count) AddCell();
+                var cell = body[cellCount++];
+                if (cell.IsMouseOver) hovered = cell;
+                if (GetRow(cell) != line + 1) SetRow(cell, line + 1);
+                if (GetColumn(cell) != col + 1) SetColumn(cell, col + 1);
+                if (cell.Tag is not ValueTuple<int, int> current || current != (row, col))
+                    cell.Tag = (row, col);
+            }
+        }
+        Header(firstRow, firstColumn, "");
+        Trim(headers, headerCount);
+        Trim(body, cellCount);
+        PointAt(hovered);
+        Repaint();
+    }
+
+    void AddCell()
+    {
+        var tick = new System.Windows.Shapes.Path
+        {
+            Data = Tick, IsHitTestVisible = false, StrokeThickness = 1.8,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round, HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
         };
-        grid.LostMouseCapture += (_, _) => Commit();
-        reset.Click += (_, _) => { taken.Clear(); invalid.Clear(); Save(); };
-        clearInvalid.Click += (_, _) => { invalid.Clear(); Save(); };
-        ReadCells(cells);
-        return new RemovalMatrixView(ReadCells) { Children = { head, scroll } };
+        tick.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "AccentInk");
+        var cell = new Border
+        {
+            BorderBrush = Line, BorderThickness = new(0, 0, 1, 1),
+            Cursor = Cursors.Hand, Child = tick
+        };
+        cell.MouseLeftButtonDown += Begin;
+        cell.MouseLeftButtonUp += End;
+        cell.MouseEnter += EnterCell;
+        cell.MouseLeave += LeaveCell;
+        Children.Add(cell);
+        body.Add(cell);
+    }
+
+    void EnterCell(object sender, MouseEventArgs e) => PointAt((Border)sender);
+    void LeaveCell(object sender, MouseEventArgs e) => PointAt(null);
+
+    void PointAt(Border? cell)
+    {
+        int line = cell == null ? -1 : GetRow(cell);
+        int column = cell == null ? -1 : GetColumn(cell);
+        foreach (var label in headers)
+        {
+            bool active = GetRow(label) == line || GetColumn(label) == column;
+            if (active == (label.Tag is true)) continue;
+            label.Tag = active;
+            label.SetResourceReference(TextBlock.BackgroundProperty, active ? "SelectedSurface" : "SubtleSurface");
+            label.SetResourceReference(TextBlock.ForegroundProperty, active ? "AccentInk" : "MutedInk");
+        }
+        if (cell == null)
+        {
+            outline.Visibility = Visibility.Hidden;
+            return;
+        }
+        // 移动描边不改变单元格的边框宽度，也不触发矩阵重新排版。
+        cursor.X = column * CellSize;
+        cursor.Y = line * CellSize;
+        outline.Visibility = Visibility.Visible;
+    }
+
+    void Trim<T>(List<T> elements, int count) where T : UIElement
+    {
+        while (elements.Count > count)
+        {
+            Children.Remove(elements[^1]);
+            elements.RemoveAt(elements.Count - 1);
+        }
+    }
+
+    void Commit()
+    {
+        if (!dragging) return;
+        dragging = false;
+        ApplyRegion(taken, Rectangle(anchor, corner), adding);
+        SelectionChanged();
+    }
+
+    void Begin(object sender, MouseButtonEventArgs e)
+    {
+        var cell = (Border)sender;
+        anchor = corner = ((int, int))cell.Tag;
+        adding = !taken.Contains(anchor);
+        dragging = true;
+        if (cell.CaptureMouse()) Repaint();
+        else Commit();
+    }
+
+    void Drag(object sender, MouseEventArgs e)
+    {
+        if (!dragging || e.LeftButton != MouseButtonState.Pressed) return;
+        if (InputHitTest(e.GetPosition(this)) is Border { Tag: ValueTuple<int, int> key } cell && key != corner)
+        {
+            corner = key;
+            PointAt(cell);
+            Repaint();
+        }
+    }
+
+    void End(object sender, MouseButtonEventArgs e)
+    {
+        Commit();
+        ((Border)sender).ReleaseMouseCapture();
     }
 
     static bool Index(JToken? value, int limit, out int index)
@@ -217,14 +299,12 @@ public static class RemovalMatrix
                 yield return (row, column);
     }
 
-    public static HashSet<(int Row, int Column)> Merge(IEnumerable<(int Row, int Column)> taken, IEnumerable<(int Row, int Column)> region, bool adding)
+    public static void ApplyRegion(HashSet<(int Row, int Column)> taken, IEnumerable<(int Row, int Column)> region, bool adding)
     {
-        var result = new HashSet<(int Row, int Column)>(taken);
         if (adding)
-            result.UnionWith(region);
+            taken.UnionWith(region);
         else
-            result.ExceptWith(region);
-        return result;
+            taken.ExceptWith(region);
     }
 
     public static JArray ToJson(IEnumerable<(int Row, int Column)> taken) =>

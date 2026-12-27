@@ -72,6 +72,12 @@ public sealed partial class ParameterPanel
             SolderBallMapDialog.Edit(Window.GetWindow(FieldsPanel), map, path, activeIssue?.ParameterPaths);
             return;
         }
+        if (row.DataContext is ParameterField { Type: "removal_matrix", MatrixEnabled: true } removal &&
+            path.StartsWith(removal.Key + "[", StringComparison.Ordinal))
+        {
+            RemovalMatrixDialog.Edit(Window.GetWindow(FieldsPanel), removal);
+            return;
+        }
         if (row.DataContext is ParameterField { Type: "table" } field &&
             Descendants(row).OfType<DataGrid>().FirstOrDefault() is { } table)
         {

@@ -60,7 +60,8 @@ public sealed partial class ParameterPanel
         {
             if (step == "summary") AddSummary();
             else AddFields(step);
-            if (!FieldsPanel.Children.OfType<Grid>().Any(g => g.DataContext is ParameterField { Type: "table" or "removal_matrix" }))
+            // 层表有独立的编辑副本。其他栏目只缓存绑定方案的控件，矩阵草稿由弹窗持有。
+            if (!FieldsPanel.Children.OfType<Grid>().Any(g => g.DataContext is ParameterField { Type: "table" }))
                 pages.Add(step, FieldsPanel.Children.Cast<UIElement>().ToArray());
         }
         if (activeIssue != null || page != null) HighlightIssue();

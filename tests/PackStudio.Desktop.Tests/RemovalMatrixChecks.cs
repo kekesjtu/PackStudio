@@ -15,6 +15,7 @@ static class RemovalMatrixChecks
         {
             workspace.Select(id);
             Run(window, steps, fields, workspace);
+            if (id is "pbga_fc" or "pbga_wb") CheckVias(window, steps, fields, workspace, id);
         }
         var doc = workspace.Catalog.Create(workspace.Catalog.Load("chip_array"));
         var values = doc.Values;
@@ -24,20 +25,55 @@ static class RemovalMatrixChecks
         workspace.Load(doc);
         steps.SelectedValue = "solder_removal";
         Pump(window);
-        var matrix = Matrix(fields, 300, 300) ?? throw new Exception("large array missing");
-        var scroll = Descendants<ScrollViewer>(fields).Single(v => v.Content is Border b && b.Child == matrix);
-        if (matrix.Children.Count > 1000 || scroll.ScrollableWidth <= 0 || scroll.ScrollableHeight <= 0)
-            throw new Exception("matrix cells are not limited to the visible region");
-        Click(matrix.Children.OfType<Border>().First());
-        scroll.ScrollToEnd();
-        scroll.ScrollToRightEnd();
-        Pump(window);
-        Click(matrix.Children.OfType<Border>().Single(cell => Grid.GetRow(cell) == 300 && Grid.GetColumn(cell) == 300));
+        int realized = 0;
+        Open(fields, dialog =>
+        {
+            Pump(dialog);
+            var matrix = Matrix(dialog, 300, 300) ?? throw new Exception("large array missing");
+            var scroll = Descendants<ScrollViewer>(dialog).Single(v => v.Content is Border b && b.Child == matrix);
+            realized = matrix.Children.Count;
+            if (realized > 1100 || scroll.ScrollableWidth <= 0 || scroll.ScrollableHeight <= 0)
+                throw new Exception("matrix cells are not limited to the visible region");
+            Click(matrix.Children.OfType<Border>().First());
+            scroll.ScrollToEnd();
+            scroll.ScrollToRightEnd();
+            Pump(dialog);
+            var last = Cell(matrix, 299, 299);
+            if (Grid.GetRow(last) != 300 || Grid.GetColumn(last) != 300)
+                throw new Exception("末行末列未显示 299x299");
+            Click(last);
+            Hover(last);
+            if (values["bga.omitted_cells"] is not JArray { Count: 1 }) throw new Exception("draft changed live cells");
+            NewPackageChecks.Capture(dialog, "removal-large.png");
+            dialog.Width = dialog.MinWidth;
+            dialog.Height = dialog.MinHeight;
+            Pump(dialog);
+            CheckAxes(dialog, bottom: false);
+            NewPackageChecks.Capture(dialog, "removal-compact.png");
+            scroll.ScrollToEnd();
+            scroll.ScrollToRightEnd();
+            Pump(dialog);
+            SetView(dialog, bottom: true);
+            Pump(dialog);
+            var mirrored = Cell(matrix, 299, 299);
+            if (Grid.GetRow(mirrored) != 1 || mirrored.Child.Visibility != Visibility.Hidden ||
+                scroll.VerticalOffset != 0 || scroll.HorizontalOffset != scroll.ScrollableWidth)
+                throw new Exception("大阵列底视未保持同一孔位或水平滚动位置");
+            SetView(dialog, bottom: false);
+            Pump(dialog);
+            if (Cell(matrix, 299, 299).Child.Visibility != Visibility.Hidden || scroll.VerticalOffset != scroll.ScrollableHeight)
+                throw new Exception("恢复俯视后丢失去球选择或原滚动位置");
+            Accept(dialog);
+        });
         var result = (JArray)values["bga.omitted_cells"]!;
         if (result.Count != 3 || result[0]["row"]!.Value<int>() != 0 || result[1]["row"]!.Value<int>() != 299 ||
             result[1]["column"]!.Value<int>() != 299 || result[2]["row"]!.Value<int>() != 301)
             throw new Exception("scrolling changed the cell indices or discarded a retained out-of-range entry");
-        Descendants<Button>(fields).Single(b => Equals(b.Content, "清除无效项")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Open(fields, dialog =>
+        {
+            Descendants<Button>(dialog).Single(b => Equals(b.Content, "清除无效项")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Accept(dialog);
+        });
         if (((JArray)values["bga.omitted_cells"]!).Count != 2)
             throw new Exception("clearing out-of-range cells removed valid selections");
         var malformed = workspace.Catalog.Create(workspace.Catalog.Load("pbga_fc"));
@@ -47,17 +83,21 @@ static class RemovalMatrixChecks
         workspace.Load(malformed);
         steps.SelectedValue = "solder_removal";
         Pump(window);
-        var reset = Descendants<Button>(fields).Single(b => Equals(b.Content, "重置为空"));
-        if (!reset.IsEnabled || malformed.Values["bga.omitted_cells"]!.Text() != "bad array")
-            throw new Exception("a malformed removal list must remain editable until explicitly reset");
-        reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Open(fields, dialog =>
+        {
+            var reset = Descendants<Button>(dialog).Single(b => Equals(b.Content, "重置为空"));
+            if (!reset.IsEnabled || malformed.Values["bga.omitted_cells"]!.Text() != "bad array")
+                throw new Exception("a malformed removal list must remain editable until explicitly reset");
+            reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Accept(dialog);
+        });
         if (malformed.Values["bga.omitted_cells"] is not JArray { Count: 0 } || malformed.Values["cover.type"] is not JObject)
             throw new Exception("reset did not isolate the malformed removal list");
         malformed.Values["bga.rows"] = 2.5;
         var form = new ParameterForm(workspace);
         if (form.Fields.Single(f => f.Key == "bga.omitted_cells").MatrixRows != 0)
             throw new Exception("a fractional row count was truncated into an editable matrix");
-        Console.WriteLine($"PASS matrix editing, scrolling, retained inputs and 300×300 layout ({matrix.Children.Count} controls)");
+        Console.WriteLine($"PASS matrix editing, scrolling, retained inputs and 300×300 layout ({realized} controls)");
     }
 
     // 去球矩阵：框选矩形归一化、增删合并与写回顺序；界面按行列数生成格子并可单击切换。
@@ -66,24 +106,18 @@ static class RemovalMatrixChecks
         var region = RemovalMatrix.Rectangle((2, 3), (0, 1)).ToList();
         if (region.Count != 9 || region[0] != (0, 1) || region[^1] != (2, 3))
             throw new Exception("框选矩形未按起点与终点归一化");
-        if (RemovalMatrix.Merge([(1, 1)], [(1, 1), (1, 2)], false).Count != 0)
+        HashSet<(int, int)> taken = [(1, 1)];
+        RemovalMatrix.ApplyRegion(taken, [(1, 1), (1, 2)], false);
+        if (taken.Count != 0)
             throw new Exception("框选恢复未清除选中格子");
-        if (RemovalMatrix.Merge([(1, 1)], [(1, 2), (2, 2)], true).Count != 3)
+        taken.Add((1, 1));
+        RemovalMatrix.ApplyRegion(taken, [(1, 2), (2, 2)], true);
+        if (!taken.SetEquals([(1, 1), (1, 2), (2, 2)]))
             throw new Exception("框选去除未并入选中格子");
         var ordered = RemovalMatrix.ToJson([(2, 1), (0, 3), (0, 1)]);
         var coordinates = ordered.Select(cell => (cell["row"]!.Value<int>(), cell["column"]!.Value<int>()));
         if (!coordinates.SequenceEqual(new[] { (0, 1), (0, 3), (2, 1) }))
             throw new Exception("去球单元写回顺序不稳定");
-        var malformed = new JArray(new JObject { ["row"] = "invalid", ["column"] = 0 });
-        JArray? correction = null;
-        var malformedView = RemovalMatrix.Build(malformed, 2, 2, value => correction = value);
-        if (correction != null || malformed[0]!["row"]!.Value<string>() != "invalid")
-            throw new Exception("displaying invalid matrix coordinates modified their input");
-        var clearMalformed = Descendants<Button>(malformedView).Single(button => button.Content?.ToString() == "重置为空");
-        if (!clearMalformed.IsEnabled) throw new Exception("invalid matrix coordinates cannot be explicitly cleared");
-        clearMalformed.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        if (correction?.Count != 0) throw new Exception("explicit matrix reset did not clear invalid coordinates");
-
         if (steps.Items.Cast<WizardStep>().All(step => step.Key != "solder_removal"))
             return;
         var bga = workspace.Document.Values;
@@ -93,85 +127,229 @@ static class RemovalMatrixChecks
         var balls = Box(fields, "显式去球") ?? throw new Exception("缺少显式去球勾选框");
         balls.IsChecked = true;
         Pump(window);
-        var matrix = Matrix(fields, rows, columns) ?? throw new Exception("去球单元缺少行列数对应的矩阵");
-        var cells = matrix.Children.OfType<Border>().Where(cell => cell.Tag != null).ToList();
-        int visibleRows = cells.Max(Grid.GetRow), visibleColumns = cells.Max(Grid.GetColumn);
-        if (visibleRows > rows || visibleColumns > columns ||
-            cells.Select(c => (Grid.GetRow(c), Grid.GetColumn(c))).Distinct().Count() != visibleRows * visibleColumns)
-            throw new Exception($"去球矩阵可见格子缺失或超出 {rows}×{columns} 范围");
-        Click(cells[0]);
-        if ((bga["bga.omitted_cells"] as JArray ?? []).Count != 1)
-            throw new Exception("单击矩阵格子未写入去球单元");
-        Click(cells[cells.Count - 1]);
-        if ((bga["bga.omitted_cells"] as JArray ?? []).Count != 2)
-            throw new Exception("分散点选未保留已去除格子");
-        Click(cells[0]);
-        if ((bga["bga.omitted_cells"] as JArray ?? []).Count != 1)
-            throw new Exception("再次单击矩阵格子未恢复焊球");
+        if (Matrix(fields, rows, columns) != null || !EditButton(fields).IsEnabled)
+            throw new Exception("显式去球未使用编辑按钮和独立弹窗");
+        var initial = bga["bga.omitted_cells"]!.DeepClone();
         long revision = workspace.Revision;
+        Open(fields, dialog =>
+        {
+            Pump(dialog);
+            var matrix = Matrix(dialog, rows, columns) ?? throw new Exception("去球弹窗缺少对应的矩阵");
+            var cells = matrix.Children.OfType<Border>().Where(cell => cell.Tag != null).ToList();
+            int visibleRows = cells.Max(Grid.GetRow), visibleColumns = cells.Max(Grid.GetColumn);
+            if (visibleRows > rows || visibleColumns > columns ||
+                cells.Select(c => (Grid.GetRow(c), Grid.GetColumn(c))).Distinct().Count() != visibleRows * visibleColumns)
+                throw new Exception($"去球矩阵可见格子缺失或超出 {rows}×{columns} 范围");
+            Click(cells[0]);
+            if (cells[0].Child.Visibility == Visibility.Visible) throw new Exception("去球后格子仍为勾选");
+            Click(cells[^1]);
+            Click(cells[0]);
+            if (cells[0].Child.Visibility != Visibility.Visible || cells[^1].Child.Visibility == Visibility.Visible)
+                throw new Exception("再次点选未恢复单独的位置");
+            dialog.Close();
+        });
+        if (!JToken.DeepEquals(initial, bga["bga.omitted_cells"]) || workspace.Revision != revision)
+            throw new Exception("取消去球修改后改变了原方案");
+        Open(fields, dialog =>
+        {
+            Pump(dialog);
+            var cells = Matrix(dialog, rows, columns)!.Children.OfType<Border>().ToList();
+            Click(cells[0]);
+            Click(cells[^1]);
+            Accept(dialog);
+        });
+        if (bga["bga.omitted_cells"] is not JArray { Count: 2 } || workspace.Revision != revision + 1)
+            throw new Exception("去球多次编辑应在确定时一次性写入");
+        if (!Descendants<TextBlock>(fields).Any(label => label.Text.Contains("去球名单共 2 项")))
+            throw new Exception("确认去球后未在参数区更新名单数量");
+        revision = workspace.Revision;
         var selection = bga["bga.omitted_cells"]!.DeepClone();
         balls.IsChecked = false;
         Pump(window);
-        if (Reset(fields) != null || bga["bga.explicit_removal_enabled"].Flag()) throw new Exception("关闭显式去球后矩阵仍可见或开关仍生效");
+        if (EditButton(fields).IsEnabled || bga["bga.explicit_removal_enabled"].Flag())
+            throw new Exception("显式去球关闭后仍允许编辑");
         balls.IsChecked = true;
         Pump(window);
-        if (Reset(fields) == null || workspace.Revision != revision + 2 || !JToken.DeepEquals(selection, bga["bga.omitted_cells"]))
+        if (!EditButton(fields).IsEnabled || workspace.Revision != revision + 2 || !JToken.DeepEquals(selection, bga["bga.omitted_cells"]))
             throw new Exception("显式去球启用关闭未保存开关状态或未保留去除单元");
-        var reset = Descendants<Button>(fields).SingleOrDefault(button => button.Content?.ToString() == "重置为空")
-            ?? throw new Exception("去球矩阵缺少重置按钮");
-        reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        if ((bga["bga.omitted_cells"] as JArray ?? []).Count != 0)
-            throw new Exception("重置按钮未清空去球单元");
-
-        if (steps.Items.Cast<WizardStep>().All(step => step.Key != "thermal_vias"))
-            return;
-        steps.SelectedValue = "thermal_vias";
-        window.UpdateLayout();
-        if (NumericBox(fields, "通孔 Y 方向数量") == null)
-            return;
-        if (workspace.Document.TemplateId == "qfn")
+        Open(fields, dialog =>
         {
-            if (Reset(fields) != null) throw new Exception("QFN must not offer via removal");
-            return;
-        }
-        var removal = RemovalBox(fields) ?? throw new Exception("PBGA missing via removal toggle");
-        if (Reset(fields) != null) throw new Exception("disabled via matrix is visible");
-        removal.IsChecked = true;
-        Pump(window);
-        int viaColumns = (int)workspace.Document.Values["vias.columns"].Number();
-        int viaRows = (int)workspace.Document.Values["vias.rows"].Number();
-        if (Matrix(fields, viaRows, viaColumns) == null || Reset(fields) == null)
-            throw new Exception("PBGA via selection matrix must be directly available");
-        var rowCount = NumericBox(fields, "通孔 Y 方向数量") ?? throw new Exception("去通孔单元缺少通孔行数字段");
-        string original = rowCount.Text;
-        rowCount.Text = "3";
-        window.UpdateLayout();
-        var viaMatrix = Matrix(fields, 3, viaColumns);
-        if (viaMatrix == null || viaMatrix.Children.OfType<Border>().Max(Grid.GetRow) != 3)
-            throw new Exception("去孔矩阵未随阵列行列数重建");
-        Click(viaMatrix.Children.OfType<Border>().First(cell => cell.Tag != null));
-        if ((workspace.Document.Values["vias.omitted_cells"] as JArray ?? []).Count != 1)
-            throw new Exception("去孔单元未写回文档");
-        Reset(fields)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        rowCount.Text = original;
-        window.UpdateLayout();
-        removal.IsChecked = false;
-        Pump(window);
-        if (Reset(fields) != null) throw new Exception("disabled via matrix remains visible");
-        var enabled = Descendants<CheckBox>(fields).Single(box => box.Content?.ToString()?.Contains("热通孔") == true);
-        enabled.IsChecked = false;
-        Pump(window);
-        if (Descendants<CheckBox>(fields).Count() != 1 || RemovalBox(fields) != null)
-            throw new Exception("未启用热通孔时仍有参数控件");
-        Descendants<CheckBox>(fields).Single().IsChecked = true;
-        Pump(window);
+            var reset = Descendants<Button>(dialog).Single(b => Equals(b.Content, "重置为空"));
+            if (!reset.IsEnabled) throw new Exception("重新打开去球窗口丢失名单");
+            reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Accept(dialog);
+        });
+        if (bga["bga.omitted_cells"] is not JArray { Count: 0 })
+            throw new Exception("重置按钮未清空去球单元");
     }
 
-    static CheckBox? RemovalBox(StackPanel fields) => Box(fields, "通孔去除");
+    static void CheckVias(MainWindow window, ListBox steps, StackPanel fields, Workspace workspace, string family)
+    {
+        var document = workspace.Catalog.Create(workspace.Catalog.Load(family));
+        var values = document.Values;
+        values["vias.enabled"] = true;
+        values["vias.removal_enabled"] = false;
+        values["vias.rows"] = 4;
+        values["vias.columns"] = 5;
+        values["vias.pitch"] = 0.5;
+        values["vias.omitted_cells"] = new JArray();
+        workspace.Load(document);
+        steps.SelectedValue = "thermal_vias";
+        Pump(window);
+        var removal = Box(fields, "通孔去除") ?? throw new Exception(family + " 缺少通孔去除开关");
+        if (EditButton(fields).IsEnabled || Descendants<RemovalMatrix>(fields).Any())
+            throw new Exception("未启用通孔去除时不应允许编辑");
+        removal.IsChecked = true;
+        Pump(window);
+        if (!EditButton(fields).IsEnabled || Descendants<RemovalMatrix>(fields).Any())
+            throw new Exception("通孔去除应使用编辑按钮和独立弹窗");
+        long revision = workspace.Revision;
+        var before = values.DeepClone();
+        Open(fields, dialog =>
+        {
+            Pump(dialog);
+            if (((Button)dialog.FindName("ImportButton")).IsVisible)
+                throw new Exception("通孔不应提供 PACK 焊球文件导入");
+            var grid = Matrix(dialog, 4, 5) ?? throw new Exception("通孔去除缺少对应矩阵");
+            CheckHeaders(grid, 4, 5);
+            var first = Cell(grid, 0, 0);
+            Click(first);
+            if (first.Child.Visibility == Visibility.Visible || !JToken.DeepEquals(before, values))
+                throw new Exception("去孔操作没有只更新弹窗草稿");
+            Hover(first);
+            CheckAxes(dialog, bottom: false);
+            if (family == "pbga_wb") NewPackageChecks.Capture(dialog, "via-top.png");
+            dialog.Close();
+        });
+        if (workspace.Revision != revision || !JToken.DeepEquals(before, values))
+            throw new Exception("关闭去孔弹窗改变了原方案");
+        Open(fields, dialog =>
+        {
+            Pump(dialog);
+            var grid = Matrix(dialog, 4, 5)!;
+            Click(Cell(grid, 0, 0));
+            SetView(dialog, bottom: true);
+            Pump(dialog);
+            CheckHeaders(grid, 4, 5, bottom: true);
+            var first = Cell(grid, 0, 0);
+            if (Grid.GetRow(first) != 4 || first.Child.Visibility == Visibility.Visible)
+                throw new Exception("底视图未随孔位保留去除状态");
+            var other = Cell(grid, 1, 4);
+            if (Grid.GetRow(other) != 3 || Grid.GetColumn(other) != 5) throw new Exception("底视图孔位映射错误");
+            Click(other);
+            Hover(other);
+            if (family == "pbga_wb") NewPackageChecks.Capture(dialog, "via-bottom.png");
+            Accept(dialog);
+        });
+        var selection = RemovalMatrix.ToJson([(0, 0), (1, 4)]);
+        if (workspace.Revision != revision + 1 || !JToken.DeepEquals(values["vias.omitted_cells"], selection) ||
+            !Descendants<TextBlock>(fields).Any(label => label.Text.Contains("去孔名单共 2 项")))
+            throw new Exception("确定后去孔名单方向、数量或写回次数不正确");
+        workspace.Undo();
+        if (!JToken.DeepEquals(before, values)) throw new Exception("撤销去孔未恢复原方案");
+        workspace.Redo();
+        Pump(window);
+        if (!JToken.DeepEquals(values["vias.omitted_cells"], selection)) throw new Exception("重做去孔未恢复名单");
+        if (family == "pbga_wb") NewPackageChecks.Capture(window, "via-sidebar.png");
+        removal.IsChecked = false;
+        if (EditButton(fields).IsEnabled || !JToken.DeepEquals(values["vias.omitted_cells"], selection))
+            throw new Exception("关闭去孔未保留已选位置");
+        removal.IsChecked = true;
+        var rowCount = Descendants<NumericEditor>(fields).Single(box => box.DataContext is ParameterField { Key: "vias.rows" });
+        rowCount.Text = "3";
+        Pump(window);
+        Open(fields, dialog =>
+        {
+            Pump(dialog);
+            var grid = Matrix(dialog, 3, 5) ?? throw new Exception("重新打开矩阵未读取当前行列数");
+            if (Cell(grid, 1, 4).Child.Visibility == Visibility.Visible) throw new Exception("修改阵列大小后丢失原孔位");
+            ((Button)dialog.FindName("ResetButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Accept(dialog);
+        });
+        if (values["vias.omitted_cells"] is not JArray { Count: 0 }) throw new Exception("重置去孔未清空名单");
+        rowCount.Text = "31";
+        Pump(window);
+        Open(fields, dialog =>
+        {
+            if (((Button)dialog.FindName("OkButton")).IsEnabled || !((TextBlock)dialog.FindName("ErrorText")).Text.Contains("30"))
+                throw new Exception("通孔矩阵未遵循孔数上限");
+            dialog.Close();
+        });
+        rowCount.Text = "1";
+        Descendants<NumericEditor>(fields).Single(box => box.DataContext is ParameterField { Key: "vias.columns" }).Text = "1";
+        Pump(window);
+        Open(fields, dialog =>
+        {
+            Pump(dialog);
+            var single = Matrix(dialog, 1, 1)!;
+            CheckHeaders(single, 1, 1);
+            SetView(dialog, bottom: true);
+            CheckHeaders(single, 1, 1, bottom: true);
+            if (family == "pbga_wb") NewPackageChecks.Capture(dialog, "via-single.png");
+            dialog.Close();
+        });
+        var enabled = Descendants<CheckBox>(fields).Single(box => box.DataContext is ParameterField { Key: "vias.enabled" });
+        enabled.IsChecked = false;
+        Pump(window);
+        if (Box(fields, "通孔去除") != null || Descendants<Button>(fields).Any(b => b.DataContext is ParameterField { Key: "vias.omitted_cells" }))
+            throw new Exception("通孔已关闭，去孔入口仍然可见");
+        Console.WriteLine($"PASS {family} via dialog, model axes, cancel, resize, undo/redo and view selection");
+    }
+
+    internal static Border Cell(Grid grid, int row, int column) =>
+        grid.Children.OfType<Border>().Single(b => Equals(b.Tag, (row, column)));
+
+    internal static void Hover(Border cell)
+    {
+        cell.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.MouseEnterEvent });
+        var highlighted = ((Grid)cell.Parent).Children.OfType<TextBlock>().Where(t => t.Tag is true).ToArray();
+        if (highlighted.Length != 2 || !highlighted.Any(t => Grid.GetColumn(t) == Grid.GetColumn(cell)) ||
+            !highlighted.Any(t => Grid.GetRow(t) == Grid.GetRow(cell)))
+            throw new Exception("悬停时未高亮对应的行号、列号");
+    }
+
+    internal static void SetView(RemovalMatrixDialog dialog, bool bottom)
+    {
+        ((RadioButton)dialog.FindName(bottom ? "BottomView" : "TopView")).IsChecked = true;
+        dialog.UpdateLayout();
+        CheckAxes(dialog, bottom);
+    }
+
+    internal static void CheckAxes(RemovalMatrixDialog dialog, bool bottom)
+    {
+        var x = (FrameworkElement)dialog.FindName("AxisX");
+        var y = (FrameworkElement)dialog.FindName("AxisY");
+        var frame = (FrameworkElement)dialog.FindName("MatrixScroll");
+        var topLeft = frame.TranslatePoint(new Point(), dialog);
+        var xStart = x.TranslatePoint(new Point(), dialog);
+        var yStart = y.TranslatePoint(new Point(), dialog);
+        var xEnd = x.TranslatePoint(new Point(x.ActualWidth, 0), dialog);
+        var yEnd = y.TranslatePoint(new Point(0, y.ActualHeight), dialog);
+        if (!x.IsVisible || !y.IsVisible || xStart.Y >= topLeft.Y || yStart.X >= topLeft.X ||
+            xEnd.X <= xStart.X || (bottom ? yStart.Y <= yEnd.Y : yStart.Y >= yEnd.Y))
+            throw new Exception("矩阵外侧的 X、Y 箭头位置或方向不正确");
+    }
+
+    internal static void CheckHeaders(Grid grid, int rows, int columns, bool bottom = false)
+    {
+        var headers = grid.Children.OfType<TextBlock>().Where(t => t.Text.Length != 0).ToArray();
+        var columnText = headers.Where(t => Grid.GetRow(t) == 0).OrderBy(Grid.GetColumn).Select(t => int.Parse(t.Text));
+        var rowText = headers.Where(t => Grid.GetColumn(t) == 0).OrderBy(Grid.GetRow).Select(t => int.Parse(t.Text));
+        if (!columnText.SequenceEqual(Enumerable.Range(0, columns)) ||
+            !rowText.SequenceEqual(bottom ? Enumerable.Range(0, rows).Reverse() : Enumerable.Range(0, rows)))
+            throw new Exception("矩阵表头应使用从 0 开始的原始行列号");
+    }
+
+    static Button EditButton(StackPanel fields) => Descendants<Button>(fields)
+        .Single(b => b.DataContext is ParameterField { Type: "removal_matrix" });
+
+    internal static void Open(StackPanel fields, Action<RemovalMatrixDialog> check) =>
+        Program.CheckDialog(EditButton(fields), check);
+
+    internal static void Accept(RemovalMatrixDialog dialog) =>
+        ((Button)dialog.FindName("OkButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
     static CheckBox? Box(StackPanel fields, string label) => Descendants<CheckBox>(fields).SingleOrDefault(box => box.Content?.ToString() == label);
-
-    static Button? Reset(StackPanel fields) => Descendants<Button>(fields).FirstOrDefault(button => button.Content?.ToString() == "重置为空");
 
     static void Pump(Window window)
     {
@@ -179,19 +357,14 @@ static class RemovalMatrixChecks
         window.UpdateLayout();
     }
 
-    static Grid? Matrix(StackPanel fields, int rows, int columns) => Descendants<ScrollViewer>(fields)
+    static Grid? Matrix(DependencyObject fields, int rows, int columns) => Descendants<ScrollViewer>(fields)
         .Select(view => view.Content is Border frame ? frame.Child : view.Content).OfType<Grid>()
         .FirstOrDefault(grid => grid.RowDefinitions.Count == rows + 1 && grid.ColumnDefinitions.Count == columns + 1);
 
-    static TextBox? NumericBox(StackPanel fields, string label) => fields.Children.OfType<Grid>()
-        .Where(row => row.Children.OfType<DockPanel>().SelectMany(panel => panel.Children.OfType<TextBlock>()).Any(text => text.Text == label) ||
-            row.Children.OfType<TextBlock>().Any(text => text.Text == label))
-        .SelectMany(row => Descendants<TextBox>(row)).FirstOrDefault();
-
     static void Click(Border cell)
     {
-        cell.RaiseEvent(Mouse(MouseButtonEvent.LeftDown, UIElement.MouseLeftButtonDownEvent));
-        cell.RaiseEvent(Mouse(MouseButtonEvent.LeftUp, UIElement.MouseLeftButtonUpEvent));
+        cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+        cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
     }
 
     static IEnumerable<T> Descendants<T>(DependencyObject root)
@@ -208,9 +381,4 @@ static class RemovalMatrixChecks
                 yield return nested;
         }
     }
-
-    enum MouseButtonEvent { LeftDown, LeftUp }
-
-    static MouseButtonEventArgs Mouse(MouseButtonEvent kind, RoutedEvent routed) =>
-        new(System.Windows.Input.Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = routed };
 }

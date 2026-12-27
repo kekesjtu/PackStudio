@@ -82,14 +82,14 @@ static class FieldLayoutChecks
             throw new Exception("没有任何字段显示定义中的取值范围");
         if (matrices == 0 || checkboxes == 0)
             throw new Exception("没有覆盖矩阵头部或正方形勾选框");
-        Console.WriteLine($"PASS field spacing, square checkboxes, {switches} stable switches and matrix expansion with discrete switching");
+        Console.WriteLine($"PASS field spacing, square checkboxes, {switches} stable switches and removal dialogs with discrete switching");
     }
 
     static void CheckRows(StackPanel fields, string context)
     {
         var visible = fields.Children.OfType<FrameworkElement>().Where(row => row.Visibility == Visibility.Visible).ToList();
         var lines = visible.OfType<Grid>().Where(row => row.DataContext is ParameterField field &&
-            field.Type is not ("table" or "removal_matrix") && field.Definition["help_text"] == null && field.Notice.Length == 0).ToList();
+            field.Type != "table" && field.Definition["help_text"] == null && field.Notice.Length == 0).ToList();
         if (lines.Any(row => row.ActualHeight < 25.5) ||
             lines.Count > 1 && lines.Max(row => row.ActualHeight) - lines.Min(row => row.ActualHeight) > 0.6)
             throw new Exception(context + ": 单行字段高度不统一: " + string.Join(", ", lines.Select(row => $"{((ParameterField)row.DataContext).Key}={row.ActualHeight:F1}")));
@@ -217,15 +217,8 @@ static class FieldLayoutChecks
         foreach (var row in fields.Children.OfType<Grid>().Where(row => row.IsVisible && row.DataContext is ParameterField { Type: "removal_matrix" }).ToList())
         {
             var field = (ParameterField)row.DataContext;
-            if (field.Definition["enabled_key"] == null)
-            {
-                if (!row.Children.OfType<RemovalMatrixEditor>().Single().IsVisible || Descendants<CheckBox>(row).Any())
-                    throw new Exception("直接孔位矩阵不应带启用开关");
-                matrices++;
-                continue;
-            }
             var box = Descendants<CheckBox>(row).Single();
-            var editor = row.Children.OfType<RemovalMatrixEditor>().Single();
+            var edit = Descendants<Button>(row).Single();
             bool original = field.MatrixEnabled;
             long revision = workspace.Revision;
             var values = workspace.Document.Values.DeepClone();
@@ -233,22 +226,22 @@ static class FieldLayoutChecks
             if (switchesRepresentation) values["bga.representation"] = "discrete";
             box.IsChecked = false;
             window.UpdateLayout();
-            double collapsedHeight = row.ActualHeight;
-            if (field.MatrixEnabled || editor.Visibility != Visibility.Collapsed || Math.Abs(collapsedHeight - box.ActualHeight) > 0.6)
-                throw new Exception("收起矩阵仍占用附属内容空间");
+            var before = box.TranslatePoint(new Point(), window);
+            if (field.MatrixEnabled || edit.IsEnabled || Math.Abs(row.ActualHeight - box.ActualHeight) > 0.6)
+                throw new Exception("关闭矩阵后仍可编辑或留有附属区域");
             box.IsChecked = true;
             window.UpdateLayout();
-            var header = row.Children.OfType<FrameworkElement>().Single(child => Grid.GetRow(child) == 0);
-            if (!field.MatrixEnabled || !editor.IsVisible || row.ActualHeight <= collapsedHeight ||
-                Math.Abs(editor.TranslatePoint(new Point(), row).Y - header.ActualHeight - 6) > 0.6)
-                throw new Exception("矩阵展开后未使用统一的头部与内容间距");
+            if (!field.MatrixEnabled || !edit.IsEnabled || Descendants<RemovalMatrix>(row).Any())
+                throw new Exception(field.Label + "应使用独立弹窗");
+            if ((before - box.TranslatePoint(new Point(), window)).Length > 0.5)
+                throw new Exception(field.Label + "启用后位置跳变");
             CheckBoxes(row);
             if (workspace.Document.TemplateId == "pbga_fc" && field.Key == "bga.omitted_cells")
-                NewPackageChecks.Capture(window, "field-layout-matrix-expanded.png");
+                NewPackageChecks.Capture(window, "removal-sidebar.png");
             box.IsChecked = original;
             window.UpdateLayout();
             if (workspace.Revision != revision + 2 || !JToken.DeepEquals(values, workspace.Document.Values))
-                throw new Exception("矩阵展开收起未按需切换离散建模，或修改了去除名单");
+                throw new Exception("矩阵启用或关闭未按需切换离散建模，或修改了去除名单");
             matrices++;
         }
     }

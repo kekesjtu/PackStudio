@@ -54,11 +54,24 @@ public sealed class ParameterField : ObservableObject
         get => form.Values[Definition["enabled_key"].Text()].Flag();
         set => form.Set(Definition["enabled_key"].Text(), new JValue(value));
     }
-    public string Notice => (Key == "bga.omitted_cells" && MatrixEnabled ||
-        Key == "bga.ball_map_enabled" && BooleanValue || Key == "bga.representation" && SolderBalls.RequiresDiscrete(form.Values))
-        ? "已启用显式去球或焊球坐标表，BGA 焊球固定使用 Discrete Cuboids（离散建模）。关闭这两项后可选择其他建模方式。" : "";
+    public string Notice => Key switch
+    {
+        "bga.omitted_cells" when MatrixEnabled => Value is JArray cells
+            ? $"去球名单共 {cells.Count} 项。显式去球需使用离散建模（Discrete Cuboids）。"
+            : "去球名单格式有误，请打开矩阵重置或导入。显式去球需使用离散建模。",
+        "vias.omitted_cells" when MatrixEnabled => Value is JArray vias
+            ? $"去孔名单共 {vias.Count} 项。"
+            : "去孔名单格式有误，请打开矩阵重置。",
+        "bga.ball_map_enabled" when BooleanValue => "焊球坐标表需使用离散建模（Discrete Cuboids）。",
+        "bga.representation" when SolderBalls.RequiresDiscrete(form.Values) =>
+            "当前仅支持离散建模（Discrete Cuboids）。关闭显式去球和焊球坐标表后可选择其他建模方式。",
+        _ => ""
+    };
     public int MatrixRows => Count(Definition["rows_key"].Text());
     public int MatrixColumns => Count(Definition["columns_key"].Text());
+    internal bool IsBallMatrix => Key == "bga.omitted_cells";
+    internal IEnumerable<string> ActiveBallImportOptions => form.ActiveBallImportOptions;
+    internal int MatrixLimit => form.Template.Fields.Single(f => f["key"].Text() == Definition["rows_key"].Text())["maximum"]!.Value<int>();
     int Count(string key)
     {
         if (form.Values[key] is not { Type: JTokenType.Integer or JTokenType.Float } value) return 0;
@@ -76,6 +89,7 @@ public sealed class ParameterField : ObservableObject
                 form.Set(Key, FieldValues.Parse(Definition, value, scale), typing: true);
         }
     }
+    internal void ImportBalls(JArray omitted) => form.ImportBalls(omitted);
     internal void FinishTyping() => form.FinishTyping();
     public void Set(JToken value) => form.Set(Key, value);
     internal IEnumerable<string> RuleDependencies(string rule) =>

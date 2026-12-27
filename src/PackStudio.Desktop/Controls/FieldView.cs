@@ -20,13 +20,8 @@ public static partial class FieldView
         FrameworkElement view;
         if (control == "removal_matrix")
         {
-            var header = new StackPanel();
-            bool toggle = f["enabled_key"] != null;
-            header.Children.Add(toggle ? BooleanEditor(field, nameof(ParameterField.MatrixEnabled), field.Label) : Label(field.Label));
-            AddHelp(header, field);
-            var matrix = new RemovalMatrixEditor(field);
-            if (toggle) VisibilityBinding(matrix, field, nameof(ParameterField.MatrixEnabled));
-            view = HeaderBodyRow(header, matrix);
+            view = ToggleEditorRow(field, nameof(ParameterField.MatrixEnabled), field, nameof(ParameterField.MatrixEnabled),
+                field.IsBallMatrix ? "编辑去球矩阵…" : "编辑去孔矩阵…", owner => RemovalMatrixDialog.Edit(owner, field));
         }
         else if (control == "checkbox")
         {
@@ -75,15 +70,21 @@ public static partial class FieldView
         return view;
     }
 
-    internal static Grid BallMapRow(ParameterField toggle, ParameterField map)
+    internal static Grid BallMapRow(ParameterField toggle, ParameterField map) =>
+        ToggleEditorRow(toggle, nameof(ParameterField.BooleanValue), map, nameof(ParameterField.Visible),
+            "编辑焊球坐标…", owner => SolderBallMapDialog.Edit(owner, map));
+
+    static Grid ToggleEditorRow(ParameterField toggle, string checkProperty, ParameterField field, string enabledProperty,
+        string buttonLabel, Action<Window> open)
     {
         var line = new DockPanel();
-        var box = BooleanEditor(toggle, nameof(ParameterField.BooleanValue), toggle.Label);
+        var box = BooleanEditor(toggle, checkProperty, toggle.Label);
         box.Margin = new(0, 0, 12, 0);
         line.Children.Add(box);
-        var edit = new Button { Content = "Click To Edit", DataContext = map, Margin = new(0), Padding = new(8, 2, 8, 2), Height = 26 };
-        Bind(edit, UIElement.IsEnabledProperty, map, nameof(ParameterField.Visible), BindingMode.OneWay);
-        edit.Click += (_, _) => SolderBallMapDialog.Edit(Window.GetWindow(edit), map);
+        var edit = new Button { Content = buttonLabel, DataContext = field, Margin = new(0), Padding = new(8, 2, 8, 2) };
+        edit.SetResourceReference(FrameworkElement.HeightProperty, "FieldLineHeight");
+        Bind(edit, UIElement.IsEnabledProperty, field, enabledProperty, BindingMode.OneWay);
+        edit.Click += (_, _) => open(Window.GetWindow(edit));
         line.Children.Add(edit);
         var editors = new StackPanel();
         editors.Children.Add(line);
@@ -105,8 +106,9 @@ public static partial class FieldView
     {
         if (field.Definition["help_text"].Text() is string help && help.Length > 0)
             editors.Children.Add(new TextBlock { Text = help, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.SlateGray, FontSize = 11 });
-        if (field.Key is not ("bga.omitted_cells" or "bga.ball_map_enabled" or "bga.representation")) return;
-        var notice = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkSlateBlue, FontSize = 11 };
+        if (field.Type != "removal_matrix" && field.Key is not ("bga.ball_map_enabled" or "bga.representation")) return;
+        var notice = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
+        notice.SetResourceReference(TextBlock.ForegroundProperty, "AccentInk");
         Bind(notice, TextBlock.TextProperty, field, nameof(ParameterField.Notice), BindingMode.OneWay);
         var style = new Style(typeof(TextBlock));
         style.Setters.Add(new Setter(FrameworkElement.MarginProperty, Application.Current.FindResource("FieldBodySpacing")));
@@ -116,8 +118,8 @@ public static partial class FieldView
         editors.Children.Add(notice);
     }
 
-    public static void VisibilityBinding(FrameworkElement view, ParameterField field, string property = nameof(ParameterField.Visible)) =>
-        view.SetBinding(UIElement.VisibilityProperty, new Binding(property) { Source = field, Converter = VisibilityConverter });
+    public static void VisibilityBinding(FrameworkElement view, ParameterField field) =>
+        view.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ParameterField.Visible)) { Source = field, Converter = VisibilityConverter });
     static void Bind(FrameworkElement view, DependencyProperty property, ParameterField field, string name, BindingMode mode = BindingMode.TwoWay) =>
         view.SetBinding(property, new Binding(name) { Source = field, Mode = mode, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
 }
