@@ -13,32 +13,69 @@ internal sealed class BlockBatch : ModelVisual3D
     bool onScreen = true;
     readonly GeometryModel3D body = new(), highlight = new();
     BlockMesh? normal, selected;
-    LinesVisual3D? outlines;
+    readonly Material accent;
+    BatchOutlines? outlines, markedOutlines;
+    ModelDisplayMode mode;
+    Color wireColor;
     PreviewProjection? outlineView;
     bool useStrips;
-    bool ShowEdges => !full.Dense || outlineView != null;
+    bool Wireframe => mode == ModelDisplayMode.Wireframe;
+    bool ShowEdges => mode != ModelDisplayMode.Solid && (!full.Dense || outlineView != null || Wireframe && onScreen);
     readonly double size;
 
     public Block Representative => full.Blocks[0];
     public int VisibleCount => (normal?.Blocks.Length ?? 0) + (selected?.Blocks.Length ?? 0);
     public bool Visible => VisibleCount > 0;
 
-    public BlockBatch(BlockMesh mesh, DiffuseMaterial material, Material accent)
+    public BlockBatch(BlockMesh mesh, DiffuseMaterial material, Material accent, ModelDisplayMode displayMode)
     {
         full = normal = mesh;
         size = mesh.Blocks.Max(b => Math.Max(b.Size.X, b.Size.Y));
         body.Geometry = mesh.Geometry;
-        SetMaterial(material);
-        highlight.Material = accent;
-        if (!full.Dense) highlight.BackMaterial = accent;
+        this.accent = accent;
+        SetAppearance(material, displayMode);
         Content = surfaces = new Model3DGroup { Children = { body, highlight } };
-        if (ShowEdges) DrawEdges();
     }
 
-    public void SetMaterial(DiffuseMaterial material)
+    // Helix 首帧尚未取得相机矩阵时，会把屏幕线宽当成模型尺寸。
+    // 先挂到视口并适配实体范围，再把线段转换为屏幕宽度。
+    sealed class BatchOutlines : LinesVisual3D
     {
-        body.Material = material;
-        if (!full.Dense) body.BackMaterial = material;
+        public Block[] Members { get; private set; } = [];
+        public bool Pickable { get; private set; }
+
+        public void SetBlocks(Block[] blocks, bool pickable)
+        {
+            Pickable = pickable;
+            if (Members == blocks) return;
+            Members = blocks;
+            UpdateTransforms();
+            Points = BlockMesh.WirePoints(blocks);
+        }
+    }
+
+    public void AttachOutlines()
+    {
+        if (ShowEdges || selected?.Blocks.Length == 1) DrawEdges();
+    }
+
+    public void SetAppearance(DiffuseMaterial material, ModelDisplayMode displayMode)
+    {
+        bool changed = mode != displayMode;
+        mode = displayMode;
+        body.Material = Wireframe ? null : material;
+        highlight.Material = Wireframe ? null : accent;
+        if (!full.Dense)
+        {
+            body.BackMaterial = body.Material;
+            highlight.BackMaterial = highlight.Material;
+        }
+        if (Wireframe && material.Brush is SolidColorBrush brush)
+        {
+            var c = brush.Color;
+            wireColor = Color.FromRgb((byte)(c.R * 0.62), (byte)(c.G * 0.62), (byte)(c.B * 0.62));
+        }
+        if ((changed || Wireframe) && VisualTreeHelper.GetParent(this) != null) DrawEdges();
     }
 
     void UpdateContent()
@@ -60,20 +97,29 @@ internal sealed class BlockBatch : ModelVisual3D
         };
     }
 
-    public Block? Hit(RayMeshGeometry3DHitTestResult hit)
+    public static Block? Hit(RayMeshGeometry3DHitTestResult hit)
     {
-        var mesh = hit.ModelHit == body ? normal : hit.ModelHit == highlight ? selected : null;
+        if (hit.VisualHit is BatchOutlines { Pickable: true, Members: var blocks })
+        {
+            // 屏幕线把每条棱展开成四点矩形，每个块有十二条棱。
+            int index = hit.VertexIndex1 / (12 * 4);
+            return index < blocks.Length ? blocks[index] : null;
+        }
+        if (hit.VisualHit is not BlockBatch batch || batch.Wireframe) return null;
+        var mesh = hit.ModelHit == batch.body ? batch.normal : hit.ModelHit == batch.highlight ? batch.selected : null;
         return mesh?.Blocks[hit.VertexIndex1 / BlockMesh.VerticesPerBlock];
     }
 
     public void Update(IReadOnlySet<string> hidden, IReadOnlySet<string> selection)
     {
-        int visible = 0, marked = 0;
-        foreach (var block in full.Blocks)
+        int visible = full.Blocks.Length, marked = 0;
+        if (hidden.Count != 0 || selection.Count != 0)
         {
-            if (hidden.Contains(block.Id)) continue;
-            visible++;
-            if (selection.Contains(block.Id)) marked++;
+            foreach (var block in full.Blocks)
+            {
+                if (hidden.Contains(block.Id)) visible--;
+                else if (selection.Contains(block.Id)) marked++;
+            }
         }
 
         BlockMesh? Part(int count, bool active)
@@ -91,7 +137,7 @@ internal sealed class BlockBatch : ModelVisual3D
         selected = nextSelection;
         ApplyGeometry();
         if (!onScreen) UpdateContent();
-        if (!ShowEdges || oldCount != visible || visible < full.Blocks.Length) DrawEdges();
+        if (Wireframe || !ShowEdges || oldCount != visible || visible < full.Blocks.Length) DrawEdges();
     }
 
     void ApplyGeometry()
@@ -107,7 +153,8 @@ internal sealed class BlockBatch : ModelVisual3D
         bool legible = size * view.PixelsPerMillimeter >= 8;
         bool strips = navigating && inside && !legible && full.MotionGeometry != null &&
             full.MaxGap * view.PixelsPerMillimeter < 0.8;
-        if (useStrips != strips)
+        bool geometryChanged = useStrips != strips;
+        if (geometryChanged)
         {
             useStrips = strips;
             ApplyGeometry();
@@ -119,40 +166,67 @@ internal sealed class BlockBatch : ModelVisual3D
             UpdateContent();
         }
 
-        // 远景下的 1 px 轮廓会遮住填色。近景只为投影与视口相交的实体绘制屏幕线。
-        var next = inside && legible && !navigating ? view : null;
-        if (outlineView == next && !(moved && selected?.Blocks.Length == 1)) return;
+        // 自动模式在远景省略边线。手动模式在静止时保留全部可见棱线。
+        var next = inside && !navigating && mode != ModelDisplayMode.Solid &&
+            (legible || mode != ModelDisplayMode.Automatic) ? view : null;
+        if (outlineView == next && !(moved && selected?.Blocks.Length == 1) && !(Wireframe && (moved || geometryChanged))) return;
         outlineView = next;
         DrawEdges();
     }
 
+    void Clear(ref BatchOutlines? lines)
+    {
+        if (lines == null) return;
+        lines.IsRendering = false;
+        Children.Remove(lines);
+        lines = null;
+    }
+
     public void ClearOutlines()
     {
-        if (outlines == null) return;
-        outlines.IsRendering = false;
-        Children.Remove(outlines);
-        outlines = null;
+        Clear(ref outlines);
+        Clear(ref markedOutlines);
     }
 
     void DrawEdges()
     {
-        Block[] blocks;
-        if (!ShowEdges)
-            blocks = onScreen && selected?.Blocks.Length == 1 ? selected.Blocks : [];
-        else if (VisibleCount == full.Blocks.Length) blocks = full.Blocks;
-        else blocks = [.. normal?.Blocks ?? [], .. selected?.Blocks ?? []];
-        if (outlineView != null) blocks = blocks.Where(outlineView.Intersects).ToArray();
-        if (blocks.Length == 0)
+        if (!Visible || !onScreen || mode == ModelDisplayMode.Solid || VisualTreeHelper.GetParent(this) == null)
         {
             ClearOutlines();
             return;
         }
-
-        if (outlines == null)
+        if (Wireframe)
         {
-            outlines = new LinesVisual3D { Color = Color.FromRgb(51, 65, 85), Thickness = 1, DepthOffset = 0.00001 };
-            Children.Add(outlines);
+            Block[] Edges(BlockMesh? mesh) => useStrips && mesh == full ? full.MotionBlocks! : mesh?.Blocks ?? [];
+            Draw(ref outlines, Edges(normal), wireColor, 1.15);
+            Draw(ref markedOutlines, Edges(selected), Color.FromRgb(0, 105, 238), 2.4);
+            return;
         }
-        outlines.Points = BlockMesh.WirePoints(blocks);
+        Clear(ref markedOutlines);
+        Block[] blocks;
+        if (!ShowEdges)
+            blocks = selected?.Blocks.Length == 1 ? selected.Blocks : [];
+        else if (VisibleCount == full.Blocks.Length) blocks = full.Blocks;
+        else blocks = [.. normal?.Blocks ?? [], .. selected?.Blocks ?? []];
+        Draw(ref outlines, blocks, Color.FromRgb(51, 65, 85), 1);
+    }
+
+    void Draw(ref BatchOutlines? lines, Block[] blocks, Color color, double thickness)
+    {
+        if (blocks.Length != 0 && outlineView != null && !outlineView.Contains(full.Geometry.Bounds))
+            blocks = blocks.Where(outlineView.Intersects).ToArray();
+        if (blocks.Length == 0)
+        {
+            Clear(ref lines);
+            return;
+        }
+        if (lines == null)
+        {
+            lines = new BatchOutlines { DepthOffset = 0.00001 };
+            Children.Add(lines);
+        }
+        lines.Color = color;
+        lines.Thickness = thickness;
+        lines.SetBlocks(blocks, Wireframe);
     }
 }

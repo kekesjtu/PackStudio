@@ -83,7 +83,7 @@ public sealed partial class ModelPresenter
         ModelNode? node = null;
         VisualTreeHelper.HitTest(Viewport.Viewport, null, result =>
         {
-            if (result is RayMeshGeometry3DHitTestResult mesh && mesh.VisualHit is BlockBatch batch && batch.Hit(mesh) is { } hit)
+            if (result is RayMeshGeometry3DHitTestResult mesh && BlockBatch.Hit(mesh) is { } hit)
             {
                 node = Nodes[hit.Id];
                 return HitTestResultBehavior.Stop;

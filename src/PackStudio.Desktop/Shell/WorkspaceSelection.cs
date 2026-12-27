@@ -50,7 +50,18 @@ public sealed partial class Workspace
     }
 
     [RelayCommand]
-    void ShowAll() => ChangeVisibility(Model?.Blocks.Select(b => b.Id) ?? [], true);
+    void ShowAll()
+    {
+        if (Model == null || Hidden.Count == 0) return;
+        Hidden.Clear();
+        VisibilityChanged?.Invoke(null);
+    }
     [RelayCommand]
-    void HideAll() => ChangeVisibility(Model?.Blocks.Select(b => b.Id) ?? [], false);
+    void HideAll()
+    {
+        if (Model is not { } model || Hidden.Count == model.Blocks.Count) return;
+        Hidden.EnsureCapacity(model.Blocks.Count);
+        foreach (var block in model.Blocks) Hidden.Add(block.Id);
+        VisibilityChanged?.Invoke(null);
+    }
 }

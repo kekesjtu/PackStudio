@@ -49,6 +49,15 @@
           </fluent:Button>
         </fluent:RibbonGroupBox>
         <fluent:RibbonGroupBox Header="视图">
+          <fluent:DropDownButton x:Name="DisplayModeButton" Header="显示模式" SizeDefinition="Large" Margin="0"
+                                 ToolTip="三维显示模式">
+            <fluent:DropDownButton.LargeIcon>
+              <Canvas Width="24" Height="24">
+                <Path Style="{StaticResource RibbonIconStroke}" Data="M3 7 L12 2 L21 7 V17 L12 22 L3 17 Z M3 7 L12 12 L21 7 M12 12 V22"/>
+                <Path Style="{StaticResource RibbonIconStroke}" StrokeDashArray="1.3,2" StrokeThickness="1.2" Data="M3 17 L12 12.5 L21 17 M12 12.5 V2"/>
+              </Canvas>
+            </fluent:DropDownButton.LargeIcon>
+          </fluent:DropDownButton>
           <fluent:Button x:Name="FitButton" Header="适应窗口" Click="Fit_Click" ToolTip="将当前三维模型或示意图完整显示在窗口内" Style="{StaticResource RibbonAction}">
             <fluent:Button.LargeIcon><Path Style="{StaticResource RibbonIconStroke}" Data="M3 8 V3 H8 M16 3 H21 V8 M3 16 V21 H8 M16 21 H21 V16 M7 8 H17 V16 H7 Z"/></fluent:Button.LargeIcon>
           </fluent:Button>

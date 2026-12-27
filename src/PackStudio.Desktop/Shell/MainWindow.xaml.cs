@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         };
         InitializeViewportScale();
         BuildPaletteMenu();
+        BuildDisplayMenu();
         DataContext = workspace;
         workspace.DocumentChanged += RefreshDocument;
         workspace.EditRestored += RestoreEdit;
@@ -128,8 +129,32 @@ public partial class MainWindow : Window
 
     void RefreshAppearance()
     {
-        models.RefreshColors();
+        models.RefreshAppearance();
+        foreach (Fluent.MenuItem item in DisplayModeButton.Items)
+        {
+            item.IsChecked = Equals(item.Tag, workspace.DisplayMode);
+            if (item.IsChecked) DisplayModeButton.ToolTip = $"三维显示模式 · {item.Header}";
+        }
         if (Schematic.Palette != workspace.Palette) UpdateSchematic();
+    }
+
+    void BuildDisplayMenu()
+    {
+        void Add(ModelDisplayMode mode, string title)
+        {
+            var item = new Fluent.MenuItem { Header = title, Tag = mode, IsCheckable = true, IsChecked = mode == workspace.DisplayMode };
+            item.Click += (_, _) =>
+            {
+                item.IsChecked = true;
+                workspace.DisplayMode = mode;
+                ModelDocument.IsSelected = true;
+            };
+            DisplayModeButton.Items.Add(item);
+        }
+        Add(ModelDisplayMode.Automatic, "自动（按缩放调整边线）");
+        Add(ModelDisplayMode.Wireframe, "线框");
+        Add(ModelDisplayMode.Solid, "实体");
+        Add(ModelDisplayMode.SolidWithEdges, "带边线实体");
     }
 
     void BuildPaletteMenu()

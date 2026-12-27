@@ -3,6 +3,8 @@ using PackStudio.Core;
 
 namespace PackStudio.Desktop;
 
+public enum ModelDisplayMode { Automatic, Wireframe, Solid, SolidWithEdges }
+
 public sealed partial class Workspace : ObservableObject
 {
     public RuntimeDataCatalog Catalog { get; } = new(App.DataRoot);
@@ -21,6 +23,8 @@ public sealed partial class Workspace : ObservableObject
     Palette palette = Palettes.Default;
     [ObservableProperty]
     bool materialColors;
+    [ObservableProperty]
+    ModelDisplayMode displayMode;
     public GenerationResult? Result { get; private set; }
     internal PreviewScene? Preview { get; private set; }
     public PackageModel? Model => Result is { CanPreview: true } ? Result.Model : null;
@@ -78,6 +82,7 @@ public sealed partial class Workspace : ObservableObject
 
     partial void OnPaletteChanged(Palette value) => AppearanceChanged?.Invoke();
     partial void OnMaterialColorsChanged(bool value) => AppearanceChanged?.Invoke();
+    partial void OnDisplayModeChanged(ModelDisplayMode value) => AppearanceChanged?.Invoke();
     public async Task GenerateAsync()
     {
         FinishTyping();

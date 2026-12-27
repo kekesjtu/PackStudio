@@ -5,12 +5,13 @@ using PackStudio.Core;
 namespace PackStudio.Desktop;
 
 // 每个面独占四个顶点，保持直角棱边。顶点序号同时标识其所属实体。
-internal sealed class BlockMesh(Block[] blocks, bool dense)
+internal sealed class BlockMesh
 {
-    public Block[] Blocks { get; } = blocks;
-    public bool Dense { get; } = dense;
-    public MeshGeometry3D Geometry { get; } = CreateGeometry(blocks);
+    public Block[] Blocks { get; }
+    public bool Dense { get; }
+    public MeshGeometry3D Geometry { get; }
     public MeshGeometry3D? MotionGeometry { get; private set; }
+    public Block[]? MotionBlocks { get; private set; }
     public double MaxGap { get; private set; }
     internal const int VerticesPerBlock = 24;
     const int BatchSize = 256;
@@ -34,9 +35,17 @@ internal sealed class BlockMesh(Block[] blocks, bool dense)
 
     static readonly (Int32Collection Indices, Vector3DCollection Normals) FullBatch = Topology(BatchSize);
 
+    public BlockMesh(Block[] blocks, bool dense, Point3D[]? buffer = null)
+    {
+        Blocks = blocks;
+        Dense = dense;
+        Geometry = CreateGeometry(blocks, buffer);
+    }
+
     public static BlockMesh[] Prepare(PackageModel model, CancellationToken cancellation)
     {
         var meshes = new List<BlockMesh>();
+        Point3D[]? buffer = null;
         // 透明塑封最后绘制。每批的组件色、材料色、透明度均一致。
         var groups = model.Blocks.GroupBy(b => (b.GroupId, b.MaterialId, Mold: b.StructureType == "encapsulant"))
             .OrderBy(group => group.Key.Mold);
@@ -47,7 +56,8 @@ internal sealed class BlockMesh(Block[] blocks, bool dense)
             foreach (var blocks in SpatialOrder(group).Chunk(BatchSize))
             {
                 cancellation.ThrowIfCancellationRequested();
-                var mesh = new BlockMesh(blocks, dense);
+                if (blocks.Length == BatchSize) buffer ??= new Point3D[BatchSize * VerticesPerBlock];
+                var mesh = new BlockMesh(blocks, dense, buffer);
                 if (dense) mesh.PrepareMotionGeometry();
                 meshes.Add(mesh);
             }
@@ -63,8 +73,8 @@ internal sealed class BlockMesh(Block[] blocks, bool dense)
         return group.OrderBy(b => b.Origin.X).Chunk(bandSize).SelectMany(band => band.OrderBy(b => b.Origin.Y));
     }
 
-    // 同一分带内已按 Y、X 排序。只跨越小于一个实体宽度的间隙，保留缺球和行间空隙。
-    // 临时条带仅用于相机移动，选择和静止画面始终使用独立实体。
+    // 同一分带内已按 Y、X 排序。先合并行内相邻块，再合并左右边界对齐的相邻行。
+    // 跳过缺球形成的宽间隙。两个方向的最大间隙都小于屏幕阈值时才启用移动简图。
     void PrepareMotionGeometry()
     {
         List<Block> strips = [];
@@ -82,17 +92,35 @@ internal sealed class BlockMesh(Block[] blocks, bool dense)
                 end = next.Origin.X + next.Size.X;
                 i++;
             }
-            strips.Add(first with { Size = first.Size with { X = end - first.Origin.X } });
+            double width = end - first.Origin.X;
+            if (strips.Count > 0)
+            {
+                var last = strips[^1];
+                double gap = first.Origin.Y - (last.Origin.Y + last.Size.Y);
+                if (gap >= 0 && gap < first.Size.Y && last.Origin.X == first.Origin.X &&
+                    last.Size.X == width && last.Origin.Z == first.Origin.Z && last.Size.Z == first.Size.Z)
+                {
+                    MaxGap = Math.Max(MaxGap, gap);
+                    double height = first.Origin.Y + first.Size.Y - last.Origin.Y;
+                    strips[^1] = last with { Size = last.Size with { Y = height } };
+                    continue;
+                }
+            }
+            strips.Add(first with { Size = first.Size with { X = width } });
         }
-        if (strips.Count < Blocks.Length / 2) MotionGeometry = CreateGeometry(strips.ToArray());
+        if (strips.Count < Blocks.Length / 2)
+        {
+            MotionBlocks = strips.ToArray();
+            MotionGeometry = CreateGeometry(MotionBlocks);
+        }
     }
 
-    static MeshGeometry3D CreateGeometry(Block[] blocks)
+    static MeshGeometry3D CreateGeometry(Block[] blocks, Point3D[]? buffer = null)
     {
         var topology = blocks.Length == BatchSize ? FullBatch : Topology(blocks.Length);
         var mesh = new MeshGeometry3D
         {
-            Positions = Points(blocks, Faces),
+            Positions = Points(blocks, Faces, buffer),
             TriangleIndices = topology.Indices,
             Normals = topology.Normals
         };
@@ -102,9 +130,12 @@ internal sealed class BlockMesh(Block[] blocks, bool dense)
 
     public static Point3DCollection WirePoints(Block[] blocks) => Points(blocks, Edges);
 
-    static Point3DCollection Points(Block[] blocks, int[] order)
+    static Point3DCollection Points(Block[] blocks, int[] order, Point3D[]? buffer = null)
     {
-        var points = new Point3DCollection(blocks.Length * order.Length);
+        // 集合构造时一次复制整批顶点。复用工作数组，避免每个顶点都通知 WPF。
+        int count = blocks.Length * order.Length;
+        var data = buffer?.Length == count ? buffer : new Point3D[count];
+        int current = 0;
         Span<Point3D> corners = stackalloc Point3D[8];
         foreach (var block in blocks)
         {
@@ -112,8 +143,9 @@ internal sealed class BlockMesh(Block[] blocks, bool dense)
             var s = block.Size;
             for (int i = 0; i < 8; i++)
                 corners[i] = new(p.X + (i & 1) * s.X, p.Y + ((i >> 1) & 1) * s.Y, p.Z + (i >> 2) * s.Z);
-            foreach (int index in order) points.Add(corners[index]);
+            foreach (int index in order) data[current++] = corners[index];
         }
+        var points = new Point3DCollection(data);
         points.Freeze();
         return points;
     }

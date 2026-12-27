@@ -6,6 +6,8 @@ using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using AvalonDock.Layout;
 using HelixToolkit.Wpf;
+using Newtonsoft.Json.Linq;
+using PackStudio.Core;
 using static PackStudio.Desktop.Tests.PreviewGeometryChecks;
 using PackStudio.Desktop;
 
@@ -73,10 +75,73 @@ static class ModelTreeChecks
         view.Camera = previous;
     }
 
+    static async Task CheckDisplayModes(MainWindow window, Workspace workspace)
+    {
+        var doc = workspace.Catalog.Create(workspace.Catalog.Load("pbga_fc"), "PBGAFC_49_6X6mm");
+        var v = doc.Values;
+        v["bga.representation"] = "discrete";
+        v["bga.ball_map_enabled"] = true;
+        v["bga.ball_map"] = new JArray(
+            new JObject { ["id"] = "A1", ["x"] = -1.6, ["y"] = 1.2 },
+            new JObject { ["id"] = "C3", ["x"] = 0, ["y"] = 0 },
+            new JObject { ["id"] = "E5", ["x"] = 1.6, ["y"] = -1.2 });
+        workspace.Load(doc);
+        await workspace.GenerateAsync();
+        Require(workspace.CanExport, workspace.Status);
+        var view = (HelixViewport3D)window.FindName("Viewport");
+        var camera = view.Camera;
+        var model = workspace.Model!;
+        long revision = workspace.Revision;
+        var tree = (TreeView)window.FindName("ModelTree");
+        var menu = (Fluent.DropDownButton)window.FindName("DisplayModeButton");
+        var options = menu.Items.Cast<Fluent.MenuItem>().ToList();
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var presenter = (ModelPresenter)typeof(MainWindow).GetField("models", flags)!.GetValue(window)!;
+        var pick = typeof(ModelPresenter).GetMethod("SelectViewportBlock", flags)!;
+        async Task Mode(ModelDisplayMode mode)
+        {
+            var item = options.Single(i => Equals(i.Tag, mode));
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ContextIdle);
+            Require(workspace.DisplayMode == mode && options.Single(i => i.IsChecked) == item &&
+                workspace.CanExport && workspace.Revision == revision && ReferenceEquals(workspace.Model, model), "显示模式改变了模型或菜单未同步");
+        }
+        view.Camera = new PerspectiveCamera(new(6.4, -10.4, -8.1), new(-6.4, 10.4, 9), new(0, 0, 1), 40);
+        await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ContextIdle);
+        var group = ((TreeViewItem)tree.Items[0]).Items.Cast<TreeViewItem>().Single(i => Id(i) == "group-solder-ball");
+        Require(group.Items.Cast<ModelNode>().Select(n => n.Name).SequenceEqual(["A1", "C3", "E5"]), "模型树没有显示焊球 ID");
+        var ball = (ModelNode)group.Items[2];
+        var cameraPosition = view.Camera.Position;
+        await Mode(ModelDisplayMode.Wireframe);
+        Require(Outlined(view) == model.Blocks.Count && Surfaces(view).All(s => s.Material == null && s.BackMaterial == null),
+            "线框应显示全部棱线并隐藏填充面");
+        var b = ball.Block!;
+        var edge = view.Viewport.GetTotalTransform().Transform(new Point3D(b.Origin.X + b.Size.X / 2, b.Origin.Y, b.Origin.Z));
+        pick.Invoke(presenter, [new Point(edge.X, edge.Y)]);
+        Require(workspace.Selected.SetEquals([ball.Id]), "线框点击未命中第三个坐标表焊球");
+        NewPackageChecks.Capture(window, "wireframe.png");
+        var hidden = ((ModelNode)group.Items[0]).Id;
+        workspace.ChangeVisibility([hidden], false);
+        await Mode(ModelDisplayMode.Solid);
+        Require(Outlined(view) == 0 && Surfaces(view).All(s => s.Material != null) && Count(view) == model.Blocks.Count - 1,
+            "实体模式仍有边线或恢复了隐藏块");
+        NewPackageChecks.Capture(window, "solid.png");
+        await Mode(ModelDisplayMode.SolidWithEdges);
+        Require(Outlined(view) == model.Blocks.Count - 1 && workspace.Selected.SetEquals([ball.Id]) &&
+            workspace.Hidden.SetEquals([hidden]) && view.Camera.Position == cameraPosition, "切换显示模式丢失边线、选择、显隐或视角");
+        NewPackageChecks.Capture(window, "solid-edges.png");
+        workspace.ShowAllCommand.Execute(null);
+        await Mode(ModelDisplayMode.Automatic);
+        PreviewGeometryChecks.Check(view, model);
+        view.Camera = camera;
+        Console.WriteLine("PASS four display modes, named ball picking, camera and visibility preservation");
+    }
+
     public static async Task PreviewAsync(MainWindow window, Workspace workspace)
     {
         WorkspaceChecks.CheckMinimumSize(window, workspace);
         await CheckSolderHighlightAsync(window, workspace);
+        await CheckDisplayModes(window, workspace);
         workspace.Select("chip_array");
         var hint = (TextBlock)window.FindName("ViewportHint");
         var scale = (Border)window.FindName("ViewportScaleOverlay");

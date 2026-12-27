@@ -76,24 +76,35 @@ public sealed partial class ModelPresenter
         {
             hasDenseBatches |= mesh.Dense;
             var block = mesh.Blocks[0];
-            var batch = new BlockBatch(mesh, MaterialFor(block), block.StructureType == "encapsulant" ? moldAccent : Selection);
+            var batch = new BlockBatch(mesh, MaterialFor(block), block.StructureType == "encapsulant" ? moldAccent : Selection, workspace.DisplayMode);
             batches.Add(batch);
             Viewport.Children.Add(batch);
         }
         RefreshGroupCounts();
         UpdateInspector();
         // 先适配新模型，避免按上一模型的局部放大比例生成整屏轮廓。
-        if (Viewport.ActualWidth > 0 && Viewport.ActualHeight > 0) Viewport.ZoomExtents(0);
-        else Viewport.Dispatcher.BeginInvoke(() =>
+        void FitNewModel()
         {
-            if (ReferenceEquals(workspace.Preview, scene)) Viewport.ZoomExtents(0);
-        });
+            if (!ReferenceEquals(workspace.Preview, scene)) return;
+            FitView(0);
+            foreach (var batch in batches) batch.AttachOutlines();
+        }
+        if (Viewport.ActualWidth > 0 && Viewport.ActualHeight > 0) FitNewModel();
+        else Viewport.Dispatcher.BeginInvoke(FitNewModel);
     }
 
-    internal void FitView()
+    internal void FitView() => FitView(hasDenseBatches ? 0 : 300);
+
+    void FitView(double milliseconds)
     {
-        if (hasDenseBatches) Viewport.ZoomExtents(0);
-        else Viewport.ZoomExtents();
+        var bounds = Rect3D.Empty;
+        foreach (var batch in batches)
+            if (batch.Visible) bounds.Union(batch.Content.Bounds);
+        if (bounds.IsEmpty) return;
+        const double margin = 0.07, scale = 1 + 2 * margin;
+        var padding = new Vector3D(bounds.SizeX, bounds.SizeY, bounds.SizeZ) * margin;
+        Viewport.ZoomExtents(new Rect3D(bounds.Location - padding,
+            new Size3D(bounds.SizeX * scale, bounds.SizeY * scale, bounds.SizeZ * scale)), milliseconds);
     }
 
     internal void UpdateDetail(double pixelsPerMillimeter)
@@ -109,7 +120,7 @@ public sealed partial class ModelPresenter
 
     void UpdateBatches(IReadOnlyCollection<string>? changed)
     {
-        if (changed == null || changed.Count >= batches.Count)
+        if (changed == null || changed.Count >= workspace.Model!.Blocks.Count / 2)
         {
             foreach (var batch in batches) batch.Update(workspace.Hidden, workspace.Selected);
             return;
@@ -132,7 +143,10 @@ public sealed partial class ModelPresenter
         {
             if (!batch.Visible) continue;
             if (index >= Viewport.Children.Count || Viewport.Children[index] != batch)
+            {
                 Viewport.Children.Insert(index, batch);
+                batch.AttachOutlines();
+            }
             index++;
         }
         foreach (var item in items.Values)
@@ -169,9 +183,10 @@ public sealed partial class ModelPresenter
         }
     }
 
-    public void RefreshColors()
+    public void RefreshAppearance()
     {
-        foreach (var batch in batches) batch.SetMaterial(MaterialFor(batch.Representative));
+        foreach (var batch in batches) batch.SetAppearance(MaterialFor(batch.Representative), workspace.DisplayMode);
+        if (currentScale > 0) UpdateDetail(currentScale);
     }
 
     DiffuseMaterial MaterialFor(Block block)
@@ -181,7 +196,7 @@ public sealed partial class ModelPresenter
             color = workspace.Palette.ForGroup(block.GroupId, workspace.Template.Info.Schematic.Ceramic);
         else if (!materialColors.TryGetValue(block.MaterialId, out color))
             materialColors[block.MaterialId] = color = MaterialPresentation.Swatch(workspace.Model!.Materials[block.MaterialId]);
-        color.A = block.StructureType == "encapsulant" ? (byte)65 : (byte)240;
+        color.A = block.StructureType == "encapsulant" ? (byte)65 : byte.MaxValue;
 
         return Fill(color);
     }

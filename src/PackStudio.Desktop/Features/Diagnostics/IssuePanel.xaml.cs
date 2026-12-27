@@ -70,8 +70,13 @@ public partial class IssuePanel : UserControl
             if (issue.Severity == IssueSeverity.Error) errors.Add(new(Kind.Error, issue));
             else if (issue.Code == "model.overlap" && issue.EntityIds is [var first, var second])
             {
-                blocks ??= workspace.Result!.Model!.Blocks.ToDictionary(b => b.Id);
-                overlaps.Add(new(Kind.Overlap, issue, blocks[first], blocks[second]));
+                Block Resolve(string id)
+                {
+                    if (workspace.Preview is { } scene) return scene.Nodes[id].Block!;
+                    blocks ??= workspace.Result!.Model!.Blocks.ToDictionary(b => b.Id);
+                    return blocks[id];
+                }
+                overlaps.Add(new(Kind.Overlap, issue, Resolve(first), Resolve(second)));
             }
             else warnings.Add(new(Kind.Warning, issue));
         }

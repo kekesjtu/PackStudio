@@ -40,19 +40,28 @@ public sealed partial class ModelPresenter
             return;
         }
 
-        var selected = workspace.Selected.Select(id => Nodes.GetValueOrDefault(id)?.Block).OfType<Block>().ToList();
-        if (selected.Count == 0)
+        int count = 0;
+        double volume = 0;
+        Block? selected = null;
+        foreach (string id in workspace.Selected)
+        {
+            if (Nodes.GetValueOrDefault(id)?.Block is not { } block) continue;
+            count++;
+            volume += block.Size.Volume;
+            selected = block;
+        }
+        if (selected == null)
         {
             Inspector.Text = "点击根节点查看封装概览，点击分组查看组件统计。\n\n点击实体块查看物性，再次点击取消选择。\nCtrl 多选，Shift 连选。\n右键菜单可显示、隐藏或隔离组件。";
             return;
         }
-        if (selected.Count > 1)
+        if (count > 1)
         {
-            Inspector.Text = $"已选择 {selected.Count} 个矩形块\n总体积：{selected.Sum(b => b.Size.Volume):G6} mm³";
+            Inspector.Text = $"已选择 {count} 个矩形块\n总体积：{volume:G6} mm³";
             return;
         }
 
-        var b = selected[0];
+        var b = selected;
         var m = model.Materials[b.MaterialId];
         var k = m.EffectiveConductivity;
         Inspector.Text = $"{b.Name}\n\n类型：{b.StructureType}\n位置：{b.Origin.X:G6}, {b.Origin.Y:G6}, {b.Origin.Z:G6} mm\n尺寸：{b.Size.X:G6} × {b.Size.Y:G6} × {b.Size.Z:G6} mm\n\n材料：{m.Name}\nkx / ky / kz：\n{k.X:G6} / {k.Y:G6} / {k.Z:G6} W/(m·K)\n密度：{m.Density:G6} kg/m³\n比热：{m.SpecificHeat:G6} J/(kg·K)\n功率：{model.Sources.Where(s => s.BlockId == b.Id).Sum(s => s.Power):G6} W";

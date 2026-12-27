@@ -60,8 +60,23 @@ internal sealed record PreviewScene(ModelNode Root, IReadOnlyDictionary<string, 
 
         for (int i = 0; i < meshes.Length; i++)
             foreach (var block in meshes[i].Blocks) nodes[block.Id].BatchIndex = i;
-        var sorted = children.ToDictionary(pair => pair.Key,
-            pair => pair.Value.OrderByDescending(node => node.CenterZ).ToArray());
+        var sorted = children.ToDictionary(pair => pair.Key, pair => OrderNodes(pair.Value));
         return new(root, nodes, sorted, meshes);
+    }
+
+    static ModelNode[] OrderNodes(List<ModelNode> nodes)
+    {
+        // 大型焊球和通孔阵列通常已经同高，保留原顺序并跳过排序所需的键和索引数组。
+        if (nodes.Count > 1)
+        {
+            double previous = double.PositiveInfinity;
+            foreach (var node in nodes)
+            {
+                double z = node.CenterZ;
+                if (z > previous) return nodes.OrderByDescending(n => n.CenterZ).ToArray();
+                previous = z;
+            }
+        }
+        return nodes.ToArray();
     }
 }

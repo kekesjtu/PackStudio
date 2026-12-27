@@ -146,6 +146,19 @@ static class LargePreviewChecks
             await Task.Delay(220);
             await Idle();
             Require(Surfaces(view).Select(b => b.Geometry).SequenceEqual(exact), "settling did not restore all exact meshes");
+            timer.Restart();
+            workspace.DisplayMode = ModelDisplayMode.Wireframe;
+            int wires = Outlined(view);
+            double wireTime = timer.Elapsed.TotalMilliseconds;
+            Require(wires >= balls.Length && Surfaces(view).All(s => s.Material == null), "far wireframe dropped blocks");
+            Wheel();
+            Require(Outlined(view) < balls.Length / 2, "wireframe did not use the motion mesh");
+            workspace.DisplayMode = ModelDisplayMode.Solid;
+            await Task.Delay(220);
+            await Idle();
+            Require(Outlined(view) == 0 && Surfaces(view).Select(b => b.Geometry).SequenceEqual(exact), "solid view did not restore the exact geometry");
+            workspace.DisplayMode = ModelDisplayMode.Automatic;
+            Console.WriteLine($"Wireframe={wireTime:F0} ms, outlines={wires}, solid and automatic restored");
         }
 
         var root = (TreeViewItem)tree.Items[0];
@@ -208,6 +221,12 @@ static class LargePreviewChecks
             Require(Outlined(view) > distantEdges && Outlined(view) < model.Blocks.Count, "zoom did not restore local outlines");
         int inFrame = Count(view);
         if (side >= 50) Require(inFrame < model.Blocks.Count, "offscreen geometry still submitted");
+        if (side >= 50)
+        {
+            workspace.DisplayMode = ModelDisplayMode.SolidWithEdges;
+            Require(Outlined(view) > 0 && Outlined(view) <= inFrame, "manual outlines were not clipped to the viewport");
+            workspace.DisplayMode = ModelDisplayMode.Automatic;
+        }
         timer.Restart();
         bitmap.Render(view);
         Console.WriteLine($"Offscreen detail={timer.Elapsed.TotalMilliseconds:F0} ms, outlined={Outlined(view)}, in frame={inFrame}");
