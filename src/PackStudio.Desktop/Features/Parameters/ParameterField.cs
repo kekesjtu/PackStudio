@@ -58,10 +58,10 @@ public sealed class ParameterField : ObservableObject
     {
         "bga.omitted_cells" when MatrixEnabled => Value is JArray cells
             ? $"去球名单共 {cells.Count} 项。显式去球需使用离散建模（Discrete Cuboids）。"
-            : "去球名单格式有误，请打开矩阵重置或导入。显式去球需使用离散建模。",
+            : "去球名单格式有误，请打开矩阵重新选择或导入。显式去球需使用离散建模。",
         "vias.omitted_cells" when MatrixEnabled => Value is JArray vias
             ? $"去孔名单共 {vias.Count} 项。"
-            : "去孔名单格式有误，请打开矩阵重置。",
+            : "去孔名单格式有误，请打开矩阵重新选择。",
         "bga.ball_map_enabled" when BooleanValue => "焊球坐标表需使用离散建模（Discrete Cuboids）。",
         "bga.representation" when SolderBalls.RequiresDiscrete(form.Values) =>
             "当前仅支持离散建模（Discrete Cuboids）。关闭显式去球和焊球坐标表后可选择其他建模方式。",

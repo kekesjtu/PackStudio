@@ -17,7 +17,9 @@ public sealed class RemovalMatrix : Grid
 
     readonly ScrollViewer scroll;
     readonly int rows, columns;
-    readonly HashSet<(int Row, int Column)> taken = [];
+    // 批量操作切换默认状态，只保存与默认状态不同的格子。
+    readonly HashSet<(int Row, int Column)> exceptions = [];
+    bool omitByDefault;
     readonly List<JToken> invalid = [];
     readonly List<TextBlock> headers = [];
     readonly List<Border> body = [];
@@ -30,7 +32,7 @@ public sealed class RemovalMatrix : Grid
     (int Row, int Column) anchor, corner;
     bool adding, dragging, bottomView;
 
-    internal int OmittedCount => taken.Count;
+    internal int OmittedCount => omitByDefault ? rows * columns - exceptions.Count : exceptions.Count;
     internal int InvalidCount => invalid.Count;
     internal event Action? Changed;
 
@@ -67,12 +69,13 @@ public sealed class RemovalMatrix : Grid
     internal void ReadCells(JArray source)
     {
         currentCells = source;
-        taken.Clear();
+        omitByDefault = false;
+        exceptions.Clear();
         invalid.Clear();
         foreach (var cell in source)
         {
             if (cell is not JObject coordinate || !Index(coordinate["row"], rows, out int row) ||
-                !Index(coordinate["column"], columns, out int column) || !taken.Add((row, column)))
+                !Index(coordinate["column"], columns, out int column) || !exceptions.Add((row, column)))
                 invalid.Add(cell);
         }
         Repaint();
@@ -85,10 +88,22 @@ public sealed class RemovalMatrix : Grid
         get
         {
             if (currentCells != null) return currentCells;
-            currentCells = ToJson(taken);
+            currentCells = omitByDefault
+                ? WriteCells(Rectangle((0, 0), (rows - 1, columns - 1)).Where(IsOmitted))
+                : ToJson(exceptions);
             foreach (var cell in invalid) currentCells.Add(cell);
             return currentCells;
         }
+    }
+
+    bool IsOmitted((int Row, int Column) cell) => omitByDefault != exceptions.Contains(cell);
+
+    internal void SetAll(bool omit)
+    {
+        omitByDefault = omit;
+        exceptions.Clear();
+        invalid.Clear();
+        SelectionChanged();
     }
 
     internal void ClearInvalid()
@@ -112,7 +127,7 @@ public sealed class RemovalMatrix : Grid
         {
             var key = ((int Row, int Column))cell.Tag;
             bool preview = dragging && key.Row >= top && key.Row <= bottom && key.Column >= left && key.Column <= right;
-            bool omitted = preview ? adding : taken.Contains(key);
+            bool omitted = preview ? adding : IsOmitted(key);
             var fill = preview ? adding ? AddPreview : RemovePreview : omitted ? Taken : Brushes.White;
             cell.Child.Visibility = omitted ? Visibility.Hidden : Visibility.Visible;
             if (cell.Background != fill) cell.Background = fill;
@@ -251,7 +266,7 @@ public sealed class RemovalMatrix : Grid
     {
         if (!dragging) return;
         dragging = false;
-        ApplyRegion(taken, Rectangle(anchor, corner), adding);
+        ApplyRegion(exceptions, Rectangle(anchor, corner), adding != omitByDefault);
         SelectionChanged();
     }
 
@@ -259,7 +274,7 @@ public sealed class RemovalMatrix : Grid
     {
         var cell = (Border)sender;
         anchor = corner = ((int, int))cell.Tag;
-        adding = !taken.Contains(anchor);
+        adding = !IsOmitted(anchor);
         dragging = true;
         if (cell.CaptureMouse()) Repaint();
         else Commit();
@@ -308,5 +323,8 @@ public sealed class RemovalMatrix : Grid
     }
 
     public static JArray ToJson(IEnumerable<(int Row, int Column)> taken) =>
-        new(taken.OrderBy(c => c.Row).ThenBy(c => c.Column).Select(c => (JToken)new JObject { ["row"] = c.Row, ["column"] = c.Column }));
+        WriteCells(taken.OrderBy(c => c.Row).ThenBy(c => c.Column));
+
+    static JArray WriteCells(IEnumerable<(int Row, int Column)> ordered) =>
+        new(ordered.Select(c => new JObject { ["row"] = c.Row, ["column"] = c.Column }));
 }

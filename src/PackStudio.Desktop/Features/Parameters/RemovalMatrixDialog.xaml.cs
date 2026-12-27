@@ -39,11 +39,11 @@ public partial class RemovalMatrixDialog : Window
             var options = string.Join("、", field.ActiveBallImportOptions);
             if (options.Length > 0) ImportSummary.Text = $"确认导入后将关闭{options}。";
         }
-        ResetButton.ToolTip = balls ? "清空去除名单，保留全部焊球位置" : "清空去除名单，保留全部通孔位置";
         int limit = field.MatrixLimit;
         if (rows < 1 || rows > limit || columns < 1 || columns > limit)
         {
-            ImportButton.IsEnabled = OkButton.IsEnabled = ResetButton.IsEnabled = ViewSide.IsEnabled = false;
+            ImportButton.IsEnabled = OkButton.IsEnabled = ViewSide.IsEnabled = false;
+            KeepAllButton.IsEnabled = RemoveAllButton.IsEnabled = false;
             Plot.Visibility = Visibility.Collapsed;
             ShowError($"请先将{MatrixTitle.Text}的行数和列数设为 1 到 {limit} 之间的整数。");
             return;
@@ -55,12 +55,12 @@ public partial class RemovalMatrixDialog : Window
         matrix.Changed += RefreshActions;
         BottomView.Checked += ChangeView;
         BottomView.Unchecked += ChangeView;
-        if (field.Value is JArray cells) ShowMatrix(cells);
+        if (field.Value is JArray cells) matrix.ReadCells(cells);
         else
         {
             OkButton.IsEnabled = ViewSide.IsEnabled = false;
             Plot.Visibility = Visibility.Collapsed;
-            ShowError(balls ? "去球名单应为数组。请重置或导入保留名单后再确认。" : "去孔名单应为数组。请重置后重新选择。");
+            ShowError("去除名单格式有误。请选择“全部保留”或“全部去除”后重新编辑。");
         }
     }
 
@@ -75,20 +75,30 @@ public partial class RemovalMatrixDialog : Window
     void RefreshActions()
     {
         int invalid = matrix!.InvalidCount;
-        ResetButton.IsEnabled = matrix.OmittedCount > 0 || invalid > 0;
+        KeepAllButton.IsEnabled = matrix.OmittedCount > 0 || invalid > 0;
+        RemoveAllButton.IsEnabled = matrix.OmittedCount < rows * columns || invalid > 0;
         InvalidItems.Visibility = invalid > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (invalid > 0) InvalidText.Text = $"名单中有 {invalid} 项越界、重复或格式无效。";
     }
 
-    void ShowMatrix(JArray cells)
+    void ShowMatrix()
     {
-        matrix!.ReadCells(cells);
         Plot.Visibility = Visibility.Visible;
         OkButton.IsEnabled = ViewSide.IsEnabled = true;
         ErrorText.Visibility = Visibility.Collapsed;
     }
 
-    void Reset(object sender, RoutedEventArgs e) => ShowMatrix(new JArray());
+    void KeepAll(object sender, RoutedEventArgs e)
+    {
+        matrix!.SetAll(omit: false);
+        ShowMatrix();
+    }
+
+    void RemoveAll(object sender, RoutedEventArgs e)
+    {
+        matrix!.SetAll(omit: true);
+        ShowMatrix();
+    }
     void ClearInvalid(object sender, RoutedEventArgs e) => matrix!.ClearInvalid();
 
     void ChooseFile(object sender, RoutedEventArgs e)
@@ -107,7 +117,8 @@ public partial class RemovalMatrixDialog : Window
         try
         {
             var omitted = PackBallList.Parse(File.ReadAllText(path), rows, columns);
-            ShowMatrix(omitted);
+            matrix.ReadCells(omitted);
+            ShowMatrix();
             imported = true;
             ImportSummary.ToolTip = Path.GetFileName(path);
             if (ImportSummary.Text.Length > 0) ImportSummary.Visibility = Visibility.Visible;

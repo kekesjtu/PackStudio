@@ -126,7 +126,10 @@
       <DockPanel LastChildFill="False">
         <Button x:Name="ImportButton" DockPanel.Dock="Left" Content="导入保留名单…" Click="ChooseFile" Margin="0,0,8,0"
                 ToolTip="PACK 单行 TXT / CSV，例如 0x0:1x0:4x1。文件列出保留的焊球，未列出的位置去除。"/>
-        <Button x:Name="ResetButton" DockPanel.Dock="Left" Content="重置为空" Margin="0" Click="Reset"/>
+        <Button x:Name="KeepAllButton" DockPanel.Dock="Left" Content="全部保留" Margin="0,0,6,0" Padding="9,4"
+                Click="KeepAll" ToolTip="勾选全部位置并清空去除名单"/>
+        <Button x:Name="RemoveAllButton" DockPanel.Dock="Left" Content="全部去除" Margin="0" Padding="9,4"
+                Click="RemoveAll" ToolTip="去除整个矩阵的所有位置，可再点选或框选要保留的位置"/>
         <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="取消" IsCancel="True" MinWidth="76" Margin="8,0,0,0"/>
         <Button x:Name="OkButton" DockPanel.Dock="Right" Content="确定" IsDefault="True" MinWidth="76" Margin="0"
                 Style="{StaticResource PrimaryButton}" Click="Accept"/>
