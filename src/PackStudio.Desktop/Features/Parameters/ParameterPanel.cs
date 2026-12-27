@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using Newtonsoft.Json.Linq;
 using PackStudio.Core;
 
 namespace PackStudio.Desktop;
@@ -25,6 +26,9 @@ public sealed partial class ParameterPanel
     }
     void FormChanged(IReadOnlyList<(ParameterField Field, string Property)> affected)
     {
+        if (shownStep == "metal_layers" && workspace.Template.Info.Id == "chip_array" &&
+            affected.Any(change => change.Field.Key == "metal.layers"))
+            UpdateLayerChoice();
         // 尺寸图使用固定比例。仅选项、标注和建模示意随参数变化。
         bool clearSelection = ActiveParameterKey != null && !CanLocate(ActiveParameterKey);
         if (clearSelection) ActiveParameterKey = null;
@@ -83,6 +87,11 @@ public sealed partial class ParameterPanel
         foreach (var field in byMaterial[""])
         {
             if (field.Key == "bga.ball_map") continue;
+            if (field.Key == "substrate.layers")
+            {
+                AddLayerChoice(field);
+                continue;
+            }
             var row = field.Key == "bga.ball_map_enabled"
                 ? FieldView.BallMapRow(field, fields.Single(f => f.Key == "bga.ball_map"))
                 : FieldView.Create(field);
@@ -102,6 +111,43 @@ public sealed partial class ParameterPanel
         foreach (var field in fields.Concat(materials)) visibility.Bindings.Add(new Binding(nameof(ParameterField.Visible)) { Source = field });
         empty.SetBinding(UIElement.VisibilityProperty, visibility);
         FieldsPanel.Children.Add(empty);
+    }
+
+    void AddLayerChoice(ParameterField field)
+    {
+        var box = new ComboBox { ToolTip = "仅切换金属层表，保留基板总厚度和两面铜层。可撤销切换。" };
+        var row = FieldLayout.FieldRow(field.Label, box);
+        row.DataContext = field;
+        FieldsPanel.Children.Add(row);
+        UpdateLayerChoice();
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is not string choice || !box.IsEnabled ||
+                form.Values["metal.layers"] is not JArray rows || choice == $"{rows.Count}-Layer") return;
+            if (!CommitTableEdits()) { UpdateLayerChoice(); return; }
+            field.Set(new JValue(choice));
+            Show(shownStep);
+        };
+    }
+
+    void UpdateLayerChoice()
+    {
+        var row = FieldsPanel.Children.OfType<Grid>().FirstOrDefault(g => g.DataContext is ParameterField { Key: "substrate.layers" });
+        if (row?.DataContext is not ParameterField field) return;
+        var box = row.Children.OfType<ComboBox>().Single();
+        var rows = form.Values["metal.layers"] as JArray;
+        bool standard = rows is { Count: 2 or 4 } && rows.All(r => r is JObject);
+        box.IsEnabled = standard;
+        if (standard)
+        {
+            if (box.Items.Count != 2) box.ItemsSource = field.Options.Select(o => o["value"].Text()).ToArray();
+            box.SelectedItem = $"{rows!.Count}-Layer";
+        }
+        else
+        {
+            box.ItemsSource = new[] { $"自定义层表（{rows?.Count ?? 0} 层）" };
+            box.SelectedIndex = 0;
+        }
     }
 
     void AddRow(ParameterField field, FrameworkElement row)

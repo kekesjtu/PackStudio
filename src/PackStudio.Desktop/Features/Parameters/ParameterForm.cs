@@ -10,6 +10,7 @@ public sealed class ParameterForm
     const string DiscreteNotice = "显式去球或焊球坐标表需要离散建模，BGA 焊球建模方式已自动切换为 Discrete Cuboids（discrete）。";
     readonly Workspace? workspace;
     readonly NewPackageViewModel? draft;
+    JArray? retainedInner;
     Dictionary<string, string> errors = [];
     readonly Dictionary<string, HashSet<(ParameterField Field, string Property)>> dependencies = [];
     public IReadOnlyList<ParameterField> Fields { get; }
@@ -120,6 +121,16 @@ public sealed class ParameterForm
             return;
         }
         if (workspace?.Document.Values != Values) return;
+        if (key == "substrate.layers" && Template.Info.Id == "chip_array" && value is JValue { Value: "2-Layer" or "4-Layer" })
+        {
+            int count = value.Text() == "4-Layer" ? 4 : 2;
+            if (Values["metal.layers"] is not JArray { Count: 2 or 4 } rows || rows.Count == count || rows.Any(r => r is not JObject))
+                return;
+            if (rows.Count == 4) retainedInner = new JArray(rows[1], rows[2]);
+            var layers = MetalLayersInitializer.ChipArrayLayers(Values, count, retainedInner);
+            Notify(workspace.SetParameters(key, new() { [key] = value, ["metal.layers"] = layers }, label: $"切换为{count}层基板"));
+            return;
+        }
         if (key == "bga.representation" && value is not JValue { Value: "discrete" } && SolderBalls.RequiresDiscrete(Values))
         {
             workspace.Status = "请先关闭显式去球和焊球坐标表，再选择其他 BGA 焊球建模方式。";
@@ -128,6 +139,8 @@ public sealed class ParameterForm
         }
 
         Dictionary<string, JToken> changes = new() { [key] = value };
+        if (key == "metal.layers" && Template.Info.Id == "chip_array" && value is JArray { Count: 2 or 4 } table)
+            changes["substrate.layers"] = table.Count == 4 ? "4-Layer" : "2-Layer";
         if (key == "cover.type" && Values[key] is JValue { Value: "encapsulant" } &&
             value is not JValue { Value: "encapsulant" } && Values["slug.enabled"].Flag())
             changes["slug.enabled"] = false;
