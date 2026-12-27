@@ -23,14 +23,29 @@ internal static class PtaGeometry
     {
         // Round every absolute face on the same decimal lattice, so writing a local offset
         // and a width reconstructs the exact shared face, even across different blocks.
-        double extent = model.Blocks.SelectMany(b => b.Origin.Components.Concat(b.Maximum.Components)).Max(Math.Abs);
+        double extent = 0;
+        foreach (var block in model.Blocks)
+        {
+            var p = block.Origin;
+            var s = block.Size;
+            extent = Math.Max(extent, Math.Max(Math.Abs(p.X), Math.Abs(p.X + s.X)));
+            extent = Math.Max(extent, Math.Max(Math.Abs(p.Y), Math.Abs(p.Y + s.Y)));
+            extent = Math.Max(extent, Math.Max(Math.Abs(p.Z), Math.Abs(p.Z + s.Z)));
+        }
         int places = Math.Clamp(13 - (int)Math.Floor(Math.Log10(extent)), 0, 28);
-        decimal Face(double value) => Math.Round((decimal)value, places);
+        var faces = new Dictionary<double, decimal>();
+        decimal Face(double value)
+        {
+            if (faces.TryGetValue(value, out decimal face)) return face;
+            face = Math.Round((decimal)value, places);
+            if (faces.Count < 4096) faces.Add(value, face);
+            return face;
+        }
         var ordered = model.Blocks.OrderBy(Priority).ThenBy(b => b.Size.Volume).ThenBy(b => b.Id, StringComparer.Ordinal).ToArray();
         var boxes = ordered.Select(b =>
         {
-            var end = b.Maximum;
-            return new Bounds3<decimal>(Face(b.Origin.X), Face(b.Origin.Y), Face(b.Origin.Z), Face(end.X), Face(end.Y), Face(end.Z));
+            var p = b.Origin;
+            return new Bounds3<decimal>(Face(p.X), Face(p.Y), Face(p.Z), Face(p.X + b.Size.X), Face(p.Y + b.Size.Y), Face(p.Z + b.Size.Z));
         }).ToArray();
         var index = new BoxIndex<decimal>(boxes, 0);
         var hits = new List<int>();
@@ -89,23 +104,56 @@ internal static class PtaGeometry
         }).ToArray();
     }
 
-    // Sum uncovered strips, so intersecting cutters never remove volume twice.
+    // 沿 X 扫描每个扣除矩形的左右边界。区间覆盖计数让交叠部分只扣一次，
+    // 每次增删只需更新对应的 Y 区间，避免为每一条带遍历并排序全部孔位。
     static double RemainingArea(PtaRect face, PtaRect[] holes)
     {
         if (holes.Length == 0) return (double)face.Width * (double)face.Height;
-        var edges = holes.SelectMany(h => new[] { h.Left, h.Right }).Append(face.Left).Append(face.Right).Distinct().Order().ToArray();
-        double area = 0;
-        for (int i = 1; i < edges.Length; i++)
+        if (holes.Length == 1)
+            return (double)(face.Width - holes[0].Width) * (double)face.Height +
+                (double)holes[0].Width * (double)(face.Height - holes[0].Height);
+
+        var levels = new HashSet<decimal>();
+        foreach (var h in holes)
         {
-            decimal y = face.Bottom;
-            double width = (double)(edges[i] - edges[i - 1]);
-            foreach (var h in holes.Where(h => h.Left < edges[i] && h.Right > edges[i - 1]).OrderBy(h => h.Bottom))
-            {
-                area += width * (double)Math.Max(0, h.Bottom - y);
-                y = Math.Max(y, h.Top);
-            }
-            area += width * (double)(face.Top - y);
+            levels.Add(h.Bottom);
+            levels.Add(h.Top);
         }
-        return area;
+        var ys = levels.Order().ToArray();
+        var indices = ys.Select((y, i) => (y, i)).ToDictionary(p => p.y, p => p.i);
+        var edges = new (decimal X, int Bottom, int Top, int Delta)[2 * holes.Length];
+        for (int i = 0; i < holes.Length; i++)
+        {
+            var h = holes[i];
+            int bottom = indices[h.Bottom], top = indices[h.Top];
+            edges[2 * i] = (h.Left, bottom, top, 1);
+            edges[2 * i + 1] = (h.Right, bottom, top, -1);
+        }
+        Array.Sort(edges, (a, b) => a.X.CompareTo(b.X));
+        int[] count = new int[4 * ys.Length];
+        decimal[] covered = new decimal[count.Length];
+        void Update(int node, int low, int high, int bottom, int top, int delta)
+        {
+            if (bottom <= low && top >= high) count[node] += delta;
+            else
+            {
+                int mid = (low + high) / 2;
+                if (bottom < mid) Update(2 * node, low, mid, bottom, top, delta);
+                if (top > mid) Update(2 * node + 1, mid, high, bottom, top, delta);
+            }
+            covered[node] = count[node] > 0 ? ys[high] - ys[low] :
+                high == low + 1 ? 0 : covered[2 * node] + covered[2 * node + 1];
+        }
+
+        double area = 0;
+        decimal previous = face.Left;
+        foreach (var edge in edges)
+        {
+            if (edge.X != previous)
+                area += (double)(edge.X - previous) * (double)(face.Height - covered[1]);
+            Update(1, 0, ys.Length - 1, edge.Bottom, edge.Top, edge.Delta);
+            previous = edge.X;
+        }
+        return area + (double)(face.Right - previous) * (double)face.Height;
     }
 }

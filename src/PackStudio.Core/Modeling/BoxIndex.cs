@@ -8,15 +8,22 @@ internal readonly record struct Bounds3<T>(T X, T Y, T Z, T Right, T Back, T Top
     public Bounds3<T> Union(in Bounds3<T> b) => new(T.Min(X, b.X), T.Min(Y, b.Y), T.Min(Z, b.Z),
         T.Max(Right, b.Right), T.Max(Back, b.Back), T.Max(Top, b.Top));
 
-    public bool Intersects(in Bounds3<T> b, T tolerance) =>
-        T.Min(Right, b.Right) - T.Max(X, b.X) > tolerance &&
-        T.Min(Back, b.Back) - T.Max(Y, b.Y) > tolerance &&
-        T.Min(Top, b.Top) - T.Max(Z, b.Z) > tolerance;
+    public bool Intersects(in Bounds3<T> b, T tolerance)
+    {
+        if (T.IsZero(tolerance))
+            return X < b.Right && Right > b.X && Y < b.Back && Back > b.Y && Z < b.Top && Top > b.Z;
+        return T.Min(Right, b.Right) - T.Max(X, b.X) > tolerance &&
+            T.Min(Back, b.Back) - T.Max(Y, b.Y) > tolerance &&
+            T.Min(Top, b.Top) - T.Max(Z, b.Z) > tolerance;
+    }
 }
 
 internal sealed class BoxIndex<T> where T : INumber<T>
 {
-    sealed record Node(Bounds3<T> Bounds, int Start, int End, Node? Left = null, Node? Right = null);
+    const int LeafSize = 8;
+    static readonly T Two = T.CreateChecked(2);
+    sealed record Node(Bounds3<T> Bounds, int Start, int End, int MinIndex, int MaxIndex,
+        Node? Left = null, Node? Right = null);
 
     readonly Bounds3<T>[] boxes;
     readonly int[] order;
@@ -33,31 +40,47 @@ internal sealed class BoxIndex<T> where T : INumber<T>
 
     Node Build(int start, int end)
     {
-        var bounds = boxes[order[start]];
-        for (int i = start + 1; i < end; i++) bounds = bounds.Union(boxes[order[i]]);
-        if (end - start <= 8) return new(bounds, start, end);
+        int min = order[start], max = min;
+        var bounds = boxes[min];
+        for (int i = start + 1; i < end; i++)
+        {
+            int index = order[i];
+            min = Math.Min(min, index);
+            max = Math.Max(max, index);
+            bounds = bounds.Union(boxes[index]);
+        }
+        int count = end - start;
+        if (count <= LeafSize) return new(bounds, start, end, min, max);
 
-        var dx = bounds.Right - bounds.X;
-        var dy = bounds.Back - bounds.Y;
-        var dz = bounds.Top - bounds.Z;
+        // 只需要空间分区，不必对每一层重新排序。极偏分布、共用原点或舍入重合时
+        // 按数量平分，限制树深。查询结果仍按输入序号返回。
+        T dx = bounds.Right - bounds.X, dy = bounds.Back - bounds.Y, dz = bounds.Top - bounds.Z;
         int axis = dz > T.Max(dx, dy) ? 2 : dy > dx ? 1 : 0;
-        T Position(int i) => axis switch { 0 => boxes[i].X, 1 => boxes[i].Y, _ => boxes[i].Z };
-        order.AsSpan(start, end - start).Sort((a, b) => Position(a).CompareTo(Position(b)));
-        int middle = start + (end - start) / 2;
-        return new(bounds, start, end, Build(start, middle), Build(middle, end));
+        T split = axis switch { 0 => bounds.X + dx / Two, 1 => bounds.Y + dy / Two, _ => bounds.Z + dz / Two };
+        int middle = start;
+        for (int i = start; i < end; i++)
+        {
+            ref readonly var box = ref boxes[order[i]];
+            T position = axis switch { 0 => box.X, 1 => box.Y, _ => box.Z };
+            if (position >= split) continue;
+            (order[i], order[middle]) = (order[middle], order[i]);
+            middle++;
+        }
+        if (Math.Min(middle - start, end - middle) < count / 8) middle = start + count / 2;
+        return new(bounds, start, end, min, max, Build(start, middle), Build(middle, end));
     }
 
     // Return original indices in input order, so diagnostics and PTA priorities stay deterministic.
     public void Query(int index, int start, int end, List<int> hits)
     {
         hits.Clear();
-        if (root != null) Search(root, boxes[index], start, end, hits);
-        hits.Sort();
+        if (root != null && start < end) Search(root, boxes[index], start, end, hits);
+        if (hits.Count > 1) hits.Sort();
     }
 
     void Search(Node node, in Bounds3<T> target, int start, int end, List<int> hits)
     {
-        if (!node.Bounds.Intersects(target, tolerance)) return;
+        if (node.MaxIndex < start || node.MinIndex >= end || !node.Bounds.Intersects(target, tolerance)) return;
         if (node.Left != null)
         {
             Search(node.Left, target, start, end, hits);

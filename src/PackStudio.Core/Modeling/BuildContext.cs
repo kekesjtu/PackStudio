@@ -45,7 +45,7 @@ public sealed class BuildContext
     }
     public void Add(string id, string type, double x, double y, double z, double sx, double sy, double sz, string material, string group, string? label = null, bool derived = false)
     {
-        string g = group.StartsWith("group-") ? group : "group-" + group;
+        string g = group.StartsWith("group-", StringComparison.Ordinal) ? group : "group-" + group;
         string assigned = derived ? material : assignments.GetValueOrDefault(g, material);
         Blocks.Add(new(id + "-part-1", label ?? id, type, new(x, y, z), new(sx, sy, sz), assigned, g, catalogGroups.TryGetValue(g, out var groupInfo) ? groupInfo.Name : throw new InvalidDataException($"缺少模型分组名称 {g}。")));
     }

@@ -16,8 +16,11 @@ internal static class PtaArrays
             if (Regular(xs) && Regular(ys) && rows.All(row => row.Select(s => s.Face.Left).SequenceEqual(xs)))
             {
                 // PTA enumerates X first, then Y within each column.
-                yield return new(rows.SelectMany(row => row).OrderBy(s => s.Face.Left).ThenBy(s => s.Face.Bottom).ToArray(),
-                    xs.Length, ys.Length, Pitch(xs), Pitch(ys));
+                var members = new PtaSlice[xs.Length * ys.Length];
+                for (int x = 0; x < xs.Length; x++)
+                    for (int y = 0; y < ys.Length; y++)
+                        members[x * ys.Length + y] = rows[y][x];
+                yield return new(members, xs.Length, ys.Length, Pitch(xs), Pitch(ys));
                 continue;
             }
             // For sparse or staggered layouts choose the direction needing fewer array operations.

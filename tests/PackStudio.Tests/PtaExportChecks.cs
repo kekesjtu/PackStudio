@@ -108,6 +108,21 @@ static class PtaExportChecks
             Near(Number(root.Descendants(M + "HeatSource").Single(), "PowerDensity"), 3 / (side * side * 0.75e-9), "dense array host volume");
         });
 
+        tests.Case("export", "PTA subtracts the union of overlapping cutouts once per layer", () =>
+        {
+            var original = tests.Generate(tests.Create(tests.Catalog.Load("bare_die")));
+            var seed = original.Blocks.Single();
+            var host = seed with { Id = "host", StructureType = "encapsulant", Origin = new(0, 0, 0), Size = new(8, 7, 2) };
+            var first = seed with { Id = "x", Origin = new(1, 1, 0), Size = new(4, 3, 2) };
+            var second = seed with { Id = "y", Origin = new(3, 2, 0), Size = new(3, 4, 1) };
+            var third = seed with { Id = "z", Origin = new(5, 0, 0), Size = new(2, 3, 2) };
+            var model = new PackageModel(original.TemplateId, original.Name, original.Metadata, original.Groups,
+                [host, first, second, third], original.Materials, [new(host.Id, 69)]);
+            var xml = PtaProjectExporter.Export(tests.Result(model));
+            // Bottom area = 56 - (12 + 12 + 6 - 4 - 1) = 31. Top area = 56 - (12 + 6) = 38.
+            Near(Number(xml.Descendants(M + "HeatSource").Single(), "PowerDensity"), 1e9, "cutouts changed integrated power");
+        });
+
         tests.Case("export", "PTA preserves material identity and sums heat contributions", () =>
         {
             var original = tests.Generate(tests.Create(tests.Catalog.Load("bare_die")));
