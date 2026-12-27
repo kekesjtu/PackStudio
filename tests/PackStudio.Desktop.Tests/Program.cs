@@ -49,6 +49,11 @@ public static class Program
                     await TableEditorChecks.EditingAsync(window, vm);
                     return;
                 }
+                if (args.Contains("project-editing", StringComparer.OrdinalIgnoreCase))
+                {
+                    await ProjectEditingChecks.Run(window, vm);
+                    return;
+                }
                 if (args.Contains("matrix", StringComparer.OrdinalIgnoreCase))
                 {
                     RemovalMatrixChecks.CheckScrolling(window, vm);
@@ -187,6 +192,7 @@ public static class Program
                     await ModelTreeChecks.PreviewAsync(window, vm);
                     await WorkspaceChecks.CheckExportAsync(window, vm);
                     await TableEditorChecks.EditingAsync(window, vm);
+                    await ProjectEditingChecks.Run(window, vm);
                     RemovalMatrixChecks.CheckScrolling(window, vm);
                 }
             }

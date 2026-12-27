@@ -23,7 +23,9 @@ internal static class MaterialPresentation
         public bool NeedsReview => MaterialPresentation.NeedsReview(Material);
     }
 
-    internal static DataTemplate Template()
+    internal static DataTemplate Template { get; } = CreateTemplate();
+
+    static DataTemplate CreateTemplate()
     {
         var panel = new FrameworkElementFactory(typeof(DockPanel));
         panel.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);

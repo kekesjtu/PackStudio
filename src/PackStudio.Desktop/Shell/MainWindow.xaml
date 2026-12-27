@@ -7,6 +7,16 @@
   <fluent:Button Header="打开" Click="Open_Click"><fluent:Button.LargeIcon><TextBlock Style="{StaticResource RibbonIconGlyph}" Text="&#xE8E5;"/></fluent:Button.LargeIcon></fluent:Button>
   <fluent:Button Header="保存方案" Click="Save_Click"><fluent:Button.LargeIcon><TextBlock Style="{StaticResource RibbonIconGlyph}" Text="&#xE74E;"/></fluent:Button.LargeIcon></fluent:Button>
 </fluent:RibbonGroupBox>
+        <fluent:RibbonGroupBox Header="编辑">
+          <fluent:Button x:Name="UndoButton" Header="撤销" Click="Undo_Click" IsEnabled="{Binding CanUndo}"
+                         ToolTip="{Binding UndoHint}" ToolTipService.ShowOnDisabled="True">
+            <fluent:Button.LargeIcon><Path Style="{StaticResource RibbonIconStroke}" Data="M9 4 L3 10 L9 16 M3 10 H15 A5.5 5.5 0 0 1 15 21 H11"/></fluent:Button.LargeIcon>
+          </fluent:Button>
+          <fluent:Button x:Name="RedoButton" Header="重做" Click="Redo_Click" IsEnabled="{Binding CanRedo}"
+                         ToolTip="{Binding RedoHint}" ToolTipService.ShowOnDisabled="True">
+            <fluent:Button.LargeIcon><Path Style="{StaticResource RibbonIconStroke}" Data="M15 4 L21 10 L15 16 M21 10 H9 A5.5 5.5 0 0 0 9 21 H13"/></fluent:Button.LargeIcon>
+          </fluent:Button>
+        </fluent:RibbonGroupBox>
 <fluent:RibbonGroupBox Header="模型">
   <fluent:Button Header="生成模型" Command="{Binding GenerateCommand, RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"><fluent:Button.LargeIcon><TextBlock Style="{StaticResource RibbonIconGlyph}" Text="&#xE768;"/></fluent:Button.LargeIcon></fluent:Button>
   <!-- 不换行空格：Fluent 会在空格处把大按钮标题拆成两行 -->

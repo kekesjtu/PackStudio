@@ -12,7 +12,6 @@ static class MaterialWindowChecks
         workspace.Select("cbga_fc");
         await workspace.GenerateAsync();
         var dialog = new MaterialWindow(workspace) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
-        dialog.MaterialApplied += workspace.Dirty;
         dialog.Show();
         try
         {
@@ -61,16 +60,27 @@ static class MaterialWindowChecks
             Check(workspace.Document.MaterialAssignments["group-substrate"] == custom.Id, "custom assignment was not saved");
             var option = combos[1].SelectedItem!;
             Check((bool)option.GetType().GetProperty("NeedsReview")!.GetValue(option)!, "custom warning not reflected");
+            workspace.Undo();
+            Check(workspace.Document.MaterialAssignments["group-substrate"] != custom.Id && Find<Button>("DeleteButton").IsEnabled,
+                "undo assignment did not release the custom material");
+            workspace.Redo();
+            Check(workspace.Document.MaterialAssignments["group-substrate"] == custom.Id && !Find<Button>("DeleteButton").IsEnabled,
+                "redo assignment did not restore the component reference");
             Click("DeleteButton");
             Check(workspace.Document.CustomMaterials.Count == 1, "assigned material deleted");
             density.Text = "2310";
             Click("SaveButton");
             Check(!Find<Button>("DeleteButton").IsEnabled, "delete should be disabled for an assigned material");
+            workspace.Undo();
+            Check(workspace.Document.CustomMaterials.Single().Density == 1 && density.Text == "1", "undo material editor did not restore density");
+            workspace.Redo();
+            Check(density.Text == "2310", "redo did not refresh the visible material");
             await workspace.GenerateAsync();
             Check(workspace.Model?.Materials[custom.Id].Density == 2310, "edited material did not reach model");
             Click("CopyButton");
             type.SelectedIndex = 2;
             Check(Find<StackPanel>("Directions").Visibility == Visibility.Visible, "directional inputs missing");
+            NewPackageChecks.Capture(dialog, "material-editor.png");
             Click("SaveButton");
             Check(workspace.Document.CustomMaterials.Count == 2 && workspace.Document.CustomMaterials[1].ConductType == 2,
                 "explicit directional copy lost");
@@ -83,6 +93,10 @@ static class MaterialWindowChecks
                 "new scalar material not saved");
             Click("DeleteButton");
             Check(workspace.Document.CustomMaterials.Single().Id == custom.Id, "wrong custom material removed");
+            workspace.Undo();
+            Check(workspace.Document.CustomMaterials.Last().Name == "Test new", "undo did not restore a deleted material");
+            workspace.Undo();
+            Check(workspace.Document.CustomMaterials.Single().Id == custom.Id, "undo creation left a custom material");
             Console.WriteLine("PASS desktop materials");
         }
         finally { dialog.Close(); }

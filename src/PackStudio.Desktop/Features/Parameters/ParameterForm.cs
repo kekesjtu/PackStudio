@@ -8,7 +8,8 @@ namespace PackStudio.Desktop;
 public sealed class ParameterForm
 {
     const string DiscreteNotice = "显式去球或焊球坐标表需要离散建模，BGA 焊球建模方式已自动切换为 Discrete Cuboids（discrete）。";
-    readonly Func<string, JToken, IReadOnlySet<string>> update;
+    readonly Workspace? workspace;
+    readonly NewPackageViewModel? draft;
     Dictionary<string, string> errors = [];
     readonly Dictionary<string, HashSet<(ParameterField Field, string Property)>> dependencies = [];
     public IReadOnlyList<ParameterField> Fields { get; }
@@ -17,48 +18,21 @@ public sealed class ParameterForm
     public JObject Values { get; }
     internal event Action<IReadOnlyList<(ParameterField Field, string Property)>>? Changed;
 
-    public ParameterForm(Workspace workspace) : this(workspace, workspace.Document) { }
-
-    ParameterForm(Workspace workspace, ProjectDocument document) : this(workspace.Template, document.Values, (path, value) =>
+    public ParameterForm(Workspace workspace) : this(workspace.Template, workspace.Document.Values)
     {
-        if (workspace.Document != document) return new HashSet<string>();
-        var target = document.Values;
-        if (path == "bga.representation" && value is not JValue { Value: "discrete" } && SolderBalls.RequiresDiscrete(target))
-        {
-            workspace.Status = "请先关闭显式去球和焊球坐标表，再选择其他 BGA 焊球建模方式。";
-            return new HashSet<string>();
-        }
-        if (JToken.DeepEquals(target[path], value)) return new HashSet<string>();
-        bool clearSlug = path == "cover.type" && target["cover.type"] is JValue { Value: "encapsulant" } &&
-            value is not JValue { Value: "encapsulant" } && target["slug.enabled"].Flag();
-        target[path] = value.DeepClone();
-        HashSet<string> changed = [path];
-        if (clearSlug)
-        {
-            target["slug.enabled"] = false;
-            changed.Add("slug.enabled");
-        }
-        bool forceDiscrete = SolderBalls.RequiresDiscrete(target) && target["bga.representation"] is not JValue { Value: "discrete" };
-        if (forceDiscrete)
-        {
-            target["bga.representation"] = "discrete";
-            changed.Add("bga.representation");
-        }
-        workspace.Dirty();
-        if (forceDiscrete) workspace.Status = DiscreteNotice;
-        return changed;
-    })
-    {
+        this.workspace = workspace;
         RefreshIssues(workspace.Issues);
         PropertyChangedEventManager.AddHandler(workspace, OnIssuesChanged, nameof(Workspace.Issues));
         if (SolderBalls.RequiresDiscrete(Values) && Values["bga.representation"] is not JValue { Value: "discrete" })
         {
-            Set("bga.representation", new JValue("discrete"));
+            Values["bga.representation"] = "discrete";
+            workspace.Dirty();
             workspace.Status = DiscreteNotice;
         }
     }
 
-    public ParameterForm(NewPackageViewModel draft) : this(draft.Template, draft.Values, draft.Set, forCreation: true) { }
+    public ParameterForm(NewPackageViewModel draft) : this(draft.Template, draft.Values, forCreation: true) =>
+        this.draft = draft;
 
     void RefreshIssues(IReadOnlyList<ValidationIssue> issues)
     {
@@ -91,12 +65,12 @@ public sealed class ParameterForm
     }
 
     internal string? Error(string path) => errors.GetValueOrDefault(path);
+    internal void FinishTyping() => workspace?.FinishTyping();
 
-    ParameterForm(PackageDefinition template, JObject values, Func<string, JToken, IReadOnlySet<string>> update, bool forCreation = false)
+    ParameterForm(PackageDefinition template, JObject values, bool forCreation = false)
     {
         Template = template;
         Values = values;
-        this.update = update;
         var definitions = forCreation ? template.CreationFields : template.DisplayFields.Where(f => !f["creation_only"].Flag());
         Fields = definitions.Select(f =>
         {
@@ -107,7 +81,7 @@ public sealed class ParameterForm
             option.Remove("help_text");
             return new ParameterField(this, option);
         }).ToList();
-        Materials = template.MaterialSelections.Select(s =>
+        Materials = forCreation ? [] : template.MaterialSelections.Select(s =>
         {
             var definition = (JObject)s.DeepClone();
             definition["key"] = "$material:" + s["key"].Text();
@@ -130,21 +104,48 @@ public sealed class ParameterForm
 
     void Watch(ParameterField field, string property, IEnumerable<string> keys)
     {
-        foreach (string key in keys.Where(k => k.Length > 0).Distinct())
+        foreach (string key in keys)
         {
+            if (key.Length == 0) continue;
             if (!dependencies.TryGetValue(key, out var targets)) dependencies[key] = targets = [];
             targets.Add((field, property));
         }
     }
 
-    public void Set(string key, JToken value)
+    public void Set(string key, JToken value, bool typing = false)
     {
-        var changed = update(key, value);
-        if (changed.Count == 0)
+        if (draft != null)
+        {
+            Notify(draft.Set(key, value));
+            return;
+        }
+        if (workspace?.Document.Values != Values) return;
+        if (key == "bga.representation" && value is not JValue { Value: "discrete" } && SolderBalls.RequiresDiscrete(Values))
+        {
+            workspace.Status = "请先关闭显式去球和焊球坐标表，再选择其他 BGA 焊球建模方式。";
+            Fields.First(f => f.Key == key).Notify(nameof(ParameterField.Value));
+            return;
+        }
+
+        Dictionary<string, JToken> changes = new() { [key] = value };
+        if (key == "cover.type" && Values[key] is JValue { Value: "encapsulant" } &&
+            value is not JValue { Value: "encapsulant" } && Values["slug.enabled"].Flag())
+            changes["slug.enabled"] = false;
+        bool forceDiscrete = key is "bga.explicit_removal_enabled" or "bga.ball_map_enabled" &&
+            value.Flag() && Values["bga.representation"] is not JValue { Value: "discrete" };
+        if (forceDiscrete) changes["bga.representation"] = "discrete";
+        var changed = workspace.SetParameters(key, changes, typing);
+        if (forceDiscrete) workspace.Status = DiscreteNotice;
+        if (changed.Length == 0)
         {
             Fields.FirstOrDefault(field => field.Key == key)?.Notify(nameof(ParameterField.Value));
             return;
         }
+        Notify(changed);
+    }
+
+    internal void Notify(IEnumerable<string> changed)
+    {
         var affected = changed.Where(dependencies.ContainsKey).SelectMany(key => dependencies[key]).Distinct().ToList();
         foreach (var (target, property) in affected) target.Notify(property);
         Changed?.Invoke(affected);

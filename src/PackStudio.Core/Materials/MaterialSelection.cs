@@ -18,9 +18,19 @@ public static class MaterialSelection
     static IEnumerable<Material> Representatives(IEnumerable<Material> items, ProjectDocument document, string? selected = null)
     {
         var assigned = document.MaterialAssignments.Values.ToHashSet();
-        return items.GroupBy(m => m.Name).Select(g => g.OrderByDescending(m => m.Id == selected)
-            .ThenByDescending(m => assigned.Contains(m.Id))
-            .ThenBy(m => m.Id.Length).ThenBy(m => m.Id, StringComparer.Ordinal).First());
+        var byName = new Dictionary<string, Material>(StringComparer.Ordinal);
+        int Rank(Material m) => m.Id == selected ? 0 : assigned.Contains(m.Id) ? 1 : 2;
+        bool Preferred(Material candidate, Material current)
+        {
+            int preference = Rank(candidate).CompareTo(Rank(current));
+            if (preference != 0) return preference < 0;
+            if (candidate.Id.Length != current.Id.Length) return candidate.Id.Length < current.Id.Length;
+            return string.CompareOrdinal(candidate.Id, current.Id) < 0;
+        }
+        foreach (var material in items)
+            if (!byName.TryGetValue(material.Name, out var current) || Preferred(material, current))
+                byName[material.Name] = material;
+        return byName.Values;
     }
 
     public static IEnumerable<Material> Available(MaterialCatalog catalog, ProjectDocument document) =>
@@ -30,7 +40,8 @@ public static class MaterialSelection
     {
         string id = document.MaterialAssignments.GetValueOrDefault(selection["key"].Text(), "");
         bool Eligible(Material m) => Allows(catalog, document, selection, m.Id);
-        var choices = Representatives(catalog.Items.Values.Where(Eligible), document, id)
+        var builtIn = selection["options"] == null ? catalog.Items.Values : catalog.Items.Values.Where(Eligible);
+        var choices = Representatives(builtIn, document, id)
             .Concat(document.CustomMaterials.Where(Eligible)).ToList();
         return new(id, choices);
     }

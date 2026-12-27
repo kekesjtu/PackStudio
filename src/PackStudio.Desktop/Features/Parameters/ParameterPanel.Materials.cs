@@ -14,35 +14,38 @@ public sealed partial class ParameterPanel
         var document = workspace.Document;
         var choices = MaterialSelection.Choices(workspace.Catalog.Materials, document, selection);
         string id = choices.SelectedId;
-        var allowed = choices.Items;
+        var allowed = choices.Items.ToLookup(m => m.Category);
         var groups = new ComboBox
         {
-            ItemsSource = allowed.Select(m => m.Category).Distinct().Order().ToList(),
+            ItemsSource = allowed.Select(g => g.Key).Order().ToList(),
         };
         var box = new ComboBox
         {
-            ItemTemplate = MaterialPresentation.Template(),
+            ItemTemplate = MaterialPresentation.Template,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Center,
-            ItemContainerStyle = new Style(typeof(ComboBoxItem)) { Setters = { new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) } },
             SelectedValuePath = "Id"
         };
+        TextSearch.SetTextPath(box, "Name");
+        box.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("SelectedItem.Name") { Source = box });
+        groups.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("SelectedItem") { Source = groups });
         void Filter(bool select)
         {
-            var candidates = allowed.Where(m => m.Category == groups.SelectedItem?.ToString()).OrderBy(m => m.Name).ToList();
-            box.ItemsSource = candidates.Select(m => new MaterialPresentation.Option(m)).ToList();
+            var candidates = allowed[groups.SelectedItem as string ?? ""].OrderBy(m => m.Name)
+                .Select(m => new MaterialPresentation.Option(m)).ToArray();
+            box.ItemsSource = candidates;
             box.SelectedValue = select ? candidates.FirstOrDefault()?.Id : id;
         }
 
-        groups.SelectedItem = allowed.FirstOrDefault(m => m.Id == id)?.Category ?? allowed.FirstOrDefault()?.Category;
+        groups.SelectedItem = choices.Items.FirstOrDefault(m => m.Id == id)?.Category ?? choices.Items.FirstOrDefault()?.Category;
         Filter(false);
         groups.SelectionChanged += (_, _) => Filter(true);
         box.SelectionChanged += (_, _) =>
         {
             if (workspace.Document == document && box.SelectedValue is string value && document.MaterialAssignments.GetValueOrDefault(group) != value)
             {
-                document.MaterialAssignments[group] = value;
-                workspace.Dirty();
+                workspace.AssignMaterial(group, value);
+                InvalidateMaterialChoices();
             }
         };
         foreach (var view in new FrameworkElement[] { new Separator { Margin = new(0, 4, 0, 8) }, FieldRow("材料组", groups), FieldRow(selection["label"].Text(), box) })

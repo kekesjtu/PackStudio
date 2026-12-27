@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using PackStudio.Core;
 
 namespace PackStudio.Desktop;
+
 public sealed partial class Workspace : ObservableObject
 {
     public RuntimeDataCatalog Catalog { get; } = new(App.DataRoot);
@@ -30,14 +31,7 @@ public sealed partial class Workspace : ObservableObject
     public HashSet<string> Hidden { get; } = [];
     public HashSet<string> Selected { get; } = [];
 
-    public string DesignName { get => Document.Name; set => Rename(value); }
-    public void Rename(string value)
-    {
-        if (Document.Name == value) return;
-        Document.Name = value;
-        OnPropertyChanged(nameof(DesignName));
-        Dirty();
-    }
+    public string DesignName { get => Document.Name; set => Rename(value, true); }
 
     public event Action? ModelChanged;
     public event Action? SelectionChanged;
@@ -55,6 +49,8 @@ public sealed partial class Workspace : ObservableObject
     {
         Template = Catalog.Load(document.TemplateId);
         Document = document;
+        ResetHistory();
+        OnPropertyChanged(nameof(DesignName));
         generation?.Cancel();
         generation = null;
         IsBusy = false;
@@ -84,6 +80,7 @@ public sealed partial class Workspace : ObservableObject
     partial void OnMaterialColorsChanged(bool value) => AppearanceChanged?.Invoke();
     public async Task GenerateAsync()
     {
+        FinishTyping();
         var snapshot = Document.Clone();
         generation?.Cancel();
         using var request = new CancellationTokenSource();

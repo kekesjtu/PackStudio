@@ -51,7 +51,11 @@ public sealed class ParameterField : ObservableObject
     public string TextValue
     {
         get => text;
-        set { SetProperty(ref text, value); Set(FieldValues.Parse(Definition, value)); }
+        set
+        {
+            if (SetProperty(ref text, value))
+                form.Set(Key, FieldValues.Parse(Definition, value), typing: true);
+        }
     }
     public void Set(JToken value) => form.Set(Key, value);
     internal IEnumerable<string> RuleDependencies(string rule) =>

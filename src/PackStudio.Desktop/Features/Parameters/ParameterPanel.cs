@@ -10,6 +10,7 @@ public sealed partial class ParameterPanel
 {
     readonly Workspace workspace;
     readonly StackPanel FieldsPanel;
+    readonly Dictionary<string, UIElement[]> pages = [];
     ParameterForm form = null!;
     public IReadOnlyList<WizardStep> Steps { get; private set; } = [];
     string shownStep = "";
@@ -20,6 +21,7 @@ public sealed partial class ParameterPanel
         this.workspace = workspace; FieldsPanel = panel;
         Grid.SetIsSharedSizeScope(panel, true);
         workspace.IssuesChanged += () => SelectIssue(null);
+        panel.LostKeyboardFocus += (_, _) => workspace.FinishTyping();
     }
     void FormChanged(IReadOnlyList<(ParameterField Field, string Property)> affected)
     {
@@ -31,6 +33,7 @@ public sealed partial class ParameterPanel
     }
     public void Reset()
     {
+        pages.Clear();
         if (form != null) form.Changed -= FormChanged;
         form = new(workspace);
         form.Changed += FormChanged;
@@ -41,9 +44,30 @@ public sealed partial class ParameterPanel
         shownStep = step;
         ActiveModelingKey = null;
         FieldsPanel.Children.Clear();
-        if (step == "summary") AddSummary();
-        else AddFields(step);
-        if (activeIssue != null) HighlightIssue();
+        if (pages.TryGetValue(step, out var page))
+        {
+            foreach (var row in page) FieldsPanel.Children.Add(row);
+        }
+        else
+        {
+            if (step == "summary") AddSummary();
+            else AddFields(step);
+            if (!FieldsPanel.Children.OfType<Grid>().Any(g => g.DataContext is ParameterField { Type: "table" or "removal_matrix" }))
+                pages.Add(step, FieldsPanel.Children.Cast<UIElement>().ToArray());
+        }
+        if (activeIssue != null || page != null) HighlightIssue();
+    }
+
+    internal void InvalidateMaterialChoices() => pages.Clear();
+
+    internal void RestoreEdit(string path, string[] changed)
+    {
+        form.Notify(changed);
+        bool materials = path.StartsWith("MaterialAssignments.", StringComparison.Ordinal) ||
+            path.StartsWith("CustomMaterials.", StringComparison.Ordinal);
+        if (materials) InvalidateMaterialChoices();
+        if (materials || form.Fields.Any(f => f.Step == shownStep && f.Type == "table" && changed.Contains(f.Key)))
+            Show(shownStep);
     }
 
     void AddFields(string step)

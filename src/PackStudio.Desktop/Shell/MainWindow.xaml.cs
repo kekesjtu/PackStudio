@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -57,6 +58,7 @@ public partial class MainWindow : Window
         BuildPaletteMenu();
         DataContext = workspace;
         workspace.DocumentChanged += RefreshDocument;
+        workspace.EditRestored += RestoreEdit;
         RefreshDocument();
         Loaded += async (_, _) => await workspace.GenerateAsync();
     }
@@ -100,6 +102,7 @@ public partial class MainWindow : Window
     {
         if (!loading)
         {
+            workspace.FinishTyping();
             StepList.ScrollIntoView(StepList.SelectedItem);
             FieldScroller.ScrollToTop();
             RefreshFields();
@@ -164,9 +167,40 @@ public partial class MainWindow : Window
 
     bool CommitEdits()
     {
+        workspace.FinishTyping();
         if (parameters.CommitTableEdits()) return true;
         workspace.Status = "请先完成参数表格中的编辑。";
         return false;
+    }
+
+    void RestoreEdit(string path, string[] changed)
+    {
+        parameters.RestoreEdit(path, changed);
+        if (parameters.StepFor(path) is { } step)
+        {
+            StepList.SelectedValue = step;
+            if (path != "bga.ball_map") parameters.Focus(path);
+        }
+        UpdateSchematic();
+    }
+
+    void Undo_Click(object sender, RoutedEventArgs e) => ApplyHistory(redo: false);
+    void Redo_Click(object sender, RoutedEventArgs e) => ApplyHistory(redo: true);
+
+    void ApplyHistory(bool redo)
+    {
+        if (!CommitEdits()) return;
+        if (redo) workspace.Redo();
+        else workspace.Undo();
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        var keys = (e.KeyboardDevice.Modifiers, e.Key);
+        if (keys == (ModifierKeys.Control, Key.Z)) ApplyHistory(redo: false);
+        else if (keys is (ModifierKeys.Control, Key.Y) or (ModifierKeys.Control | ModifierKeys.Shift, Key.Z)) ApplyHistory(redo: true);
+        else { base.OnPreviewKeyDown(e); return; }
+        e.Handled = true;
     }
 
     bool CanGenerate() => !workspace.IsBusy;
@@ -271,7 +305,7 @@ public partial class MainWindow : Window
         dialog.Closed += (_, _) => materialWindow = null;
         dialog.MaterialApplied += () =>
         {
-            workspace.Dirty();
+            parameters.InvalidateMaterialChoices();
             RefreshFields();
         };
         dialog.Show();

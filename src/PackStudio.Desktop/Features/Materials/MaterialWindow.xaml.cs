@@ -23,7 +23,19 @@ public partial class MaterialWindow : Window
         InitializeComponent();
         Filter.TextChanged += (_, _) => ApplyFilter();
         Activated += (_, _) => UpdateDeletion();
+        workspace.EditRestored += RestoreMaterial;
+        Closed += (_, _) => workspace.EditRestored -= RestoreMaterial;
         Populate();
+    }
+
+    void RestoreMaterial(string path, string[] fields)
+    {
+        if (path.StartsWith("CustomMaterials.", StringComparison.Ordinal))
+        {
+            Populate();
+            SelectMaterial(path["CustomMaterials.".Length..]);
+        }
+        else UpdateDeletion();
     }
 
     HashSet<string> ExpandedCategories() => MaterialTree.Items.Cast<TreeViewItem>()
@@ -206,7 +218,8 @@ public partial class MaterialWindow : Window
         if (selected == null) return;
         try
         {
-            CustomMaterials.Delete(Document, selected.Id);
+            string id = selected.Id;
+            workspace.EditMaterial(id, "删除自定义材料", project => CustomMaterials.Delete(project, id));
             Populate();
             MaterialApplied?.Invoke();
         }
@@ -227,7 +240,7 @@ public partial class MaterialWindow : Window
                 Name = MaterialName.Text.Trim(), ConductType = type, Conductivity = k,
                 Density = Number(Density), SpecificHeat = Number(SpecificHeat)
             };
-            CustomMaterials.Save(Document, material);
+            workspace.EditMaterial(material.Id, "保存自定义材料", project => CustomMaterials.Save(project, material));
             Populate();
             SelectMaterial(material.Id);
             MaterialApplied?.Invoke();
