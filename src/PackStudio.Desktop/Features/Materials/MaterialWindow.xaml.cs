@@ -192,9 +192,9 @@ public partial class MaterialWindow : Window
         Directions.Visibility = ConductType.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
         KLabel.Text = ConductType.SelectedIndex switch
         {
-            2 => "X 导热率 W/(m·K)",
-            1 => "参考导热率 W/(m·K)",
-            _ => "导热率 W/(m·K)"
+            2 => "X 导热率",
+            1 => "参考导热率",
+            _ => "导热率"
         };
     }
 

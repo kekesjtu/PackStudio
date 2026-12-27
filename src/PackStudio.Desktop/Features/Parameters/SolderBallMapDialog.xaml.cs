@@ -24,7 +24,7 @@ public partial class SolderBallMapDialog : Window
 
     internal static void Edit(Window owner, ParameterField map, string? path = null, IReadOnlyList<string>? related = null)
     {
-        var dialog = new SolderBallMapDialog(map.Value as JArray ?? []) { Owner = owner };
+        var dialog = new SolderBallMapDialog(map) { Owner = owner };
         if (path != null) dialog.Loaded += (_, _) =>
         {
             ParameterPanel.HighlightCells(dialog.Points, map.Key, related ?? []);
@@ -33,11 +33,26 @@ public partial class SolderBallMapDialog : Window
         if (dialog.ShowDialog() == true) map.Set(dialog.result);
     }
 
-    SolderBallMapDialog(JArray values)
+    SolderBallMapDialog(ParameterField map)
     {
         InitializeComponent();
+        foreach (string axis in new[] { "X", "Y" })
+            Points.Columns.Add(new NumberColumn(axis) { SortMemberPath = axis.ToLowerInvariant(), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        void Units(string unit)
+        {
+            if (!CommitEdits()) return;
+            map.Unit = unit;
+            foreach (var column in Points.Columns.OfType<NumberColumn>())
+            {
+                column.Header = $"{column.SortMemberPath.ToUpperInvariant()} 坐标 ({unit})";
+                column.SetScale(LengthUnits.Scale(unit));
+            }
+        }
+        UnitHost.Content = LengthUnits.Picker(map.Unit, Units);
+        Units(map.Unit);
+        RowCountBox.StepRequested = delta => ResizeRows(delta);
         static string Cell(JToken? token) => token is JValue value ? value.ToString(CultureInfo.InvariantCulture) : "";
-        rows = values.Select(item => item is JObject point
+        rows = (map.Value as JArray ?? []).Select(item => item is JObject point
             ? new PointRow { Id = Cell(point["id"]), X = Cell(point["x"]), Y = Cell(point["y"]) }
             : new PointRow()).ToList();
         ShowRows();
@@ -72,14 +87,12 @@ public partial class SolderBallMapDialog : Window
     }
 
     bool CommitEdits() => Points.CommitEdit(DataGridEditingUnit.Cell, true) && Points.CommitEdit(DataGridEditingUnit.Row, true);
-    void Increase(object sender, RoutedEventArgs e) => ResizeRows(1);
-    void Decrease(object sender, RoutedEventArgs e) => ResizeRows(-1);
     void CountLostFocus(object sender, KeyboardFocusChangedEventArgs e) => ResizeRows();
     void CountKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is not (Key.Enter or Key.Up or Key.Down)) return;
+        if (e.Key != Key.Enter) return;
         e.Handled = true;
-        ResizeRows(e.Key == Key.Up ? 1 : e.Key == Key.Down ? -1 : 0);
+        ResizeRows();
     }
 
     static bool Coordinate(string text, out double number) =>
@@ -117,7 +130,7 @@ public partial class SolderBallMapDialog : Window
 
     void ImportClick(object sender, RoutedEventArgs e)
     {
-        var picker = new OpenFileDialog { Title = "Import File", Filter = "CSV (*.csv)|*.csv|所有文件 (*.*)|*.*" };
+        var picker = new OpenFileDialog { Title = "导入焊球坐标", Filter = "CSV (*.csv)|*.csv|所有文件 (*.*)|*.*" };
         if (picker.ShowDialog(this) == true) ImportFile(picker.FileName);
     }
 

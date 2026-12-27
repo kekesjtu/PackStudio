@@ -20,6 +20,10 @@ static class TableEditorChecks
         steps.SelectedValue = "metal_layers";
         window.UpdateLayout();
         var grid = Descendants<DataGrid>(fields).Single(table => table.IsVisible);
+        CheckColumnWidths(grid);
+        await window.Dispatcher.InvokeAsync(window.UpdateLayout, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        CheckColumnWidths(grid);
+        NewPackageChecks.Capture(window, "metal-layer-editor.png");
         var thickness = grid.Columns.Single(c => c.SortMemberPath == "thickness");
         void Edit(string text)
         {
@@ -50,6 +54,17 @@ static class TableEditorChecks
         if (workspace.Document.Values.Property("metal.layers") != null)
             throw new Exception("detached form changed a different project");
         Console.WriteLine("PASS table commit, cancellation, immediate generation and project isolation");
+    }
+
+    static void CheckColumnWidths(DataGrid grid)
+    {
+        foreach (var column in grid.Columns)
+        {
+            var label = new TextBlock { Text = column.Header.ToString(), FontFamily = grid.FontFamily, FontSize = grid.FontSize };
+            label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            if (column.ActualWidth + 0.5 < label.DesiredSize.Width)
+                throw new Exception($"层表列 {column.SortMemberPath} 宽度 {column.ActualWidth:F1} 小于表头文字 {label.DesiredSize.Width:F1}");
+        }
     }
 
     // 表格编辑器：没有选中行时删除按钮禁用，添加与删除都要写回数据。

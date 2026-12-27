@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using Newtonsoft.Json.Linq;
 using PackStudio.Core;
 using PackStudio.Desktop;
@@ -19,7 +18,7 @@ static class BallMapChecks
         try
         {
             File.WriteAllText(file, "A1,-0.25,0.35\n\"B,2\",0.2,-0.1");
-            Open(edit, dialog =>
+            Program.CheckDialog<SolderBallMapDialog>(edit, dialog =>
             {
                 dialog.ImportFile(file);
                 var grid = (DataGrid)dialog.FindName("Points");
@@ -31,7 +30,7 @@ static class BallMapChecks
             if (!JToken.DeepEquals(original, map.Value) || workspace.Revision != revision)
                 throw new Exception("cancelled ball map edits changed the document");
 
-            Open(edit, dialog =>
+            Program.CheckDialog<SolderBallMapDialog>(edit, dialog =>
             {
                 File.WriteAllText(file, "ID,X,Y\nA1,-0.25,0.35\n\"B,2\",0.2,-0.1");
                 dialog.ImportFile(file);
@@ -51,14 +50,18 @@ static class BallMapChecks
                 rows[0]["id"].Text() != "A1" || rows[0]["x"].Number() != -0.25 ||
                 rows[1]["id"].Text() != "B,2" || rows[1]["y"].Number() != -0.1)
                 throw new Exception("ball map was not committed once with the imported values");
-            Open(edit, dialog =>
+            Program.CheckDialog<SolderBallMapDialog>(edit, dialog =>
             {
                 var grid = (DataGrid)dialog.FindName("Points");
+                var units = (ComboBox)((ContentControl)dialog.FindName("UnitHost")).Content;
+                units.SelectedItem = "µm";
                 grid.UpdateLayout();
+                if (grid.Columns[1].GetCellContent(grid.Items[0]) is not TextBlock { Text: "-250" })
+                    throw new Exception("焊球表未按微米显示");
                 grid.CurrentCell = new(grid.Items[0], grid.Columns[1]);
                 if (!grid.BeginEdit() || grid.Columns[1].GetCellContent(grid.Items[0]) is not TextBox input)
                     throw new Exception("ball coordinates cannot be edited");
-                input.Text = "-0.125";
+                input.Text = "-125";
                 Click((Button)dialog.FindName("OkButton"));
             });
             if (map.Value![0]!["x"].Number() != -0.125)
@@ -68,23 +71,4 @@ static class BallMapChecks
     }
 
     static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-    static void Open(Button edit, Action<SolderBallMapDialog> check)
-    {
-        Exception? failure = null;
-        edit.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-        {
-            var dialog = Application.Current.Windows.OfType<SolderBallMapDialog>().Single();
-            try
-            {
-                dialog.Opacity = 0;
-                check(dialog);
-                if (dialog.IsVisible) throw new Exception("ball map dialog did not close");
-            }
-            catch (Exception ex) { failure = ex; }
-            finally { if (dialog.IsVisible) dialog.Close(); }
-        });
-        Click(edit);
-        if (failure != null) throw new Exception("ball map dialog check failed", failure);
-    }
 }

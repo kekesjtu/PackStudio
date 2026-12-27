@@ -337,9 +337,8 @@ static class WorkspaceChecks
         var fields = Find<StackPanel>(window, "FieldsPanel");
         var rows = fields.Children.OfType<Grid>().ToList();
         var materialRow = rows.First(row => row.Children.OfType<ComboBox>().Any());
-        var numberRow = rows.First(row => row.Children.OfType<StackPanel>().Any(panel => panel.Children.OfType<Border>().Any()));
         var material = materialRow.Children.OfType<ComboBox>().Single();
-        var numeric = numberRow.Children.OfType<StackPanel>().Single().Children.OfType<Border>().First();
+        var numeric = Descendants(fields).OfType<NumericEditor>().First(n => n.IsVisible);
         Require(Math.Abs(material.ActualWidth - numeric.ActualWidth) < 0.5, "numeric and material widths differ");
         foreach (var combo in rows.SelectMany(row => row.Children.OfType<ComboBox>()).Where(box => box.ItemTemplate != null))
             foreach (var item in combo.Items)

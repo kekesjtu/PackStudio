@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 
@@ -22,13 +23,16 @@ public static class FieldLayout
         {
             var panel = new DockPanel();
             panel.SetResourceReference(FrameworkElement.MarginProperty, "FieldLabelSpacing");
-            var symbol = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new(4, 0, 0, 0) };
+            var symbol = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new(8, 0, 0, 0),
+                FontFamily = new("Segoe UI"), FontWeight = FontWeights.SemiBold };
+            symbol.SetResourceReference(TextBlock.ForegroundProperty, "AccentInk");
             symbol.SetBinding(TextBlock.TextProperty, symbolBinding);
             DockPanel.SetDock(symbol, Dock.Right);
             panel.Children.Add(symbol);
             panel.Children.Add(text);
             row.Children.Add(panel);
         }
+        AutomationProperties.SetLabeledBy(editor, text);
         Grid.SetColumn(editor, 1);
         editor.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(editor);

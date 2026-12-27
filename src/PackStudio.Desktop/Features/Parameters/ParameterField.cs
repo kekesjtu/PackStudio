@@ -9,10 +9,13 @@ public sealed class ParameterField : ObservableObject
 {
     readonly ParameterForm form;
     string text;
+    string unit;
+    double scale = 1;
     public JToken Definition { get; }
     public ParameterField(ParameterForm form, JToken definition)
     {
         this.form = form; Definition = definition;
+        unit = Type == "table" ? "mm" : definition["unit"].Text();
         text = Type is "number" or "integer" or "text" ? Display(Value) : "";
     }
     public string Key => Definition["key"].Text();
@@ -25,7 +28,23 @@ public sealed class ParameterField : ObservableObject
     public bool Visible => JsonData.Matches(Definition["visible_when"] as JObject, form.Values);
     public bool Enabled => JsonData.Matches(Definition["enabled_when"] as JObject, form.Values);
     public string Symbol => TemplateSymbols.Resolve(Definition, form.Values);
-    public string Range => Bounds(Definition);
+    public bool IsLength => Definition["unit"].Text() == "mm";
+    public string Unit
+    {
+        get => unit;
+        set
+        {
+            if (value == unit || !IsLength && Type != "table") return;
+            scale = LengthUnits.Scale(value);
+            form.FinishTyping();
+            SetProperty(ref unit, value);
+            if (IsLength) SetProperty(ref text, Display(Value), nameof(TextValue));
+            OnPropertyChanged(nameof(Range));
+            OnPropertyChanged(nameof(InputHelp));
+        }
+    }
+    public string Range => Bounds(Definition, scale);
+    public string InputHelp => $"{Range} {Unit}".Trim();
     public string RowsRange => Rows(Definition);
     public JArray Options => form.Template.OptionsFor(Definition);
     public string? Error => form.Error(Key) ?? form.Error(Definition["enabled_key"].Text());
@@ -54,12 +73,13 @@ public sealed class ParameterField : ObservableObject
         set
         {
             if (SetProperty(ref text, value))
-                form.Set(Key, FieldValues.Parse(Definition, value), typing: true);
+                form.Set(Key, FieldValues.Parse(Definition, value, scale), typing: true);
         }
     }
+    internal void FinishTyping() => form.FinishTyping();
     public void Set(JToken value) => form.Set(Key, value);
     internal IEnumerable<string> RuleDependencies(string rule) =>
-        (Definition[rule] as JObject ?? new()).Properties().Select(p => p.Name);
+        Definition[rule] is JObject condition ? condition.Properties().Select(p => p.Name) : [];
     internal void Notify(string property)
     {
         OnPropertyChanged(property);
@@ -68,19 +88,20 @@ public sealed class ParameterField : ObservableObject
         OnPropertyChanged(nameof(ChoiceValue));
         OnPropertyChanged(nameof(Error));
         OnPropertyChanged(nameof(HasError));
-        if (Type is "number" or "integer" or "text" && !JToken.DeepEquals(FieldValues.Parse(Definition, text), Value))
+        if (Type is "number" or "integer" or "text" && !JToken.DeepEquals(FieldValues.Parse(Definition, text, scale), Value))
             SetProperty(ref text, Display(Value), nameof(TextValue));
     }
-    static string Display(JToken? value) => value switch
+    string Display(JToken? value) => value switch
     {
         null or { Type: JTokenType.Null } => "",
+        { Type: JTokenType.Integer or JTokenType.Float } when scale != 1 => LengthUnits.Display(value.Number(), scale),
         JValue scalar => scalar.ToString(CultureInfo.InvariantCulture),
         _ => value.ToString()
     };
-    internal static string Bounds(JToken definition)
+    internal static string Bounds(JToken definition, double scale = 1)
     {
-        static string? Format(JToken? token) => token?.Type is JTokenType.Integer or JTokenType.Float
-            ? token.Value<double>().ToString("0.################", CultureInfo.InvariantCulture) : null;
+        string? Format(JToken? token) => token?.Type is JTokenType.Integer or JTokenType.Float
+            ? LengthUnits.Display(token.Value<double>(), scale, scale == 1 ? "0.################" : "G6") : null;
         string? min = Format(definition["minimum"]), exclusive = Format(definition["exclusive_minimum"]), max = Format(definition["maximum"]);
         if (exclusive != null) return max == null ? ">" + exclusive : ">" + exclusive + "~" + max;
         if (min != null) return max == null ? "≥" + min : min + "~" + max;

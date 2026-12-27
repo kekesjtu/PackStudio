@@ -28,6 +28,10 @@ static class MaterialWindowChecks
                 .All(t => workspace.Catalog.Materials.Items.ContainsKey(((Material)t.Tag).Id)), "calculated material visible");
             dialog.SelectMaterial("silicon");
             Check(density.IsReadOnly && !type.IsEnabled && type.SelectedIndex == 1, "built-in must be read-only");
+            dialog.UpdateLayout();
+            Check(density is NumericEditor { Unit: "kg/m³" } && Find<TextBox>("Kx") is NumericEditor { Unit: "W/(m·K)" } &&
+                Math.Abs(density.ActualHeight - name.ActualHeight) < 0.5 &&
+                Math.Abs(density.ActualHeight - type.ActualHeight) < 0.5, "材料输入框高度或物性单位不一致");
             Click("CopyButton");
             Check(!density.IsReadOnly && type.SelectedIndex == 1, "copy changed type");
             density.Text = "1";

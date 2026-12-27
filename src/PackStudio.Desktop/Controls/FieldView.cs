@@ -38,11 +38,8 @@ public static partial class FieldView
         }
         else if (control == "table")
         {
-            var editors = new StackPanel();
             var columns = ((JArray)f["columns"]!).Select(c => (c["key"].Text(), c["label"].Text(), c["type"].Text() switch { "checkbox" => typeof(bool), "text" => typeof(string), _ => typeof(double) }, ParameterField.Bounds(c))).ToArray();
-            editors.Children.Add(Table(field, field.Value as JArray ?? [], columns));
-            AddHelp(editors, field);
-            view = HeaderBodyRow(Label(field.Label), editors);
+            view = Table(field, field.Value as JArray ?? [], columns);
         }
         else
         {
@@ -58,7 +55,9 @@ public static partial class FieldView
             else if (control is "number" or "integer")
             {
                 editors.Children.Add(new NumericEditor(field));
-                var hint = new TextBlock { FontSize = 10, Foreground = Brushes.SlateGray, VerticalAlignment = VerticalAlignment.Center, Margin = new(6, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                var hint = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new(7, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
+                Bind(hint, FrameworkElement.ToolTipProperty, field, nameof(ParameterField.InputHelp), BindingMode.OneWay);
+                hint.SetResourceReference(TextBlock.ForegroundProperty, "MutedInk");
                 Bind(hint, TextBlock.TextProperty, field, nameof(ParameterField.Range), BindingMode.OneWay);
                 Grid.SetColumn(hint, 2); host.Children.Add(hint);
             }

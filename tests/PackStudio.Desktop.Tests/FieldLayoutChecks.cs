@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Newtonsoft.Json.Linq;
 using PackStudio.Core;
@@ -25,7 +26,23 @@ static class FieldLayoutChecks
             CheckMatrices(window, fields, workspace);
             if (family == "pbga_fc" && step.Key is "central_solder_balls" or "solder_removal")
                 NewPackageChecks.Capture(window, "field-layout-" + step.Key + ".png");
-            var numbers = Descendants<Border>(fields).Where(b => b.BorderThickness.Top > 0 && b.Child is DockPanel).Select(b => b.ActualHeight).ToList();
+            var numeric = Descendants<NumericEditor>(fields).ToList();
+            foreach (var editor in numeric)
+            {
+                var field = (ParameterField)editor.DataContext;
+                var arrows = Descendants<RepeatButton>(editor).Where(b => b.Name is "Increase" or "Decrease").ToList();
+                if (arrows.Count != (field.Type == "integer" ? 2 : 0) || editor.Unit != field.Definition["unit"].Text())
+                    throw new Exception($"{family}/{field.Key}: 单位或整数调节按钮与定义不一致");
+                if (family == "cbga_fc" && field.Key == "bga.columns")
+                {
+                    double value = field.Value.Number();
+                    arrows.Single(b => b.Name == "Decrease").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    if (field.Value.Number() != value - 1) throw new Exception("整数框未减少 1");
+                    arrows.Single(b => b.Name == "Increase").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    if (field.Value.Number() != value) throw new Exception("整数框未恢复原值");
+                }
+            }
+            var numbers = numeric.Select(b => b.ActualHeight).ToList();
             var combos = Descendants<ComboBox>(fields).Select(c => c.ActualHeight).ToList();
             if (numbers.Count == 0 || combos.Count == 0)
                 continue;

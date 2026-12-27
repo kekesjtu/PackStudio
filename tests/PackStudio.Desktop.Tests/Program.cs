@@ -54,6 +54,11 @@ public static class Program
                     await ProjectEditingChecks.Run(window, vm);
                     return;
                 }
+                if (args.Contains("units", StringComparer.OrdinalIgnoreCase))
+                {
+                    await LengthUnitChecks.Run(window, vm);
+                    return;
+                }
                 if (args.Contains("matrix", StringComparer.OrdinalIgnoreCase))
                 {
                     RemovalMatrixChecks.CheckScrolling(window, vm);
@@ -193,6 +198,7 @@ public static class Program
                     await WorkspaceChecks.CheckExportAsync(window, vm);
                     await TableEditorChecks.EditingAsync(window, vm);
                     await ProjectEditingChecks.Run(window, vm);
+                    await LengthUnitChecks.Run(window, vm);
                     RemovalMatrixChecks.CheckScrolling(window, vm);
                 }
             }
@@ -207,6 +213,29 @@ public static class Program
             }
         };
         return application.Run(window);
+    }
+
+    internal static void CheckDialog<T>(Button button, Action<T> check) where T : Window
+    {
+        Exception? failure = null;
+        bool opened = false;
+        var operation = button.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var dialog = Application.Current.Windows.OfType<T>().Single();
+            opened = true;
+            try
+            {
+                dialog.Opacity = 0;
+                dialog.UpdateLayout();
+                check(dialog);
+                if (dialog.IsVisible) throw new Exception("对话框未关闭");
+            }
+            catch (Exception ex) { failure = ex; }
+            finally { if (dialog.IsVisible) dialog.Close(); }
+        });
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (!opened) operation.Abort();
+        if (!opened || failure != null) throw new Exception(typeof(T).Name + " 编辑检查失败", failure);
     }
 
     static IEnumerable<CheckBox> Boxes(StackPanel fields) =>
